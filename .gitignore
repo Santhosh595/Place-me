@@ -1,0 +1,82 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Secrets. `.env.example` is committed deliberately: it is the documented template
+# naming every variable the service reads, with no values in it.
+.env
+.env.*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# rust
+/target
+**/*.rs.bk
+
+# Rust build and profiling output
+*.profraw
+*.d
+perf.data*
+
+# Local databases. The production database is user data and must never be
+# committed; only the migrations that create the schema are tracked.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+/backups/
+career-os.db*
+
+# Generated artefacts
+openapi.json
+FEATURES.generated.md
+
+# Scratch files and tool output. These accumulated while the backend was being
+# built and are debugging leftovers, not project files.
+.tmp*
+_*.txt
+.*.txt
+.playwright-mcp/
+.claude/tmp*
+__pycache__/
+# Local runtime artifacts: DB copies and a backend binary kept for isolated
+# smoke runs. Never committed.
+/.local/
+
+# `next dev`'s own build directory. Separate from `.next` so a dev server can
+# run beside `next start` without corrupting the production build.
+.next-dev

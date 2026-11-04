@@ -1,0 +1,34 @@
+[package]
+name = "career-os-connectors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "One module per upstream source, each implementing the Connector trait."
+
+[dependencies]
+career-os-core.workspace = true
+async-trait.workspace = true
+chrono = { workspace = true, features = ["serde", "clock", "std"] }
+chrono-tz.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Hand-rolled on top of a tiny XML reader: RSS and Atom differ only in element
+# names, and the fields we use are few enough that a full parser is more surface
+# than the logic.
+roxmltree = "0.20"
+# `ctx.http` is a reqwest client the connectors crate does not otherwise name, but
+# `robots.rs` builds its own short-timeout client so a robots.txt fetch cannot hang
+# for the full per-request timeout.
+reqwest.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tracing.workspace = true
+# Parsed to read the path and query a robots rule is matched against.
+url = "2"
+
+[dev-dependencies]
+chrono.workspace = true
+chrono-tz.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }
+url = "2"

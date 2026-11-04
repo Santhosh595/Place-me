@@ -1,0 +1,468 @@
+[
+ {
+  "id": "23005125790",
+  "type": "PushEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 2325298,
+   "name": "torvalds/linux",
+   "url": "https://api.github.com/repos/torvalds/linux"
+  },
+  "payload": {
+   "repository_id": 2325298,
+   "push_id": 45442869700,
+   "ref": "refs/heads/master",
+   "head": "a90ee4305c4a5df72c11b31dacfdc76e00fcf78a",
+   "before": "7704c4c5bb127673b4f0ead839919db573559e38"
+  },
+  "public": true,
+  "created_at": "2026-10-04T20:46:03Z"
+ },
+ {
+  "id": "23004211995",
+  "type": "PushEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 1058343058,
+   "name": "torvalds/GuitarPedal",
+   "url": "https://api.github.com/repos/torvalds/GuitarPedal"
+  },
+  "payload": {
+   "repository_id": 1058343058,
+   "push_id": 45448195722,
+   "ref": "refs/heads/main",
+   "head": "ad913ddeb639ed52868fc1ab29841ce87a2d436e",
+   "before": "defccdf7e15d4fe10372aaaa0b33e40ac25cf44b"
+  },
+  "public": true,
+  "created_at": "2026-10-04T22:21:54Z"
+ },
+ {
+  "id": "23001446872",
+  "type": "PushEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 2325298,
+   "name": "torvalds/linux",
+   "url": "https://api.github.com/repos/torvalds/linux"
+  },
+  "payload": {
+   "repository_id": 2325298,
+   "push_id": 45428751555,
+   "ref": "refs/heads/master",
+   "head": "7704c4c5bb127673b4f0ead839919db573559e38",
+   "before": "06ac073129191a01d77933ed381f89c67674db6f"
+  },
+  "public": true,
+  "created_at": "2026-10-04T16:49:42Z"
+ },
+ {
+  "id": "22979990961",
+  "type": "PushEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 2325298,
+   "name": "torvalds/linux",
+   "url": "https://api.github.com/repos/torvalds/linux"
+  },
+  "payload": {
+   "repository_id": 2325298,
+   "push_id": 45425916476,
+   "ref": "refs/heads/master",
+   "head": "06ac073129191a01d77933ed381f89c67674db6f",
+   "before": "6addb4f385570ebc11c4eb499a4f1c149f313e84"
+  },
+  "public": true,
+  "created_at": "2026-10-04T16:03:50Z"
+ },
+ {
+  "id": "16368544675",
+  "type": "IssueCommentEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 1058343058,
+   "name": "torvalds/GuitarPedal",
+   "url": "https://api.github.com/repos/torvalds/GuitarPedal"
+  },
+  "payload": {
+   "action": "created",
+   "issue": {
+    "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48",
+    "repository_url": "https://api.github.com/repos/torvalds/GuitarPedal",
+    "labels_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48/labels{/name}",
+    "comments_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48/comments",
+    "events_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48/events",
+    "html_url": "https://github.com/torvalds/GuitarPedal/pull/48",
+    "id": 5659695929,
+    "node_id": "PR_kwDOPxUIks8AAAABGDx36A",
+    "number": 48,
+    "title": "Fade the global bypass the right way round",
+    "user": {
+     "login": "JerimothLau",
+     "id": 297609633,
+     "node_id": "U_kgDOEb0poQ",
+     "avatar_url": "https://avatars.githubusercontent.com/u/297609633?v=4",
+     "gravatar_id": "",
+     "url": "https://api.github.com/users/JerimothLau",
+     "html_url": "https://github.com/JerimothLau",
+     "followers_url": "https://api.github.com/users/JerimothLau/followers",
+     "following_url": "https://api.github.com/users/JerimothLau/following{/other_user}",
+     "gists_url": "https://api.github.com/users/JerimothLau/gists{/gist_id}",
+     "starred_url": "https://api.github.com/users/JerimothLau/starred{/owner}{/repo}",
+     "subscriptions_url": "https://api.github.com/users/JerimothLau/subscriptions",
+     "organizations_url": "https://api.github.com/users/JerimothLau/orgs",
+     "repos_url": "https://api.github.com/users/JerimothLau/repos",
+     "events_url": "https://api.github.com/users/JerimothLau/events{/privacy}",
+     "received_events_url": "https://api.github.com/users/JerimothLau/received_events",
+     "type": "User",
+     "user_view_type": "public",
+     "site_admin": false
+    },
+    "labels": [],
+    "state": "closed",
+    "locked": false,
+    "assignees": [],
+    "milestone": null,
+    "comments": 3,
+    "created_at": "2026-10-01T09:03:07Z",
+    "updated_at": "2026-10-04T04:02:21Z",
+    "closed_at": "2026-10-04T03:08:40Z",
+    "assignee": null,
+    "active_lock_reason": null,
+    "draft": false,
+    "pull_request": {
+     "url": "https://api.github.com/repos/torvalds/GuitarPedal/pulls/48",
+     "html_url": "https://github.com/torvalds/GuitarPedal/pull/48",
+     "diff_url": "https://github.com/torvalds/GuitarPedal/pull/48.diff",
+     "patch_url": "https://github.com/torvalds/GuitarPedal/pull/48.patch",
+     "merged_at": "2026-10-04T03:08:40Z"
+    },
+    "body": "make_one_noise() walks 'disable' towards 'disable_all' one sample at a time so that switching bypass is a 100ms crossfade, and passes single_sample() disable / EFF_ENABLE_STEPS as the mix.  But single_sample() takes its mix the other way up: 1.0 is the processed signal and 0.0 the untouched input, which is what bypass() passes.  So the ramp runs backwards.\r\n\r\nEngaging bypass cuts straight to the dry input, fades the effects back in over 100ms, and then cuts to dry again once bypass() takes over. Releasing it is the mirror image.  Two steps per footswitch tap, with a tenth of a second of the wrong signal between them.\r\n\r\nNothing in Validation/ sees it, because the bench calls single_sample(1.0f) directly and never goes through the ramp.  Driving the real make_one_noise() on the host instead, with Test Tone routed and silence on the input, the tone's level in 5ms windows after a tap is\r\n\r\n\tbefore:  1.00 1.00 0.89 0.10 0.15 0.19 ... 0.94 1.00 0.89 0.00\r\n\tafter:   1.00 1.00 0.99 0.95 0.90 0.84 ... 0.09 0.05 0.00",
+    "reactions": {
+     "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48/reactions",
+     "total_count": 78,
+     "+1": 30,
+     "-1": 0,
+     "laugh": 5,
+     "hooray": 15,
+     "confused": 0,
+     "heart": 21,
+     "rocket": 4,
+     "eyes": 3
+    },
+    "timeline_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48/timeline",
+    "performed_via_github_app": null,
+    "state_reason": null
+   },
+   "comment": {
+    "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/comments/5976046880",
+    "html_url": "https://github.com/torvalds/GuitarPedal/pull/48#issuecomment-5976046880",
+    "issue_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/48",
+    "id": 5976046880,
+    "node_id": "IC_kwDOPxUIks8AAAABZDM9IA",
+    "user": {
+     "login": "torvalds",
+     "id": 1024025,
+     "node_id": "MDQ6VXNlcjEwMjQwMjU=",
+     "avatar_url": "https://avatars.githubusercontent.com/u/1024025?v=4",
+     "gravatar_id": "",
+     "url": "https://api.github.com/users/torvalds",
+     "html_url": "https://github.com/torvalds",
+     "followers_url": "https://api.github.com/users/torvalds/followers",
+     "following_url": "https://api.github.com/users/torvalds/following{/other_user}",
+     "gists_url": "https://api.github.com/users/torvalds/gists{/gist_id}",
+     "starred_url": "https://api.github.com/users/torvalds/starred{/owner}{/repo}",
+     "subscriptions_url": "https://api.github.com/users/torvalds/subscriptions",
+     "organizations_url": "https://api.github.com/users/torvalds/orgs",
+     "repos_url": "https://api.github.com/users/torvalds/repos",
+     "events_url": "https://api.github.com/users/torvalds/events{/privacy}",
+     "received_events_url": "https://api.github.com/users/torvalds/received_events",
+     "type": "User",
+     "user_view_type": "public",
+     "site_admin": false
+    },
+    "created_at": "2026-10-04T03:09:31Z",
+    "updated_at": "2026-10-04T03:09:31Z",
+    "body": "D'oh. Pulled. I hardly ever test with bypass on, and I don't do it while there's any playing going on.",
+    "reactions": {
+     "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/comments/5976046880/reactions",
+     "total_count": 6,
+     "+1": 0,
+     "-1": 0,
+     "laugh": 0,
+     "hooray": 0,
+     "confused": 0,
+     "heart": 6,
+     "rocket": 0,
+     "eyes": 0
+    },
+    "performed_via_github_app": null,
+    "minimized": null
+   }
+  },
+  "public": true,
+  "created_at": "2026-10-04T03:09:31Z"
+ },
+ {
+  "id": "16368522242",
+  "type": "PullRequestEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 1058343058,
+   "name": "torvalds/GuitarPedal",
+   "url": "https://api.github.com/repos/torvalds/GuitarPedal"
+  },
+  "payload": {
+   "action": "merged",
+   "number": 48,
+   "pull_request": {
+    "url": "https://api.github.com/repos/torvalds/GuitarPedal/pulls/48",
+    "id": 4701583336,
+    "number": 48,
+    "head": {
+     "ref": "fix-bypass-fade",
+     "sha": "450ad87b22dcd05420334b843491ffba18117424",
+     "repo": {
+      "id": 1399352261,
+      "url": "https://api.github.com/repos/JerimothLau/GuitarPedal",
+      "name": "GuitarPedal"
+     }
+    },
+    "base": {
+     "ref": "main",
+     "sha": "e8fdfb45c9fb1c2f85672097a222ae382d666418",
+     "repo": {
+      "id": 1058343058,
+      "url": "https://api.github.com/repos/torvalds/GuitarPedal",
+      "name": "GuitarPedal"
+     }
+    }
+   }
+  },
+  "public": true,
+  "created_at": "2026-10-04T03:08:40Z"
+ },
+ {
+  "id": "16138284063",
+  "type": "IssueCommentEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 1058343058,
+   "name": "torvalds/GuitarPedal",
+   "url": "https://api.github.com/repos/torvalds/GuitarPedal"
+  },
+  "payload": {
+   "action": "created",
+   "issue": {
+    "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47",
+    "repository_url": "https://api.github.com/repos/torvalds/GuitarPedal",
+    "labels_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47/labels{/name}",
+    "comments_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47/comments",
+    "events_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47/events",
+    "html_url": "https://github.com/torvalds/GuitarPedal/pull/47",
+    "id": 5639736870,
+    "node_id": "PR_kwDOPxUIks8AAAABFzyX6A",
+    "number": 47,
+    "title": "Effects: Add Auto-Wah envelope filter",
+    "user": {
+     "login": "jackyphuti",
+     "id": 199675963,
+     "node_id": "U_kgDOC-bQOw",
+     "avatar_url": "https://avatars.githubusercontent.com/u/199675963?v=4",
+     "gravatar_id": "",
+     "url": "https://api.github.com/users/jackyphuti",
+     "html_url": "https://github.com/jackyphuti",
+     "followers_url": "https://api.github.com/users/jackyphuti/followers",
+     "following_url": "https://api.github.com/users/jackyphuti/following{/other_user}",
+     "gists_url": "https://api.github.com/users/jackyphuti/gists{/gist_id}",
+     "starred_url": "https://api.github.com/users/jackyphuti/starred{/owner}{/repo}",
+     "subscriptions_url": "https://api.github.com/users/jackyphuti/subscriptions",
+     "organizations_url": "https://api.github.com/users/jackyphuti/orgs",
+     "repos_url": "https://api.github.com/users/jackyphuti/repos",
+     "events_url": "https://api.github.com/users/jackyphuti/events{/privacy}",
+     "received_events_url": "https://api.github.com/users/jackyphuti/received_events",
+     "type": "User",
+     "user_view_type": "public",
+     "site_admin": false
+    },
+    "labels": [],
+    "state": "closed",
+    "locked": false,
+    "assignees": [],
+    "milestone": null,
+    "comments": 8,
+    "created_at": "2026-09-30T02:06:13Z",
+    "updated_at": "2026-10-01T09:46:13Z",
+    "closed_at": "2026-09-30T21:15:36Z",
+    "assignee": null,
+    "active_lock_reason": null,
+    "draft": false,
+    "pull_request": {
+     "url": "https://api.github.com/repos/torvalds/GuitarPedal/pulls/47",
+     "html_url": "https://github.com/torvalds/GuitarPedal/pull/47",
+     "diff_url": "https://github.com/torvalds/GuitarPedal/pull/47.diff",
+     "patch_url": "https://github.com/torvalds/GuitarPedal/pull/47.patch",
+     "merged_at": "2026-09-30T21:15:35Z"
+    },
+    "body": "Add an envelope filter audio effect (priority 35) that modulates a resonant biquad filter based on guitar pick dynamics. Features:\r\n - Lowpass (Mu-Tron style) and Bandpass (vocal Crybaby style) modes\r\n - Upwards and downwards sweep directions\r\n - Tunable sensitivity, base frequency, resonance (Q), octave range, decay time, and output level trim\r\n - Real-time activity LED indication when filter is actively sweeping\r\n - Soft-saturation on output to keep high resonance peaks musical Document the effect in README.md to keep check-readme.py in sync.",
+    "reactions": {
+     "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47/reactions",
+     "total_count": 173,
+     "+1": 66,
+     "-1": 0,
+     "laugh": 18,
+     "hooray": 14,
+     "confused": 0,
+     "heart": 48,
+     "rocket": 13,
+     "eyes": 14
+    },
+    "timeline_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47/timeline",
+    "performed_via_github_app": null,
+    "state_reason": null
+   },
+   "comment": {
+    "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/comments/5919946085",
+    "html_url": "https://github.com/torvalds/GuitarPedal/pull/47#issuecomment-5919946085",
+    "issue_url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/47",
+    "id": 5919946085,
+    "node_id": "IC_kwDOPxUIks8AAAABYNs1ZQ",
+    "user": {
+     "login": "torvalds",
+     "id": 1024025,
+     "node_id": "MDQ6VXNlcjEwMjQwMjU=",
+     "avatar_url": "https://avatars.githubusercontent.com/u/1024025?v=4",
+     "gravatar_id": "",
+     "url": "https://api.github.com/users/torvalds",
+     "html_url": "https://github.com/torvalds",
+     "followers_url": "https://api.github.com/users/torvalds/followers",
+     "following_url": "https://api.github.com/users/torvalds/following{/other_user}",
+     "gists_url": "https://api.github.com/users/torvalds/gists{/gist_id}",
+     "starred_url": "https://api.github.com/users/torvalds/starred{/owner}{/repo}",
+     "subscriptions_url": "https://api.github.com/users/torvalds/subscriptions",
+     "organizations_url": "https://api.github.com/users/torvalds/orgs",
+     "repos_url": "https://api.github.com/users/torvalds/repos",
+     "events_url": "https://api.github.com/users/torvalds/events{/privacy}",
+     "received_events_url": "https://api.github.com/users/torvalds/received_events",
+     "type": "User",
+     "user_view_type": "public",
+     "site_admin": false
+    },
+    "created_at": "2026-09-30T21:20:47Z",
+    "updated_at": "2026-09-30T21:20:47Z",
+    "body": "Jacky - I have merged your effect, and it sounded really good and interesting to me. \r\n\r\nHowever, I *also* ended up changing your pot ranges to be a bit wider, and modified the defaults a bit. I hope you don't mind. I'm not a guitar player, and my modified ranges and defaults may not be what any real guitar player would be going by - but I have some dry guitar test samples I use for checking out effects, and some tooling that tries to make sure the pot ranges aren't \"dead\" (ie judging that the pots actually make a difference). And then I try to pick defaults that highlight the effect. A real musician might go for more subtle defaults that I do...\r\n\r\nDon't feel shy to tell me where I went wrong.",
+    "reactions": {
+     "url": "https://api.github.com/repos/torvalds/GuitarPedal/issues/comments/5919946085/reactions",
+     "total_count": 0,
+     "+1": 0,
+     "-1": 0,
+     "laugh": 0,
+     "hooray": 0,
+     "confused": 0,
+     "heart": 0,
+     "rocket": 0,
+     "eyes": 0
+    },
+    "performed_via_github_app": null,
+    "minimized": null
+   }
+  },
+  "public": true,
+  "created_at": "2026-09-30T21:20:47Z"
+ },
+ {
+  "id": "16137958287",
+  "type": "PullRequestEvent",
+  "actor": {
+   "id": 1024025,
+   "login": "torvalds",
+   "display_login": "torvalds",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/torvalds",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1024025?"
+  },
+  "repo": {
+   "id": 1058343058,
+   "name": "torvalds/GuitarPedal",
+   "url": "https://api.github.com/repos/torvalds/GuitarPedal"
+  },
+  "payload": {
+   "action": "merged",
+   "number": 47,
+   "pull_request": {
+    "url": "https://api.github.com/repos/torvalds/GuitarPedal/pulls/47",
+    "id": 4684814312,
+    "number": 47,
+    "head": {
+     "ref": "add-autowah-effect",
+     "sha": "5f832ac97f24765e3ebdf8c2728b251bc8ded47d",
+     "repo": {
+      "id": 1396683155,
+      "url": "https://api.github.com/repos/jackyphuti/GuitarPedal",
+      "name": "GuitarPedal"
+     }
+    },
+    "base": {
+     "ref": "main",
+     "sha": "deb2de7f90db7b1d66b39976497d3bc41fc437ef",
+     "repo": {
+      "id": 1058343058,
+      "url": "https://api.github.com/repos/torvalds/GuitarPedal",
+      "name": "GuitarPedal"
+     }
+    }
+   }
+  },
+  "public": true,
+  "created_at": "2026-09-30T21:15:35Z"
+ }
+]

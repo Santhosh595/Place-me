@@ -1,0 +1,309 @@
+{
+  "@context": "http://schema.org",
+  "@type": "ItemList",
+  "url": "https://internshala.com/internships/",
+  "name": "Internships",
+  "numberOfItems": 50,
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Marketing & Sales - Internship",
+      "url": "https://internshala.com/internship/detail/marketing-sales-internship-in-multiple-locations-at-reliance-nippon-life-insurance1789563888"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Financial Market Research - Internship (WFH)",
+      "url": "https://internshala.com/internship/detail/work-from-home-financial-market-research-internship-at-capital-click1790841547"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Financial Market Research - Internship (WFH)",
+      "url": "https://internshala.com/internship/detail/work-from-home-financial-market-research-internship-at-my-market-hub1790841614"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Content Writing - Internship",
+      "url": "https://internshala.com/internship/detail/content-writing-internship-in-mumbai-at-next-labs1790575000"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "Inside Sales - Internship",
+      "url": "https://internshala.com/internship/detail/inside-sales-internship-in-mumbai-at-webcap-technology1790340329"
+    },
+    {
+      "@type": "ListItem",
+      "position": 6,
+      "name": "Talent Acquisition - Internship",
+      "url": "https://internshala.com/internship/detail/talent-acquisition-internship-in-multiple-locations-at-capgemini1790674968"
+    },
+    {
+      "@type": "ListItem",
+      "position": 7,
+      "name": "Fundraising - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-part-time-fundraising-internship-at-devasya-welfare-foundation1790770909"
+    },
+    {
+      "@type": "ListItem",
+      "position": 8,
+      "name": "Financial Analyst - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-financial-analyst-internship-at-wintern-whiz1790835860"
+    },
+    {
+      "@type": "ListItem",
+      "position": 9,
+      "name": "Finance Equity Analyst - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-finance-equity-analyst-internship-at-edify-equity1790835977"
+    },
+    {
+      "@type": "ListItem",
+      "position": 10,
+      "name": "Finance Research Analyst - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-finance-research-analyst-internship-at-edify-equity1790836005"
+    },
+    {
+      "@type": "ListItem",
+      "position": 11,
+      "name": "Sales and Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/sales-and-marketing-internship-in-multiple-locations-at-caratlane-trading-private-limited1790939401"
+    },
+    {
+      "@type": "ListItem",
+      "position": 12,
+      "name": "Digital Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/digital-marketing-internship-in-kolkata-at-emami-group1790841065"
+    },
+    {
+      "@type": "ListItem",
+      "position": 13,
+      "name": "Inside Sales - Internship",
+      "url": "https://internshala.com/internship/detail/inside-sales-internship-in-mumbai-at-upgrad-learnings-private-limited1790764710"
+    },
+    {
+      "@type": "ListItem",
+      "position": 14,
+      "name": "Human Resources (HR) - Internship",
+      "url": "https://internshala.com/internship/detail/human-resources-hr-internship-in-bangalore-at-rak-ceramics1790824531"
+    },
+    {
+      "@type": "ListItem",
+      "position": 15,
+      "name": "Digital Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/digital-marketing-internship-in-mumbai-at-nuvama-wealth1790757890"
+    },
+    {
+      "@type": "ListItem",
+      "position": 16,
+      "name": "Social Media Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/social-media-marketing-internship-in-jaipur-at-zari-silk-india-private-limited1790742023"
+    },
+    {
+      "@type": "ListItem",
+      "position": 17,
+      "name": "Statistical Programmer - Internship",
+      "url": "https://internshala.com/internship/detail/statistical-programmer-internship-in-multiple-locations-at-cliantha-research-limited1790678709"
+    },
+    {
+      "@type": "ListItem",
+      "position": 18,
+      "name": "Business Development (Sales) - Internship",
+      "url": "https://internshala.com/internship/detail/business-development-sales-internship-in-kolkata-at-canara-hsbc-life-insurance1790865488"
+    },
+    {
+      "@type": "ListItem",
+      "position": 19,
+      "name": "Sales - Internship",
+      "url": "https://internshala.com/internship/detail/sales-internship-in-multiple-locations-at-titan-company-limited1790859055"
+    },
+    {
+      "@type": "ListItem",
+      "position": 20,
+      "name": "Human Resources (HR) - Internship",
+      "url": "https://internshala.com/internship/detail/human-resources-hr-internship-in-bangalore-at-loadshare-networks-private-limited1790839743"
+    },
+    {
+      "@type": "ListItem",
+      "position": 21,
+      "name": "International Business Development - Internship",
+      "url": "https://internshala.com/internship/detail/international-business-development-internship-in-delhi-at-mantracare1790746319"
+    },
+    {
+      "@type": "ListItem",
+      "position": 22,
+      "name": "Business Development (Sales) - Internship",
+      "url": "https://internshala.com/internship/detail/business-development-sales-internship-in-gurgaon-at-yatra-online-private-limited1790743207"
+    },
+    {
+      "@type": "ListItem",
+      "position": 23,
+      "name": "Business Development (Sales) - Internship (Part Time)",
+      "url": "https://internshala.com/internship/detail/business-development-sales-internship-in-delhi-at-upgrad-learnings-private-limited1790683840"
+    },
+    {
+      "@type": "ListItem",
+      "position": 24,
+      "name": "Influencer Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/influencer-marketing-internship-in-gurgaon-at-pristyn-care1790658056"
+    },
+    {
+      "@type": "ListItem",
+      "position": 25,
+      "name": "Graphic Design - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-part-time-graphic-design-internship-at-indian-expast-canada1790576364"
+    },
+    {
+      "@type": "ListItem",
+      "position": 26,
+      "name": "Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/marketing-internship-in-kharar-at-bajaj-capital1790573352"
+    },
+    {
+      "@type": "ListItem",
+      "position": 27,
+      "name": "Human Resources (HR) - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-human-resources-hr-internship-at-ten1790397697"
+    },
+    {
+      "@type": "ListItem",
+      "position": 28,
+      "name": "Software Development - Internship (WFH & Part Time)",
+      "url": "https://internshala.com/internship/detail/work-from-home-software-development-internship-at-ten1790309126"
+    },
+    {
+      "@type": "ListItem",
+      "position": 29,
+      "name": "Video Editing/Making - Internship",
+      "url": "https://internshala.com/internship/detail/video-editing-making-internship-in-gurgaon-at-zypp-electric1790232972"
+    },
+    {
+      "@type": "ListItem",
+      "position": 30,
+      "name": "Content and Social Media Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/content-and-social-media-marketing-internship-in-kolkata-at-emami-group1790163101"
+    },
+    {
+      "@type": "ListItem",
+      "position": 31,
+      "name": "Human Resources (HR) - Internship",
+      "url": "https://internshala.com/internship/detail/human-resources-hr-internship-in-chennai-at-justdial-limited1790159088"
+    },
+    {
+      "@type": "ListItem",
+      "position": 32,
+      "name": "Human Resource - Learning & Development - Internship",
+      "url": "https://internshala.com/internship/detail/human-resource-learning-development-internship-in-mumbai-at-icici-prudential-asset-management-company-limited1790072826"
+    },
+    {
+      "@type": "ListItem",
+      "position": 33,
+      "name": "Marketing - Internship (Part Time)",
+      "url": "https://internshala.com/internship/detail/part-time-marketing-internship-in-bangalore-at-upgrad-learnings-private-limited1790059032"
+    },
+    {
+      "@type": "ListItem",
+      "position": 34,
+      "name": "Hotel Management (Service) - Internship",
+      "url": "https://internshala.com/internship/detail/hotel-management-service-internship-in-pune-at-haldiram-foods-international-private-limited1790065064"
+    },
+    {
+      "@type": "ListItem",
+      "position": 35,
+      "name": "Graphics Designer - Internship",
+      "url": "https://internshala.com/internship/detail/graphics-designer-internship-in-gurgaon-at-eastman-auto-power-limited1790047012"
+    },
+    {
+      "@type": "ListItem",
+      "position": 36,
+      "name": "Sales and Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/sales-and-marketing-internship-in-ahmedabad-at-time1789991682"
+    },
+    {
+      "@type": "ListItem",
+      "position": 37,
+      "name": "Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/marketing-internship-in-multiple-locations-at-nemetschek-group1789989457"
+    },
+    {
+      "@type": "ListItem",
+      "position": 38,
+      "name": "Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/marketing-internship-in-mumbai-at-unity-small-finance-bank-limited1789975981"
+    },
+    {
+      "@type": "ListItem",
+      "position": 39,
+      "name": "Sales And Business Development Executive (US Sales) - Internship",
+      "url": "https://internshala.com/internship/detail/sales-and-business-development-executive-us-sales-internship-in-bangalore-at-spryte-labs-private-limited1789980112"
+    },
+    {
+      "@type": "ListItem",
+      "position": 40,
+      "name": "Human Resources (HR) - Internship",
+      "url": "https://internshala.com/internship/detail/human-resources-hr-internship-in-mumbai-at-vakrangee-limited1789974792"
+    },
+    {
+      "@type": "ListItem",
+      "position": 41,
+      "name": "Talent Acquisition - Internship",
+      "url": "https://internshala.com/internship/detail/talent-acquisition-internship-in-pune-at-firstcrycom1789967642"
+    },
+    {
+      "@type": "ListItem",
+      "position": 42,
+      "name": "CA Articleship - Internship",
+      "url": "https://internshala.com/internship/detail/ca-articleship-internship-in-delhi-at-qurratulain-iftekhar1789917131"
+    },
+    {
+      "@type": "ListItem",
+      "position": 43,
+      "name": "Recruitment - Internship",
+      "url": "https://internshala.com/internship/detail/recruitment-internship-in-multiple-locations-at-team-management-services1789900173"
+    },
+    {
+      "@type": "ListItem",
+      "position": 44,
+      "name": "Sales and Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/sales-and-marketing-internship-in-pitampura-at-maximyz-cloud1789734205"
+    },
+    {
+      "@type": "ListItem",
+      "position": 45,
+      "name": "Creative Design - Internship",
+      "url": "https://internshala.com/internship/detail/creative-design-internship-in-bangalore-at-mbb-labs-private-limited-maybank1789729301"
+    },
+    {
+      "@type": "ListItem",
+      "position": 46,
+      "name": "Logistics - Internship",
+      "url": "https://internshala.com/internship/detail/logistics-internship-in-sriperumbudur-at-delhivery-private-limited1789724392"
+    },
+    {
+      "@type": "ListItem",
+      "position": 47,
+      "name": "Sales - Internship",
+      "url": "https://internshala.com/internship/detail/sales-internship-in-bangalore-at-mayahold-group1789718754"
+    },
+    {
+      "@type": "ListItem",
+      "position": 48,
+      "name": "Digital Marketing - Internship",
+      "url": "https://internshala.com/internship/detail/digital-marketing-internship-in-chennai-at-sulekha1789646576"
+    },
+    {
+      "@type": "ListItem",
+      "position": 49,
+      "name": "Operations Trainer - Internship",
+      "url": "https://internshala.com/internship/detail/operations-trainer-internship-in-multiple-locations-at-delhivery-private-limited1789630546"
+    },
+    {
+      "@type": "ListItem",
+      "position": 50,
+      "name": "Sales & Business Development - Internship",
+      "url": "https://internshala.com/internship/detail/sales-business-development-internship-in-bangalore-at-belden-incorporation1789621729"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+[package]
+name = "career-os-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Domain types, traits and pure logic for Career OS. No I/O."
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+chrono = { workspace = true, features = ["serde", "clock", "std"] }
+chrono-tz.workspace = true
+async-trait.workspace = true
+strsim.workspace = true
+aho-corasick.workspace = true
+regex = "1"
+directories.workspace = true
+dotenvy.workspace = true
+uuid = { workspace = true, features = ["v4", "serde"] }
+utoipa.workspace = true
+
+# `traits.rs` passes a shared `reqwest::Client` into connectors and notifiers so
+# outbound concurrency stays globally bounded (PRD 3). Core depends only on the
+# client type, never on a connector.
+reqwest.workspace = true
+printpdf = { version = "0.7", default-features = false }
+docx-rs = "0.4"
+
+[dev-dependencies]
+lopdf = "0.36.0"
+# Only for `location::tests::the_predicate_and_the_function_agree_on_every_case`,
+# which runs the generated SQL against a real SQLite so the two copies of the
+# bucket rule are proven identical rather than assumed identical. Nothing in the
+# crate's own code depends on a database -- "No I/O" still holds.
+sqlx = { workspace = true, features = ["runtime-tokio", "sqlite"] }
+tokio = { workspace = true, features = ["macros", "rt"] }

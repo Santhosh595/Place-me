@@ -1,0 +1,12 @@
+{
+  "jobs": [
+    {
+      "id": "ashby-job-1",
+      "title": "Platform Engineering Intern",
+      "hostedUrl": "https://jobs.ashbyhq.com/initech/ashby-job-1",
+      "location": { "locationName": "Remote (US)" },
+      "employmentType": "Internship",
+      "descriptionPlain": "Terraform, Docker, and CI/CD tooling."
+    }
+  ]
+}

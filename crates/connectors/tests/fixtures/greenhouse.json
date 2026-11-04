@@ -1,0 +1,28 @@
+{
+  "jobs": [
+    {
+      "id": 40123456,
+      "title": "Software Engineer Intern",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/40123456",
+      "location": { "name": "Bengaluru, India" },
+      "departments": [{ "name": "Engineering" }],
+      "content": "<p>Build <b>Rust</b> services. Kubernetes experience required.</p>"
+    },
+    {
+      "id": 40123457,
+      "title": "Software Engineer Intern",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/40123457",
+      "location": { "name": "Remote - Europe" },
+      "departments": [{ "name": "Internships" }],
+      "content": "<p>React and TypeScript.</p>"
+    },
+    {
+      "id": 40123458,
+      "title": "Senior Backend Engineer",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/40123458",
+      "location": { "name": "London, UK" },
+      "departments": [{ "name": "Engineering" }],
+      "content": "<p>Go and Postgres.</p>"
+    }
+  ]
+}

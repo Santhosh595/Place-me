@@ -1,0 +1,438 @@
+{
+ "address_with_country_logo": {
+  "address": "SSTC Bhilai",
+  "address_title": "event_location",
+  "addressable_id": 1746142,
+  "addressable_type": "App\\Model\\Opportunity",
+  "city": "Bhilai",
+  "city_id": 57981,
+  "country": {
+   "alpha_2": "in",
+   "alpha_3": "ind",
+   "id": 94,
+   "iso": "IN",
+   "iso3": "IND",
+   "logos": {
+    "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+    "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+    "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+    "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+    "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+    "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+   },
+   "name": "India",
+   "numcode": 356,
+   "phonecode": "+91   "
+  },
+  "country_code": null,
+  "created_at": "2026-08-29T21:38:21+05:30",
+  "deleted_at": null,
+  "id": 1831513,
+  "lat": null,
+  "lng": null,
+  "sort_order": 1,
+  "state": "Chhattisgarh",
+  "state_code": null,
+  "updated_at": "2026-10-12T16:56:08+05:30",
+  "zip": null
+ },
+ "approved_date": "2026-10-12 16:56:31 GMT+0530",
+ "assignedTag": {
+  "tag": null
+ },
+ "details": "<p><strong>Craft N Code &ndash; Haryana State Qualifier</strong></p>\n<p><strong data-start=\"47\" data-end=\"206\">This State Round is exclusively for students studying in colleges across Haryana. Please register only if your institution is located in Haryana.</strong></p>\n<p>Get ready to showcase your <strong data-start=\"235\" data-end=\"280\">innovation, creativity, and coding skills</strong> at the <strong data-start=\"288\" data-end=\"333\">Craft N Code Haryana State Qualifier</strong>, organized by <strong>Elite Coders</strong>. This qualifier provides an opportunity for Haryana's talented student innovators to showcase their skills and compete for a chance to advance to the <strong data-start=\"559\" data-end=\"594\">Craft N Code National Hackathon</strong>, hosted by <strong data-start=\"606\" data-end=\"626\">IIIT Bhubaneswar</strong>.</p>\n<p>The Haryana State Qualifier will follow a structured evaluation process where teams will get the opportunity to understand the challenge, brainstorm innovative ideas, develop technology-driven solutions, and present their projects. Participants will be evaluated on their <strong data-start=\"906\" data-end=\"1018\">problem-solving approach, innovation, technical implementation, creativity, presentation, and overall impact</strong> of their solutions.</p>\n<p><strong>Important Dates</strong></p>\n<ul data-start=\"1064\" data-end=\"1247\">\n<li><strong>Registration Opens:</strong> 30 August 2026</li>\n<li><strong>Quiz Round:</strong> 15&ndash;30 November 2026</li>\n<li><strong>Online Hackathon Round:</strong> 22 December 2026</li>\n</ul>\n<p>Craft N Code is more than just a coding competition, it is a platform for <strong data-start=\"1681\" data-end=\"1774\">solving real-world problems through technology, collaboration, creativity, and innovation</strong>. Participants will get the opportunity to transform their ideas into practical solutions while working alongside talented students and developers from across Haryana.</p>\n<p><strong>What's in it for you?</strong></p>\n<ul data-start=\"2227\" data-end=\"2714\">\n<li data-start=\"2227\" data-end=\"2297\">An opportunity to compete at the <strong data-start=\"2265\" data-end=\"2297\">Craft N Code State Qualifier</strong></li>\n<li data-start=\"2298\" data-end=\"2389\">A chance to advance toward the <strong data-start=\"2334\" data-end=\"2389\">Craft N Code National Hackathon at IIIT Bhubaneswar</strong></li>\n<li data-start=\"2390\" data-end=\"2443\">Showcase your creativity and technical expertise</li>\n<li data-start=\"2444\" data-end=\"2498\">Collaborate with talented students and innovators</li>\n<li data-start=\"2499\" data-end=\"2560\">&zwj; Gain experience solving real-world problem statements</li>\n<li data-start=\"2561\" data-end=\"2599\">Earn certificates and recognition</li>\n<li data-start=\"2600\" data-end=\"2651\">Strengthen your resume and technical portfolio</li>\n<li data-start=\"2652\" data-end=\"2714\">Network with fellow developers and technology enthusiasts</li>\n</ul>\n<p>If you're ready to <strong data-start=\"2735\" data-end=\"2821\">challenge yourself, build innovative solutions, and showcase your technical skills</strong>, this is your opportunity to step forward.</p>\n<p><strong data-start=\"2866\" data-end=\"2948\">Gather your team, register from 29 August 2026, and get ready to Craft N Code!</strong></p>\n<p><strong data-start=\"3142\" data-end=\"3194\">Let's innovate. Let's build. Let's Craft N Code.</strong></p>",
+ "end_date": "2027-02-06T16:00:00+05:30",
+ "festival": {
+  "abbr": null,
+  "end_date": "2027-02-07 23:59:40+05:30",
+  "footer_type": 0,
+  "header_type": 0,
+  "id": 496201,
+  "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/festival/logo/150x150/6a7086a06ede6_20260729_010736.png",
+  "name": "D3 2026 Tech Fest IIIT Bhubaneswar",
+  "organisation": {
+   "id": 11832,
+   "logo": "IIIT-BH-Of-59a3d87f22bf91503910015.png",
+   "name": "International Institute of Information Technology (IIIT), Bhubaneswar"
+  },
+  "organization_id": 11832,
+  "public_url": "college-fests/d3-2026-tech-fest-iiit-bhubaneswar-international-institute-of-information-technology-iiit-bhubaneswar-496201",
+  "regnRequirements": {
+   "allow_coupons": 0,
+   "allow_social_login": 1,
+   "allow_specific_cities": false,
+   "allowed_countries": null,
+   "audio_capture": 0,
+   "can_edit_extended_form": 0,
+   "closed_job_end_date": 0,
+   "college_type": 0,
+   "consent_needed": 0,
+   "core_req_fields": null,
+   "deleted_at": null,
+   "digilocker_verification_service": 1,
+   "display_compatibility_score": null,
+   "driver_for_proctoring": "aws",
+   "eligibility": null,
+   "email_reply_to": 0,
+   "enable_data_transfer_to_SAP": 0,
+   "enable_draft_reg": false,
+   "enable_icsfile": null,
+   "enable_payment": 0,
+   "enable_verifications": null,
+   "end_regn_dt": "2026-08-10T17:43:41+05:30",
+   "experience": null,
+   "extendRegForm": null,
+   "extend_basic_form": null,
+   "extendedFormData": null,
+   "face_detect_driver": "aws",
+   "face_recog_driver": "aws",
+   "festival_id": 496201,
+   "free_webinar_for_unstop_pro": 0,
+   "gender": [
+    "A"
+   ],
+   "gender_diversity": null,
+   "gender_verification": false,
+   "has_compatibility_priority": 0,
+   "id": 2460523,
+   "invitations_allowed": 0,
+   "limit_type": 1,
+   "linkedin_verification_requirement": "NONE",
+   "max_team_size": null,
+   "min_team_size": null,
+   "only_official_domains": null,
+   "open_for": 0,
+   "opportunity_id": null,
+   "payment_for": 0,
+   "payout_data": null,
+   "player_extended_form": null,
+   "proctoring": {
+    "face": false
+   },
+   "reg_amount": null,
+   "reg_restricted": 0,
+   "registration_config": {
+    "enable_newsletter_subscription": 0
+   },
+   "registration_limit": null,
+   "resume_match_config": "[{\"key\": \"work_experience\", \"label\": \"Work Experience\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"skills\", \"label\": \"Skills\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"education\", \"label\": \"Education\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"achievements\", \"label\": \"Achievements\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"certifications\", \"label\": \"Certifications\", \"include\": true, \"is_custom\": false, \"weightage\": 16, \"weight_level\": 1}, {\"key\": \"projects\", \"label\": \"Projects\", \"include\": true, \"is_custom\": false, \"weightage\": 16, \"weight_level\": 1}]",
+   "resume_parser": 0,
+   "same_course": 0,
+   "same_graduation_year": 0,
+   "same_organisation": 1,
+   "same_user_type": 0,
+   "sap_stage_id": null,
+   "screening_round": null,
+   "service_charge_from": 0,
+   "show_deadline": 1,
+   "start_regn_dt": "2026-08-03T17:43:41+05:30",
+   "study_year_filter": 0,
+   "unique_face_verify": false,
+   "vendor_id": null,
+   "verification_service": 2,
+   "verified_aadhaar": 0,
+   "verified_aadhaar_face": 0,
+   "verified_aadhaar_face_via_digilocker": 0,
+   "verified_driving_licence_face": 0,
+   "verified_email": 1,
+   "verified_mobile": 1,
+   "work_location_type": "city"
+  },
+  "regn_open": 0,
+  "start_date": "2027-02-05 00:00:40+05:30",
+  "theme_colour": "purple-dark_un"
+ },
+ "filters": [
+  {
+   "domain_id": 0,
+   "file_name": "engineering",
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg",
+   "id": 422,
+   "name": "Engineering Students",
+   "subtype": null,
+   "type": "eligible"
+  },
+  {
+   "domain_id": 0,
+   "file_name": "postgraduate",
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/postgraduate.svg",
+   "id": 424,
+   "name": "Postgraduate",
+   "subtype": null,
+   "type": "eligible"
+  },
+  {
+   "domain_id": 0,
+   "file_name": "undergraduate",
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg",
+   "id": 426,
+   "name": "Undergraduate",
+   "subtype": null,
+   "type": "eligible"
+  },
+  {
+   "domain_id": 0,
+   "file_name": null,
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg",
+   "id": 4022,
+   "name": "Management",
+   "subtype": null,
+   "type": "eligible"
+  },
+  {
+   "domain_id": 0,
+   "file_name": null,
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg",
+   "id": 4023,
+   "name": "Medical",
+   "subtype": null,
+   "type": "eligible"
+  },
+  {
+   "domain_id": 0,
+   "file_name": null,
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg",
+   "id": 4024,
+   "name": "Law",
+   "subtype": null,
+   "type": "eligible"
+  },
+  {
+   "domain_id": 0,
+   "file_name": null,
+   "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg",
+   "id": 4025,
+   "name": "Arts, Commerce, Sciences & Others",
+   "subtype": null,
+   "type": "eligible"
+  }
+ ],
+ "id": 1746142,
+ "isPaid": true,
+ "locations": [],
+ "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6a7c962bc8992_20260729_010736.png",
+ "opportunity_config": {
+  "banner_config": "{\"color\":\"color-bg8\",\"text\":\"Craft N Code (Chattisgarh)\",\"type\":5,\"banner_data\":[3]}",
+  "id": 1445703,
+  "opportunity_id": 1746142,
+  "show_impressions": 1,
+  "show_region": 1,
+  "show_registrations_count": 1,
+  "show_team_size": 1
+ },
+ "organisation": {
+  "id": 11832,
+  "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/IIIT-BH-Of-59a3d87f22bf91503910015.png",
+  "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/IIIT-BH-Of-59a3d87f22bf91503910015.png",
+  "name": "International Institute of Information Technology (IIIT), Bhubaneswar",
+  "official_email_domains": null,
+  "public_url": "c/international-institute-of-information-technology-iiit-bhubaneswar-placement-interview-competitions-articles-videos-11832",
+  "show_evaluator_login_link": false,
+  "tier": null
+ },
+ "organization_id": 11832,
+ "payment_services": [
+  {
+   "amount": 299,
+   "entity_id": 1746142,
+   "entity_type": "App\\Model\\Opportunity",
+   "id": 723199,
+   "required": 1
+  }
+ ],
+ "prizes": [
+  {
+   "cash": 50000,
+   "cash_postfix": null,
+   "certificate": 1,
+   "currency": "fa-rupee",
+   "currencyCode": null,
+   "entity_id": 1746142,
+   "entity_type": "App\\Model\\Opportunity",
+   "id": 3850063,
+   "max_cash": null,
+   "others": null,
+   "pre_placement_internship": 0,
+   "pre_placement_opportunity": 0,
+   "rank": "Winner"
+  }
+ ],
+ "public_url": "hackathons/craft-n-code-haryana-d3-2026-tech-fest-iiit-bhubaneswar-international-institute-of-information-technology-iii-1746142",
+ "region": "online",
+ "registerCount": 1,
+ "regnRequirements": {
+  "eligibility": "{\"sector\":[\"students\"],\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\"],\"experience\":[\"all\"],\"studentPassoutYearsSelected\":[\"all\"],\"fresherPassoutYearsSelected\":[\"all\"],\"schoolFilteredClasses\":[\"all\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"locations\":[],\"location_type\":\"all\",\"professionalEligibility\":{\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[]},\"fresherEligibility\":{\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[]}}",
+  "end_regn_dt": "2026-11-30T00:00:00+05:30",
+  "max_team_size": 4,
+  "min_team_size": 2,
+  "opportunity_id": 1746142,
+  "reg_status": "STARTED",
+  "remain_days": "1 month left",
+  "remainingDaysArray": {
+   "durations": "1",
+   "text": "month left"
+  },
+  "remaining_time": 4069259,
+  "show_deadline": 1,
+  "start_regn_dt": "2026-08-28T18:30:00+05:30",
+  "work_location_type": "city"
+ },
+ "regn_open": 1,
+ "required_skills": [
+  {
+   "id": 1373,
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523728,
+    "subject_id": 1373
+   },
+   "skill": "Problem Solving",
+   "skill_name": "Problem Solving"
+  },
+  {
+   "id": 645189,
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523729,
+    "subject_id": 645189
+   },
+   "skill": "Technical Skills",
+   "skill_name": "Technical Skills"
+  },
+  {
+   "id": 645880,
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523730,
+    "subject_id": 645880
+   },
+   "skill": "Creativity",
+   "skill_name": "Creativity"
+  },
+  {
+   "id": 647511,
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523731,
+    "subject_id": 647511
+   },
+   "skill": "Teamwork and Collaboration",
+   "skill_name": "Teamwork and Collaboration"
+  },
+  {
+   "id": 647066,
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523732,
+    "subject_id": 647066
+   },
+   "skill": "Public Speaking and Presentation Skills",
+   "skill_name": "Public Speaking and Presentation Skills"
+  },
+  {
+   "id": 645802,
+   "pivot": {
+    "ai_generated": false,
+    "entity_id": 1746142,
+    "id": 6523722,
+    "subject_id": 645802
+   },
+   "skill": "Communication Skills",
+   "skill_name": "Communication Skills"
+  },
+  {
+   "id": 643267,
+   "pivot": {
+    "ai_generated": false,
+    "entity_id": 1746142,
+    "id": 6523723,
+    "subject_id": 643267
+   },
+   "skill": "Attention to Detail",
+   "skill_name": "Attention to Detail"
+  },
+  {
+   "id": 645189,
+   "pivot": {
+    "ai_generated": false,
+    "entity_id": 1746142,
+    "id": 6523724,
+    "subject_id": 645189
+   },
+   "skill": "Technical Skills",
+   "skill_name": "Technical Skills"
+  },
+  {
+   "id": 1373,
+   "pivot": {
+    "ai_generated": false,
+    "entity_id": 1746142,
+    "id": 6523725,
+    "subject_id": 1373
+   },
+   "skill": "Problem Solving",
+   "skill_name": "Problem Solving"
+  },
+  {
+   "id": 1301,
+   "pivot": {
+    "ai_generated": false,
+    "entity_id": 1746142,
+    "id": 6523726,
+    "subject_id": 1301
+   },
+   "skill": "Critical Thinking",
+   "skill_name": "Critical Thinking"
+  }
+ ],
+ "seo_url": "https://unstop.com/hackathons/craft-n-code-haryana-d3-2026-tech-fest-iiit-bhubaneswar-international-institute-of-information-technology-iii-1746142",
+ "short_id": "KRbhMCy",
+ "short_url": "https://unstop.com/o/KRbhMCy",
+ "source_platform": "unstop",
+ "status": "LIVE",
+ "subtype": "online_coding_challenge",
+ "tags": [],
+ "thumb": null,
+ "title": "Craft N Code Haryana",
+ "type": "hackathons",
+ "updated_at": "2026-10-12T16:56:31+05:30",
+ "viewsCount": 6658,
+ "visibility": "public",
+ "workfunction": [
+  {
+   "batch_id": 11,
+   "created_at": "2026-02-06T23:31:46+05:30",
+   "description": "",
+   "id": 2004,
+   "name": "Software Development",
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523733,
+    "subject_id": 2004
+   },
+   "updated_at": "2026-02-06T23:31:46+05:30",
+   "work_function_name": null
+  },
+  {
+   "batch_id": 11,
+   "created_at": "2026-02-06T23:31:46+05:30",
+   "description": "",
+   "id": 2014,
+   "name": "Quizzes & Treasure Hunt",
+   "pivot": {
+    "ai_generated": true,
+    "entity_id": 1746142,
+    "id": 6523734,
+    "subject_id": 2014
+   },
+   "updated_at": "2026-02-06T23:31:46+05:30",
+   "work_function_name": null
+  }
+ ]
+}

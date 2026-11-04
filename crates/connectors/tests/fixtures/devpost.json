@@ -1,0 +1,14 @@
+{
+  "_fixture": "synthetic",
+  "_note": "Devpost hackathon object. `timeline_*` is the canonical date pair here.",
+  "id": "p-4402",
+  "name": "Global Cyber Cup",
+  "title": "Global Cyber Cup",
+  "organizer": "CyberSec Collective",
+  "host": "devpost",
+  "timeline_start_date": "2026-12-10T00:00:00Z",
+  "timeline_end_date": "2026-12-12T00:00:00Z",
+  "description": "Open-source security hackathon.",
+  "url": "https://devpost.com/global-cyber-cup",
+  "apply_url": "https://devpost.com/global-cyber-cup/register"
+}

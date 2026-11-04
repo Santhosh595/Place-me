@@ -1,0 +1,8 @@
+{
+  "submissions": [
+    { "questionId": "1", "title": "Two Sum", "timestamp": 1772500000, "status": "Accepted" },
+    { "questionId": "2", "title": "Add Two Numbers", "timestamp": 1772503600, "status": "Accepted" },
+    { "questionId": "3", "title": "Longest Substring", "timestamp": 1772507200, "status": "Wrong Answer" },
+    { "questionId": "1", "title": "Two Sum", "timestamp": 1772590000, "status": "Accepted" }
+  ]
+}

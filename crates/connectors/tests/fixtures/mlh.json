@@ -1,0 +1,14 @@
+{
+  "_fixture": "synthetic",
+  "_note": "MLH event listing.",
+  "id": "m-778",
+  "name": "Build for Bharat",
+  "title": "Build for Bharat",
+  "event_organizer": "MLH",
+  "organizer": "MLH India",
+  "start_date": "2026-10-20",
+  "end_date": "2026-10-21",
+  "summary": "India-focused student hack weekend.",
+  "url": "https://mlh.io/events/2026/season/build-for-bharat",
+  "apply_url": "https://mlh.io/events/2026/season/build-for-bharat/register"
+}

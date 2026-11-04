@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+#
+# run.sh — start Career OS from a fresh clone, with one command.
+#
+#   ./run.sh
+#
+# What it does, in order:
+#   1. builds the Rust backend (release)
+#   2. starts the backend on 127.0.0.1:4000, which creates and migrates its
+#      SQLite database on first run
+#   3. installs frontend dependencies if needed
+#   4. builds the frontend
+#   5. starts the frontend on 127.0.0.1:3000
+#
+# No mocks. The frontend talks to the real backend through the Next rewrite in
+# next.config.ts, which proxies /api/* to CAREER_OS_API_ORIGIN.
+#
+# Configuration comes from the environment, optionally loaded from .env. Secrets
+# are read from the environment only and are never echoed.
+#
+# Ports:
+#   backend   127.0.0.1:4000   (must match CAREER_OS_API_ORIGIN / next.config.ts)
+#   frontend  127.0.0.1:3000
+#
+# Ctrl-C stops both. If either dies, the other is stopped too, so a half-running
+# stack is never left behind.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+BACKEND_PORT="${CAREER_OS_PORT:-4000}"
+BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
+FRONTEND_PORT="${PORT:-3000}"
+SKIP_BUILD="${CAREER_OS_SKIP_BUILD:-0}"
+
+# `PYTHONPATH` is exported by some agent shells and breaks the Rust build's
+# proc-macro/linking step with a pydantic_core mismatch. Never inherit it.
+unset PYTHONPATH || true
+
+log() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+die() { printf '\n\033[31mFATAL: %s\033[0m\n' "$*" >&2; exit 1; }
+
+# ---------------------------------------------------------------- env
+# .env.example is documentation with everything commented out, so it is a safe
+# default. A real .env, if present, wins.
+if [[ -f .env ]]; then
+  log "Loading .env"
+  set -a; . ./.env; set +a
+elif [[ -f .env.example ]]; then
+  log "No .env found; using .env.example defaults (all values optional)"
+  set -a; . ./.env.example; set +a
+fi
+
+# The frontend resolves the backend through this. Set it here rather than relying
+# on next.config.ts's default so the two can never drift apart silently.
+#
+# IT MUST BE EXPORTED BEFORE `npm run build`, which is why it lives here rather
+# than next to `npm run start`. next.config.ts is evaluated during the build, so the
+# whole rewrite table is frozen into the output: a variable exported only at start
+# time is silently ignored and the frontend proxies to whatever origin was baked in
+# at build time. Measured: a build made without the variable, then started with
+# it pointing at :4001, still proxied to :4000.
+export CAREER_OS_API_ORIGIN="http://${BACKEND_BIND}"
+# The shipped frontend has no mock transport. Keep any inherited switch off.
+unset NEXT_PUBLIC_CAREER_OS_MOCK || true
+
+# PID files are how `update.sh` stops exactly the processes this script started,
+# never a process it found by name. The data directory survives updates.
+DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
+PIDFILE="${CAREER_OS_PIDFILE:-${DATA_DIR}/run.pids}"
+SUPERVISOR_FILE="${DATA_DIR}/run.pid"
+mkdir -p "${DATA_DIR}"
+: > "${PIDFILE}"
+chmod 600 "${PIDFILE}" 2>/dev/null || true
+printf '%s\n' "$$" > "${SUPERVISOR_FILE}"
+chmod 600 "${SUPERVISOR_FILE}" 2>/dev/null || true
+
+record_pid() {
+  printf '%s\n' "$1" >> "${PIDFILE}"
+}
+
+PIDS=()
+cleanup() {
+  log "Stopping"
+  for pid in "${PIDS[@]:-}"; do
+    [[ -n "${pid}" ]] && kill "${pid}" 2>/dev/null || true
+  done
+  wait 2>/dev/null || true
+  if [[ -f "${SUPERVISOR_FILE}" ]] && [[ "$(cat "${SUPERVISOR_FILE}" 2>/dev/null)" == "$$" ]]; then
+    rm -f "${SUPERVISOR_FILE}" "${PIDFILE}"
+  fi
+}
+trap cleanup EXIT INT TERM
+
+# ---------------------------------------------------------------- preflight
+command -v cargo >/dev/null || die "cargo not found. Install Rust: https://rustup.rs"
+command -v npm  >/dev/null || die "npm not found. Install Node.js 20+."
+
+require_free_port() {  # require_free_port <port> <label>
+  local port="$1" label="$2"
+  # A stale server on the port makes this run lie: `wait_for` would see the OLD
+  # process answer / and print the success banner, and only then would `next start`
+  # fail with EADDRINUSE. That happened, and the banner was a false positive.
+  if command -v ss >/dev/null && ss -ltn 2>/dev/null | grep -qE "[:.]${port}[[:space:]]"; then
+    printf '\n\033[31mFATAL: %s port %s is already in use.\033[0m\n' "${label}" "${port}" >&2
+    ss -ltnp 2>/dev/null | grep -E "[:.]${port}[[:space:]]" >&2 || true
+    printf 'Stop it first, or set %s to a free port.\n\n' \
+      "$( [ "${label}" = frontend ] && echo PORT || echo CAREER_OS_PORT )" >&2
+    exit 1
+  fi
+}
+
+wait_for() {  # wait_for <url> <label> <tries>
+  local url="$1" label="$2" tries="${3:-60}"
+  for ((i = 0; i < tries; i++)); do
+    if curl -fsS -o /dev/null --max-time 2 "${url}" 2>/dev/null; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  printf '\n\033[31m%s did not become ready at %s\033[0m\n' "${label}" "${url}" >&2
+  return 1
+}
+
+# Both ports must be free BEFORE anything starts. Checking here rather than after
+# the build saves several minutes of compiling before the same failure.
+require_free_port "${BACKEND_PORT}" backend
+require_free_port "${FRONTEND_PORT}" frontend
+
+# ---------------------------------------------------------------- backend
+if [[ "${SKIP_BUILD}" == "1" ]]; then
+  [[ -x ./target/release/career-os ]] || die "CAREER_OS_SKIP_BUILD=1 but the release binary is missing"
+  log "Using the existing backend build"
+else
+  log "Building the backend (cargo build --release)"
+  cargo build --release -p career-os-cli
+fi
+
+log "Starting the backend on ${BACKEND_BIND}"
+# --bind wins over CAREER_OS_PORT. There is no `migrate` subcommand on purpose:
+# Db::open creates and migrates the database file on first use.
+./target/release/career-os --bind "${BACKEND_BIND}" start &
+BACKEND_PID=$!
+PIDS+=("${BACKEND_PID}")
+record_pid "${BACKEND_PID}"
+
+log "Waiting for the backend to be ready"
+wait_for "http://${BACKEND_BIND}/health" "the backend" 120 \
+  || die "the backend did not answer /health. Its output is above."
+
+# ---------------------------------------------------------------- frontend
+if [[ ! -d node_modules ]]; then
+  log "Installing frontend dependencies (npm ci)"
+  npm ci
+fi
+
+if [[ "${SKIP_BUILD}" == "1" ]]; then
+  [[ -f .next/BUILD_ID ]] || die "CAREER_OS_SKIP_BUILD=1 but the frontend build is missing"
+  log "Using the existing frontend build"
+else
+  log "Building the frontend (npm run build)"
+  # The build script runs the no-mock gate, so a successful build cannot ship
+  # fixture data. Browser and API checks are separate (`npm run check:smoke`).
+  npm run build
+fi
+
+log "Starting the frontend on 127.0.0.1:${FRONTEND_PORT}"
+PORT="${FRONTEND_PORT}" ./node_modules/.bin/next start &
+FRONTEND_PID=$!
+PIDS+=("${FRONTEND_PID}")
+record_pid "${FRONTEND_PID}"
+
+log "Waiting for the frontend to be ready"
+wait_for "http://127.0.0.1:${FRONTEND_PORT}/" "the frontend" 120 \
+  || die "the frontend did not answer /. Its output is above."
+
+cat <<EOF
+
+  Career OS is running.
+
+    frontend   http://127.0.0.1:${FRONTEND_PORT}
+    backend    http://${BACKEND_BIND}
+    health     http://${BACKEND_BIND}/health
+
+  Press Ctrl-C to stop both.
+
+EOF
+
+# Stay up until interrupted; if either child exits, take the other down with it.
+wait -n

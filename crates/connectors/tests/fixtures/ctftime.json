@@ -1,0 +1,97 @@
+{
+  "_captured": "REAL live REST response, not hand-written",
+  "_capturedAt": "2026-10-04T19:12:00Z",
+  "_source": "https://ctftime.org/api/v1/events/?limit=3",
+  "_robots": "ctftime.org/robots.txt allows /api/ (disallows /user/ /export/ /dating/), Crawl-delay: 10",
+  "_replaces": "the previous fixture modelled the GraphQL shape (int-seconds start/finish, host string). Live REST sends RFC3339 strings and organizers[].",
+  "_shape": "top-level array",
+  "events": [
+    {
+      "id": 3462,
+      "title": "Africa battleCTF 2026 Qualifier",
+      "description": "A technical CTF by BUG|PWN. 31-day Qualifier across pwn/web/OT/vuln-research, real software, real bugs. Top finishers advance to a live Battle finale where two players race head-to-head on the same box.",
+      "start": "2026-10-04T23:00:00+00:00",
+      "finish": "2026-11-04T23:00:00+00:00",
+      "duration": {
+        "hours": 0,
+        "days": 31
+      },
+      "format": "Jeopardy",
+      "format_id": 1,
+      "organizers": [
+        {
+          "id": 182428,
+          "name": "BUG PWN"
+        }
+      ],
+      "location": "",
+      "restrictions": "Individual",
+      "onsite": false,
+      "prizes": "",
+      "url": "https://ctf.bugpwn.com/",
+      "ctftime_url": "https://ctftime.org/event/3462/",
+      "weight": 0,
+      "participants": 0,
+      "logo": "https://ctftime.org//media/events/Blue_Cartoon_April_Fools_Day_Instagram_Post.png",
+      "ctf_id": 968
+    },
+    {
+      "id": 3438,
+      "title": "ByteMe CTF 26",
+      "description": "ByteMe CTF 26 is a hybrid Jeopardy-style Capture The Flag competition organized by OWASP PCCOE and the Department of Computer Engineering, PCCOE, Pune.\r\n\r\nThe event is designed for college students and provides hands-on exposure to practical cybersecurity through challenges across multiple domains, …",
+      "start": "2026-10-09T04:30:00+00:00",
+      "finish": "2026-10-09T12:30:00+00:00",
+      "duration": {
+        "hours": 8,
+        "days": 0
+      },
+      "format": "Jeopardy",
+      "format_id": 1,
+      "organizers": [
+        {
+          "id": 206360,
+          "name": "OWASP_PCCOE-CORE"
+        }
+      ],
+      "location": "Pune, India",
+      "restrictions": "Individual",
+      "onsite": false,
+      "prizes": "Total Prize Pool Worth ₹1,50,000+\r\n\r\nOnline — Global\r\nTop 5 teams — Cybersecurity Certification Vouchers\r\n\r\nOnsite — PCCOE\r\nCash Prizes + Cybersecurity Certification Vouchers + Goodies\r\n\r\nCash prizes are applicable to the Onsite category.",
+      "url": "https://bytemectf.owasppccoe.in/",
+      "ctftime_url": "https://ctftime.org/event/3438/",
+      "weight": 0,
+      "participants": 0,
+      "logo": "https://ctftime.org//media/events/owasp_logo_1.png",
+      "ctf_id": 1678
+    },
+    {
+      "id": 3440,
+      "title": "FortID CTF 2026",
+      "description": "This is the fourth global CTF organized by employees of Blockhouse Technology Zagreb (tbtl.com).\r\n\r\nIt is also the second incarnation under our brand name - Fort ID (https://fortid.com/) - a privacy-first, secure, and eIDAS 2.0 compliant digital identity solution.\r\n\r\nThe contest will be in the Jeopa…",
+      "start": "2026-10-09T18:00:00+00:00",
+      "finish": "2026-10-11T18:00:00+00:00",
+      "duration": {
+        "hours": 0,
+        "days": 2
+      },
+      "format": "Jeopardy",
+      "format_id": 1,
+      "organizers": [
+        {
+          "id": 170112,
+          "name": "TBTL"
+        }
+      ],
+      "location": "",
+      "restrictions": "Open",
+      "onsite": false,
+      "prizes": "TBD",
+      "url": "https://ctf.fortid.com/",
+      "ctftime_url": "https://ctftime.org/event/3440/",
+      "weight": 45.0,
+      "participants": 95,
+      "logo": "https://ctftime.org//media/events/fortid_ctf_logo.jpg",
+      "ctf_id": 951
+    }
+  ]
+}

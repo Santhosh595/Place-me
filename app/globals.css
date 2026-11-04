@@ -1,0 +1,729 @@
+@import "tailwindcss";
+
+/*
+ * MONOCHROME DESIGN SYSTEM
+ * ========================
+ * One accent, and the accent is contrast itself: the highest-value neutral in
+ * the current theme. Nothing here is a hue. Hierarchy comes from three things
+ * only — value (how black/white), weight, and space.
+ *
+ * Shape lock: every structural surface is sharp (radius 0). Interactive
+ * elements are also sharp. There is exactly one radius in this system, and it
+ * is documented here so a component cannot invent a second one.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --canvas: #0a0a0b;
+  --canvas-2: #0e0e11;
+  --surface: #131316;
+  --raise: #1b1b1f;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --ink: #f3f3f5;
+  --ink-2: #a6a6b0;
+  --ink-3: #83838e;
+  --accent: #fafafa;
+  --accent-ink: #0a0a0b;
+  --ring: rgba(255, 255, 255, 0.6);
+  --grid: rgba(255, 255, 255, 0.028);
+  --heat-0: #161b22;
+  --heat-1: #0e4429;
+  --heat-2: #006d32;
+  --heat-3: #26a641;
+  --heat-4: #39d353;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --canvas: #f4f4f5;
+  --canvas-2: #ededee;
+  --surface: #ffffff;
+  --raise: #fafafa;
+  --line: rgba(9, 9, 11, 0.1);
+  --line-strong: rgba(9, 9, 11, 0.24);
+  --ink: #0c0c0e;
+  --ink-2: #55555f;
+  --ink-3: #6f6f79;
+  --accent: #0c0c0e;
+  --accent-ink: #fafafa;
+  --ring: rgba(9, 9, 11, 0.55);
+  --grid: rgba(9, 9, 11, 0.035);
+  --heat-0: #ebedf0;
+  --heat-1: #9be9a8;
+  --heat-2: #40c463;
+  --heat-3: #30a14e;
+  --heat-4: #216e39;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-2: var(--canvas-2);
+  --color-surface: var(--surface);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Motion. One easing language, four durations. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --radius-none: 0;
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-app, var(--font-sans));
+    /* A faint engineering grid, behind everything, never scrolling a repaint. */
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 64px 64px;
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--ring);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border: 3px solid var(--canvas);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--ink-3);
+  }
+}
+
+.heat-0 { background: var(--heat-0); }
+.heat-1 { background: var(--heat-1); }
+.heat-2 { background: var(--heat-2); }
+.heat-3 { background: var(--heat-3); }
+.heat-4 { background: var(--heat-4); }
+
+@utility mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* The small uppercase label used for structure, not decoration. */
+@utility gutter {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+@utility rule {
+  border-top: 1px solid var(--line);
+}
+
+/*
+ * Film grain, applied only to a fixed, non-interactive layer so it never forces
+ * a repaint of scrolling content.
+ */
+html[data-grain="off"] .grain::after,
+html[data-grain="off"]::after,
+body[data-grain="off"] .grain::after,
+body[data-grain="off"]::after {
+  display: none;
+}
+
+[data-radius="soft"] main section,
+[data-radius="soft"] main button,
+[data-radius="soft"] main input,
+[data-radius="soft"] main select,
+[data-radius="soft"] main textarea,
+[data-radius="soft"] header button,
+[data-radius="soft"] aside button {
+  border-radius: 5px;
+}
+
+/* Delete control: a compact destructive action that reveals its verb on hover. */
+.uiverse-delete {
+  --delete-size: 30px;
+  --delete-expanded: 88px;
+  display: inline-flex;
+  position: relative;
+  width: var(--delete-size);
+  height: var(--delete-size);
+  flex: 0 0 auto;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.16);
+  transition: width 0.3s, background-color 0.3s, border-color 0.3s;
+}
+
+.uiverse-delete .delete-icon {
+  width: 11px;
+  color: var(--ink-2);
+  transition: width 0.3s, transform 0.3s, color 0.3s;
+}
+
+.uiverse-delete::before {
+  position: absolute;
+  top: -18px;
+  content: "Delete";
+  color: white;
+  opacity: 0;
+  font-family: var(--font-mono);
+  font-size: 2px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition: font-size 0.3s, opacity 0.3s, transform 0.3s;
+}
+
+.uiverse-delete:hover,
+.uiverse-delete:focus-visible {
+  width: var(--delete-expanded);
+  border-color: #ff4545;
+  border-radius: 999px;
+  background: #ff4545;
+  outline: none;
+}
+
+.uiverse-delete:hover .delete-icon,
+.uiverse-delete:focus-visible .delete-icon {
+  width: 28px;
+  color: white;
+  transform: translateY(60%);
+}
+
+.uiverse-delete:hover::before,
+.uiverse-delete:focus-visible::before {
+  opacity: 1;
+  font-size: 10px;
+  transform: translateY(26px);
+}
+
+.uiverse-delete:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.uiverse-delete:active {
+  transform: scale(0.94);
+}
+
+.uiverse-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Hand-drawn checklist box, themed through the app palette. */
+.uiverse-check {
+  display: flex;
+  position: relative;
+  cursor: pointer;
+  align-items: flex-start;
+  gap: 0.65em;
+  font-size: 18px;
+  line-height: 1;
+  user-select: none;
+}
+
+.uiverse-check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.uiverse-check .checkmark {
+  position: relative;
+  width: 1.5em;
+  height: 1.5em;
+  flex: 0 0 auto;
+  border: 0.16em solid var(--ink);
+  border-radius: 8% 92% 12% 88% / 87% 11% 89% 13%;
+  background: var(--surface);
+  box-shadow: 0.16em 0.16em 0 var(--ink);
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s, background-color 0.2s, border-radius 0.2s;
+}
+
+.uiverse-check:hover .checkmark {
+  transform: scale(1.05) rotate(2deg);
+}
+
+.uiverse-check input:checked ~ .checkmark {
+  border-radius: 92% 8% 88% 12% / 11% 87% 13% 89%;
+  background: #ff5722;
+  transform: scale(1.1) rotate(-2deg);
+}
+
+.uiverse-check .checkmark::after {
+  position: absolute;
+  top: 0.09em;
+  left: 0.36em;
+  display: none;
+  width: 0.3em;
+  height: 0.7em;
+  border: solid var(--ink);
+  border-width: 0 0.18em 0.18em 0;
+  border-radius: 2px;
+  content: "";
+  transform: translate(-50%, -50%) rotate(40deg);
+}
+
+.uiverse-check input:checked ~ .checkmark::after {
+  display: block;
+  animation: checklist-splash 0.3s forwards;
+}
+
+.uiverse-check:active .checkmark {
+  box-shadow: 0 0 0 var(--ink);
+  transform: scale(0.9) translateY(3px);
+}
+
+.uiverse-check input:focus-visible ~ .checkmark {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.uiverse-check:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.static-check {
+  position: relative;
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  flex: 0 0 auto;
+  font-size: 16px;
+  border: 0.16em solid var(--ink);
+  border-radius: 8% 92% 12% 88% / 87% 11% 89% 13%;
+  background: var(--surface);
+  box-shadow: 0.16em 0.16em 0 var(--ink);
+  transition: transform 0.2s, background-color 0.2s, border-radius 0.2s;
+}
+
+.static-check.is-checked {
+  border-radius: 92% 8% 88% 12% / 11% 87% 13% 89%;
+  background: #ff5722;
+  transform: rotate(-2deg);
+}
+
+.static-check.is-checked::after {
+  position: absolute;
+  top: 0.09em;
+  left: 0.36em;
+  width: 0.3em;
+  height: 0.7em;
+  border: solid var(--ink);
+  border-width: 0 0.18em 0.18em 0;
+  border-radius: 2px;
+  content: "";
+  transform: translate(-50%, -50%) rotate(40deg);
+}
+
+.checklist-label {
+  padding-top: 0.08em;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+@keyframes checklist-splash {
+  0% { opacity: 0; transform: scale(0) rotate(40deg); }
+  70% { transform: scale(1.2) rotate(40deg); }
+  100% { opacity: 1; transform: scale(1) rotate(40deg); }
+}
+
+/* Theme switch, scaled for the navigation footer. */
+.theme-switch {
+  display: inline-block;
+  position: relative;
+  width: 58px;
+  height: 28px;
+}
+
+.theme-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.theme-switch .switch-slider {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #28292c;
+  border-radius: 999px;
+  background: #28292c;
+  cursor: pointer;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.theme-switch .switch-slider::before {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #28292c;
+  box-shadow: inset 8px -3px 0 0 #d8dbe0;
+  content: "";
+  transition: transform 0.3s, background-color 0.3s, box-shadow 0.3s;
+}
+
+.theme-switch input:checked + .switch-slider {
+  border-color: #d8dbe0;
+  background: #d8dbe0;
+}
+
+.theme-switch input:checked + .switch-slider::before {
+  background: #28292c;
+  box-shadow: none;
+  transform: translateX(30px);
+}
+
+.theme-switch input:focus-visible + .switch-slider {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Speeder loader, themed to the current ink colour. */
+.speeder-stage {
+  position: relative;
+  width: min(100%, 420px);
+  height: 240px;
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.speeder {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin-left: -50px;
+  animation: speeder-drift 0.4s linear infinite;
+}
+
+.speeder > span {
+  position: absolute;
+  top: -19px;
+  left: 60px;
+  width: 35px;
+  height: 5px;
+  border-radius: 2px 10px 1px 0;
+  background: var(--ink);
+}
+
+.speeder .base span {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-right: 100px solid var(--ink);
+  border-bottom: 6px solid transparent;
+}
+
+.speeder .base span::before {
+  position: absolute;
+  top: -16px;
+  right: -110px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+}
+
+.speeder .base span::after {
+  position: absolute;
+  top: -16px;
+  right: -98px;
+  width: 0;
+  height: 0;
+  border-top: 0 solid transparent;
+  border-right: 55px solid var(--ink);
+  border-bottom: 16px solid transparent;
+  content: "";
+}
+
+.speeder .face {
+  position: absolute;
+  top: -15px;
+  right: -125px;
+  width: 20px;
+  height: 12px;
+  border-radius: 20px 20px 0 0;
+  background: var(--ink);
+  transform: rotate(-40deg);
+}
+
+.speeder .face::after {
+  position: absolute;
+  top: 7px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 0 0 0 2px;
+  background: var(--ink);
+  content: "";
+  transform: rotate(40deg);
+  transform-origin: 50% 50%;
+}
+
+.speeder > span > span {
+  position: absolute;
+  width: 30px;
+  height: 1px;
+  background: var(--ink);
+  animation: fazer-one 0.2s linear infinite;
+}
+
+.speeder > span > span:nth-child(2) {
+  top: 3px;
+  animation: fazer-two 0.4s linear infinite;
+}
+
+.speeder > span > span:nth-child(3) {
+  top: 1px;
+  animation: fazer-three 0.4s linear infinite;
+  animation-delay: -1s;
+}
+
+.speeder > span > span:nth-child(4) {
+  top: 4px;
+  animation: fazer-four 1s linear infinite;
+  animation-delay: -1s;
+}
+
+.longfazers span {
+  position: absolute;
+  width: 20%;
+  height: 2px;
+  background: var(--ink);
+  opacity: 0.5;
+}
+
+.longfazers span:nth-child(1) { top: 20%; animation: longfazer 0.6s linear infinite; animation-delay: -5s; }
+.longfazers span:nth-child(2) { top: 40%; animation: longfazer 0.8s linear infinite; animation-delay: -1s; }
+.longfazers span:nth-child(3) { top: 60%; animation: longfazer 0.6s linear infinite; }
+.longfazers span:nth-child(4) { top: 80%; animation: longfazer 0.5s linear infinite; animation-delay: -3s; }
+
+@keyframes fazer-one { 0% { left: 0; } 100% { left: -80px; opacity: 0; } }
+@keyframes fazer-two { 0% { left: 0; } 100% { left: -100px; opacity: 0; } }
+@keyframes fazer-three { 0% { left: 0; } 100% { left: -50px; opacity: 0; } }
+@keyframes fazer-four { 0% { left: 0; } 100% { left: -150px; opacity: 0; } }
+@keyframes speeder-drift {
+  0% { transform: translate(2px, 1px) rotate(0deg); }
+  10% { transform: translate(-1px, -3px) rotate(-1deg); }
+  20% { transform: translate(-2px, 0) rotate(1deg); }
+  30% { transform: translate(1px, 2px) rotate(0deg); }
+  40% { transform: translate(1px, -1px) rotate(1deg); }
+  50% { transform: translate(-1px, 3px) rotate(-1deg); }
+  60% { transform: translate(-1px, 1px) rotate(0deg); }
+  70% { transform: translate(3px, 1px) rotate(-1deg); }
+  80% { transform: translate(-2px, -1px) rotate(1deg); }
+  90% { transform: translate(2px, 1px) rotate(0deg); }
+  100% { transform: translate(1px, -2px) rotate(-1deg); }
+}
+@keyframes longfazer { 0% { left: 200%; } 100% { left: -200%; opacity: 0; } }
+
+.copilot-orb {
+  position: relative;
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  background: var(--raise);
+  color: var(--accent);
+}
+
+.copilot-orb svg {
+  animation: copilot-breathe 3.2s ease-in-out infinite;
+}
+
+.copilot-orb::after {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  content: "";
+  animation: copilot-ping 2.2s ease-out infinite;
+}
+
+@keyframes copilot-breathe {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.82) rotate(8deg); opacity: 0.72; }
+}
+
+@keyframes copilot-ping {
+  0%, 40% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  75%, 100% { box-shadow: 0 0 0 5px transparent; }
+}
+
+[data-radius="round"] main section,
+[data-radius="round"] main button,
+[data-radius="round"] main input,
+[data-radius="round"] main select,
+[data-radius="round"] main textarea,
+[data-radius="round"] header button,
+[data-radius="round"] aside button {
+  border-radius: 12px;
+}
+
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* An animated hairline that sweeps once on load, then rests. */
+@keyframes sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter {
+  animation: rise 0.55s var(--ease-out-expo) both;
+}
+
+/* Printing is a first-class output for the resume. Chrome is hidden in the
+ * shell; these rules remove the screen-only texture so paper stays white. */
+@media print {
+  :root {
+    --canvas: #ffffff;
+    --canvas-2: #ffffff;
+    --surface: #ffffff;
+    --raise: #ffffff;
+    --line: rgba(0, 0, 0, 0.18);
+    --line-strong: rgba(0, 0, 0, 0.35);
+    --ink: #000000;
+    --ink-2: #222222;
+    --ink-3: #444444;
+    --accent: #000000;
+    --accent-ink: #ffffff;
+    color-scheme: light;
+  }
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  .grain::after {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Reader-selected text scale.
+ *
+ * The interface uses explicit pixel sizes rather than a global rem base, so a
+ * root `font-size` change would not reach any of it. Each text utility is
+ * remapped through one variable instead; spacing, borders and layout stay put,
+ * which is what "make the letters bigger" should mean.
+ *
+ * There are no responsive `sm:text-[Npx]` utilities in this app, checked before
+ * this block was added, so these selectors cannot fight a breakpoint.
+ */
+:root {
+  --text-scale: 1;
+}
+
+[class*="text-[7.5px]"] { font-size: calc(7.5px * var(--text-scale)) !important; }
+[class*="text-[8px]"] { font-size: calc(8px * var(--text-scale)) !important; }
+[class*="text-[8.5px]"] { font-size: calc(8.5px * var(--text-scale)) !important; }
+[class*="text-[9px]"] { font-size: calc(9px * var(--text-scale)) !important; }
+[class*="text-[9.5px]"] { font-size: calc(9.5px * var(--text-scale)) !important; }
+[class*="text-[10px]"] { font-size: calc(10px * var(--text-scale)) !important; }
+[class*="text-[10.5px]"] { font-size: calc(10.5px * var(--text-scale)) !important; }
+[class*="text-[11px]"] { font-size: calc(11px * var(--text-scale)) !important; }
+[class*="text-[11.5px]"] { font-size: calc(11.5px * var(--text-scale)) !important; }
+[class*="text-[12px]"] { font-size: calc(12px * var(--text-scale)) !important; }
+[class*="text-[12.5px]"] { font-size: calc(12.5px * var(--text-scale)) !important; }
+[class*="text-[13px]"] { font-size: calc(13px * var(--text-scale)) !important; }
+[class*="text-[13.5px]"] { font-size: calc(13.5px * var(--text-scale)) !important; }
+[class*="text-[14px]"] { font-size: calc(14px * var(--text-scale)) !important; }
+[class*="text-[15px]"] { font-size: calc(15px * var(--text-scale)) !important; }
+[class*="text-[16px]"] { font-size: calc(16px * var(--text-scale)) !important; }
+[class*="text-[17px]"] { font-size: calc(17px * var(--text-scale)) !important; }
+[class*="text-[18px]"] { font-size: calc(18px * var(--text-scale)) !important; }
+[class*="text-[22px]"] { font-size: calc(22px * var(--text-scale)) !important; }
+[class*="text-[26px]"] { font-size: calc(26px * var(--text-scale)) !important; }
+[class*="text-[28px]"] { font-size: calc(28px * var(--text-scale)) !important; }
+[class*="text-[30px]"] { font-size: calc(30px * var(--text-scale)) !important; }
+[class*="text-[34px]"] { font-size: calc(34px * var(--text-scale)) !important; }
+[class*="text-[44px]"] { font-size: calc(44px * var(--text-scale)) !important; }
+[class*="text-[76px]"] { font-size: calc(76px * var(--text-scale)) !important; }
+
+.gutter { font-size: calc(10px * var(--text-scale)); }
+.checklist-label { font-size: calc(12px * var(--text-scale)); }

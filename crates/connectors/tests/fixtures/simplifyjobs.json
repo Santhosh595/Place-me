@@ -1,0 +1,20 @@
+{
+  "_fixture": "synthetic",
+  "_note": "New-Grad-Positions listing shape. `active:false` entries must be dropped by the connector.",
+  "companyName": "Acme Corp",
+  "company_name": "Acme Corp",
+  "title": "Security Engineer Intern",
+  "url": "https://www.newgradpositions.com/apply/acme-security-intern",
+  "active": true,
+  "locations": [
+    "Bangalore, India",
+    "Remote"
+  ],
+  "terms": [
+    "Internship",
+    "Remote"
+  ],
+  "date_posted": 1767225600,
+  "date_updated": 1767312000,
+  "season": "summer-2027"
+}

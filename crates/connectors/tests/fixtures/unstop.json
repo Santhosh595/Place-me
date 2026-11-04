@@ -1,0 +1,385 @@
+{
+  "_captured": "REAL live response, not hand-written",
+  "_capturedAt": "2026-10-04T19:05:00Z",
+  "_source": "https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&page=1&per_page=2",
+  "_robots": "unstop.com/robots.txt has 'Allow: /api/public/*'",
+  "_note": "Field names verified against the live API. The previous fixture used names Unstop does not return.",
+  "data": {
+    "data": [
+      {
+        "id": 1369976,
+        "short_id": "CJ8WF6K",
+        "title": "IoT Hackathon",
+        "seo_url": "https://unstop.com/hackathons/iot-hackathon-v-prayukti25-bannari-amman-institute-of-technology-1369976",
+        "public_url": "hackathons/iot-hackathon-v-prayukti25-bannari-amman-institute-of-technology-1369976",
+        "short_url": "https://unstop.com/o/CJ8WF6K",
+        "end_date": "2025-02-08T09:00:00+05:30",
+        "status": "LIVE",
+        "regn_open": 1,
+        "type": "hackathons",
+        "subtype": "innovation_challenge",
+        "isPaid": true,
+        "updated_at": "2025-01-28T12:30:21+05:30",
+        "prizes": [
+          {
+            "id": 3318740,
+            "rank": "Winner",
+            "cash": 1500,
+            "currency": "fa-rupee",
+            "certificate": 1,
+            "entity_id": 1369976,
+            "entity_type": "App\\Model\\Opportunity",
+            "others": null,
+            "currencyCode": "INR",
+            "cash_postfix": null,
+            "max_cash": null,
+            "pre_placement_internship": null,
+            "pre_placement_opportunity": null
+          },
+          {
+            "id": 3318741,
+            "rank": "Runner Up",
+            "cash": 1000,
+            "currency": "fa-rupee",
+            "certificate": 1,
+            "entity_id": 1369976,
+            "entity_type": "App\\Model\\Opportunity",
+            "others": null,
+            "currencyCode": "INR",
+            "cash_postfix": null,
+            "max_cash": null,
+            "pre_placement_internship": null,
+            "pre_placement_opportunity": null
+          }
+        ],
+        "required_skills": [
+          {
+            "id": 646049,
+            "skill": "Embedded Systems Design",
+            "skill_name": "Embedded Systems Design",
+            "pivot": {
+              "entity_id": 1369976,
+              "subject_id": 646049,
+              "id": 5668416,
+              "ai_generated": true
+            }
+          },
+          {
+            "id": 647050,
+            "skill": "Project Management",
+            "skill_name": "Project Management",
+            "pivot": {
+              "entity_id": 1369976,
+              "subject_id": 647050,
+              "id": 5668417,
+              "ai_generated": true
+            }
+          },
+          {
+            "id": 643462,
+            "skill": "Collaboration Skills",
+            "skill_name": "Collaboration Skills",
+            "pivot": {
+              "entity_id": 1369976,
+              "subject_id": 643462,
+              "id": 5668418,
+              "ai_generated": true
+            }
+          },
+          {
+            "id": 644111,
+            "skill": "Internet of Things (IoT)",
+            "skill_name": "Internet of Things (IoT)",
+            "pivot": {
+              "entity_id": 1369976,
+              "subject_id": 644111,
+              "id": 5668419,
+              "ai_generated": true
+            }
+          },
+          {
+            "id": 1373,
+            "skill": "Problem Solving",
+            "skill_name": "Problem Solving",
+            "pivot": {
+              "entity_id": 1369976,
+              "subject_id": 1373,
+              "id": 5668420,
+              "ai_generated": true
+            }
+          }
+        ],
+        "workfunction": [
+          {
+            "id": 2102,
+            "name": "IoT Engineerig",
+            "description": "",
+            "created_at": "2026-04-09T00:17:10+05:30",
+            "updated_at": "2026-04-09T00:17:10+05:30",
+            "work_function_name": null,
+            "batch_id": 11,
+            "pivot": {
+              "entity_id": 1369976,
+              "subject_id": 2102,
+              "id": 5668435,
+              "ai_generated": true
+            }
+          }
+        ],
+        "filters": [
+          {
+            "id": 399,
+            "name": "College Festival",
+            "type": "category",
+            "subtype": null,
+            "file_name": "colgfestival",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/colgfestival.svg"
+          },
+          {
+            "id": 406,
+            "name": "Hackathon",
+            "type": "category",
+            "subtype": null,
+            "file_name": "code",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/code.svg"
+          },
+          {
+            "id": 422,
+            "name": "Engineering Students",
+            "type": "eligible",
+            "subtype": null,
+            "file_name": "engineering",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg"
+          },
+          {
+            "id": 424,
+            "name": "Postgraduate",
+            "type": "eligible",
+            "subtype": null,
+            "file_name": "postgraduate",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/postgraduate.svg"
+          },
+          {
+            "id": 426,
+            "name": "Undergraduate",
+            "type": "eligible",
+            "subtype": null,
+            "file_name": "undergraduate",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg"
+          }
+        ],
+        "tags": [],
+        "organisation": {
+          "id": 122774,
+          "name": "Bannari Amman Institute of Technology",
+          "public_url": "c/bannari-amman-institute-of-technology-placement-interview-competitions-articles-videos-122774",
+          "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/5d4151fa300ac_bannari.png",
+          "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/5d4151fa300ac_bannari.png",
+          "show_evaluator_login_link": false,
+          "official_email_domains": null,
+          "tier": null
+        },
+        "regnRequirements": {
+          "opportunity_id": 1369976,
+          "start_regn_dt": "2025-01-21T00:00:00+05:30",
+          "end_regn_dt": "2025-02-04T23:59:51+05:30",
+          "show_deadline": 1,
+          "min_team_size": 2,
+          "max_team_size": 4,
+          "work_location_type": "city",
+          "eligibility": "{\"sector\":[\"students\"],\"engineering\":[{\"course\":\"btech\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":4},{\"course\":\"mtech\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"integrated\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":5},{\"course\":\"mcm\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"diploma\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":null},{\"course\":\"bca\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"mca\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"mca1\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"engOthers\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"]}],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\",\"allCourses\"],\"fresherPassoutYearsSelected\":[\"all\",\"allCourses\"],\"schoolFilteredClasses\":[\"all\",\"allCourses\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"overallPassoutYear\":[{\"engineering\":{\"passoutYear\":{}},\"bSchools\":{\"passoutYear\":{}},\"arts\":{\"passoutYear\":{}},\"medicine\":{\"passoutYear\":{}},\"law\":{\"passoutYear\":{}}}]}",
+          "reg_status": "FINISHED",
+          "remainingDaysArray": {
+            "durations": null,
+            "text": "Ended"
+          },
+          "remain_days": "Ended",
+          "remaining_time": -52445947
+        },
+        "details": "<div class=\"\">\n<div class=\"\">\n<div class=\"\">\n<div class=\"\">\n<div class=\"\">\n<article class=\"\" dir=\"auto\" data-testid=\"conversation-turn-19\" data-scroll-anchor=\"true\">\n<div class=\"\">\n<div class=\"\">\n<div class=\"\">\n<div class=\"\">\n<div class=\"\">\n<div class=\"\" dir=\"auto\" data-message-author-role=\"assistant\" data-message-id=\"4dbb9ad6-75d5-42a5-87ed-43a79da95ffe\" data-message-model-slug=\"gpt-4o\">\n<div cla…"
+      },
+      {
+        "id": 1346649,
+        "short_id": "BnOjK0y",
+        "title": "Capture the Flag",
+        "seo_url": "https://unstop.com/hackathons/capture-the-flag-v-prayukti25-bannari-amman-institute-of-technology-1346649",
+        "public_url": "hackathons/capture-the-flag-v-prayukti25-bannari-amman-institute-of-technology-1346649",
+        "short_url": "https://unstop.com/o/BnOjK0y",
+        "end_date": "2025-02-08T17:00:00+05:30",
+        "status": "LIVE",
+        "regn_open": 1,
+        "type": "hackathons",
+        "subtype": "online_coding_challenge",
+        "isPaid": true,
+        "updated_at": "2025-01-28T12:37:15+05:30",
+        "prizes": [
+          {
+            "id": 3281670,
+            "rank": "Winner",
+            "cash": 750,
+            "currency": "fa-rupee",
+            "certificate": 1,
+            "entity_id": 1346649,
+            "entity_type": "App\\Model\\Opportunity",
+            "others": null,
+            "currencyCode": "INR",
+            "cash_postfix": null,
+            "max_cash": null,
+            "pre_placement_internship": null,
+            "pre_placement_opportunity": null
+          },
+          {
+            "id": 3281671,
+            "rank": "Runner Up",
+            "cash": 500,
+            "currency": "fa-rupee",
+            "certificate": 1,
+            "entity_id": 1346649,
+            "entity_type": "App\\Model\\Opportunity",
+            "others": null,
+            "currencyCode": "INR",
+            "cash_postfix": null,
+            "max_cash": null,
+            "pre_placement_internship": null,
+            "pre_placement_opportunity": null
+          }
+        ],
+        "required_skills": [
+          {
+            "id": 645981,
+            "skill": "Digital Forensics",
+            "skill_name": "Digital Forensics",
+            "pivot": {
+              "entity_id": 1346649,
+              "subject_id": 645981,
+              "id": 5487928,
+              "ai_generated": true
+            }
+          },
+          {
+            "id": 643780,
+            "skill": "Ethical Hacking",
+            "skill_name": "Ethical Hacking",
+            "pivot": {
+              "entity_id": 1346649,
+              "subject_id": 643780,
+              "id": 5487929,
+              "ai_generated": true
+            }
+          },
+          {
+            "id": 1373,
+            "skill": "Problem Solving",
+            "skill_name": "Problem Solving",
+            "pivot": {
+              "entity_id": 1346649,
+              "subject_id": 1373,
+              "id": 5487930,
+              "ai_generated": true
+            }
+          }
+        ],
+        "workfunction": [
+          {
+            "id": 2014,
+            "name": "Quizzes & Treasure Hunt",
+            "description": "",
+            "created_at": "2026-02-06T23:31:46+05:30",
+            "updated_at": "2026-02-06T23:31:46+05:30",
+            "work_function_name": null,
+            "batch_id": 11,
+            "pivot": {
+              "entity_id": 1346649,
+              "subject_id": 2014,
+              "id": 5487946,
+              "ai_generated": true
+            }
+          }
+        ],
+        "filters": [
+          {
+            "id": 399,
+            "name": "College Festival",
+            "type": "category",
+            "subtype": null,
+            "file_name": "colgfestival",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/colgfestival.svg"
+          },
+          {
+            "id": 412,
+            "name": "Coding Challenge",
+            "type": "category",
+            "subtype": null,
+            "file_name": "code",
+            "domain_id": 95,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/code.svg"
+          },
+          {
+            "id": 422,
+            "name": "Engineering Students",
+            "type": "eligible",
+            "subtype": null,
+            "file_name": "engineering",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg"
+          },
+          {
+            "id": 424,
+            "name": "Postgraduate",
+            "type": "eligible",
+            "subtype": null,
+            "file_name": "postgraduate",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/postgraduate.svg"
+          },
+          {
+            "id": 426,
+            "name": "Undergraduate",
+            "type": "eligible",
+            "subtype": null,
+            "file_name": "undergraduate",
+            "domain_id": 0,
+            "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg"
+          }
+        ],
+        "tags": [],
+        "organisation": {
+          "id": 122774,
+          "name": "Bannari Amman Institute of Technology",
+          "public_url": "c/bannari-amman-institute-of-technology-placement-interview-competitions-articles-videos-122774",
+          "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/5d4151fa300ac_bannari.png",
+          "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/5d4151fa300ac_bannari.png",
+          "show_evaluator_login_link": false,
+          "official_email_domains": null,
+          "tier": null
+        },
+        "regnRequirements": {
+          "opportunity_id": 1346649,
+          "start_regn_dt": "2025-01-06T00:00:00+05:30",
+          "end_regn_dt": "2025-02-04T23:59:37+05:30",
+          "show_deadline": 1,
+          "min_team_size": 2,
+          "max_team_size": 3,
+          "work_location_type": "city",
+          "eligibility": "{\"sector\":[\"students\"],\"engineering\":[{\"course\":\"btech\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":4},{\"course\":\"mtech\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"integrated\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":5},{\"course\":\"mcm\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"diploma\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":null},{\"course\":\"bca\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"mca\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"mca1\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"engOthers\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"]}],\"bSchools\":[],\"arts\":[{\"course\":\"bsc\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"msc\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"ba\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"ma\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"bdes\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"barch\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"bftech\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"mdes\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"march\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"bplan\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":4},{\"course\":\"mplan\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"mftech\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"bfa\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":4},{\"course\":\"mfa\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"bs\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":3},{\"course\":\"ms\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"bed\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"med\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"beled\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":4},{\"course\":\"bped\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"],\"duration\":2},{\"course\":\"artsOthers\",\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"programme\":[\"all\"],\"courseDuration\":[\"all\"]}],\"medicine\":[],\"law\":[],\"others\":[\"allCourses\"],\"fresherPassoutYearsSelected\":[\"all\",\"allCourses\"],\"schoolFilteredClasses\":[\"all\",\"allCourses\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"experience\":[\"all\",\"allCourses\"],\"overallPassoutYear\":[{\"engineering\":{\"passoutYear\":{}},\"bSchools\":{\"passoutYear\":{}},\"arts\":{\"passoutYear\":{}},\"medicine\":{\"passoutYear\":{}},\"law\":{\"passoutYear\":{}}}]}",
+          "reg_status": "FINISHED",
+          "remainingDaysArray": {
+            "durations": null,
+            "text": "Ended"
+          },
+          "remain_days": "Ended",
+          "remaining_time": -52445961
+        },
+        "details": "<p><span style=\"font-weight: 400;\">Unleash your inner cyber detective and embark on a journey through the fascinating realms of ethical hacking, digital forensics, cryptography, and system exploitation. Whether you're a seasoned hacker sharpening your expertise or a curious beginner exploring the thrilling universe of cybersecurity, this CTF promises to test your problem-solving abilities and stra…"
+      }
+    ],
+    "count": 2,
+    "total": 2
+  }
+}

@@ -1,0 +1,642 @@
+//! The optional whole-app password gate.
+//!
+//! This is not an account system. There is one reader, one password and one
+//! local database. The password exists for the case Career OS is installed on a
+//! shared machine: closing the laptop or leaving the room should not hand the
+//! database to the next person.
+//!
+//! The hash lives in `<data_dir>/app-lock.json` (mode 600), never in the repo,
+//! the config file or an environment variable. Sessions are process memory, so
+//! restarting the server locks the app again. Losing the password is recoverable
+//! by deleting that file; that is intentionally a filesystem action, not a
+//! "forgot password" email.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use axum::extract::State;
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::Json;
+use chrono::{DateTime, Duration, Utc};
+use ring::pbkdf2;
+use ring::rand::{SecureRandom, SystemRandom};
+use serde::{Deserialize, Serialize};
+
+use career_os_core::error::Error;
+
+use crate::error::{ApiError, ApiResult};
+use crate::state::AppState;
+
+const LOCK_FILE: &str = "app-lock.json";
+const COOKIE: &str = "career_os_session";
+const SESSION_HOURS: i64 = 12;
+const ITERATIONS: u32 = 210_000;
+const SALT_BYTES: usize = 16;
+const KEY_BYTES: usize = 32;
+const MIN_PASSWORD: usize = 4;
+const MAX_PASSWORD: usize = 256;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LockFile {
+    pub version: u32,
+    pub algorithm: String,
+    pub iterations: u32,
+    pub salt: String,
+    pub hash: String,
+}
+
+#[derive(Debug, Default)]
+pub struct AppLock {
+    record: Option<LockFile>,
+    sessions: HashMap<String, DateTime<Utc>>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthStatus {
+    pub enabled: bool,
+    pub authenticated: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PasswordInput {
+    pub password: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NewPasswordInput {
+    #[serde(default)]
+    pub current_password: Option<String>,
+    pub new_password: String,
+}
+
+pub fn lock_path(state: &AppState) -> Option<PathBuf> {
+    state.data_dir.as_ref().map(|dir| dir.join(LOCK_FILE))
+}
+
+/// Reads the lock file into memory. A missing file means "no password", which
+/// is the default for a fresh clone.
+pub fn reload(state: &AppState) {
+    let Some(path) = lock_path(state) else {
+        return;
+    };
+    let record = match std::fs::read_to_string(&path) {
+        Ok(text) => match serde_json::from_str::<LockFile>(&text) {
+            Ok(record) => Some(record),
+            Err(error) => {
+                tracing::warn!(path = %path.display(), %error, "app lock file is unreadable; the gate is disabled");
+                None
+            }
+        },
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            tracing::warn!(path = %path.display(), %error, "could not read the app lock file; the gate is disabled");
+            None
+        }
+    };
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.record = record;
+    }
+}
+
+pub fn is_enabled(state: &AppState) -> bool {
+    state
+        .lock
+        .lock()
+        .map(|lock| lock.record.is_some())
+        .unwrap_or(false)
+}
+
+/// Whether this request carries a live session cookie.
+///
+/// This is deliberately false when no lock file exists. The middleware must
+/// still apply the normal loopback/API-key rule in that case; treating "no
+/// password" as "authenticated" would open an unkeyed install to the network.
+pub fn has_session(state: &AppState, request: &axum::extract::Request) -> bool {
+    let mut lock = match state.lock.lock() {
+        Ok(lock) => lock,
+        Err(_) => return false,
+    };
+    if lock.record.is_none() {
+        return false;
+    }
+    let Some(token) = cookie_token(request) else {
+        return false;
+    };
+    let now = Utc::now();
+    lock.sessions.retain(|_, expiry| *expiry > now);
+    lock.sessions.contains_key(&token)
+}
+
+/// The answer `GET /auth/status` gives: with no lock, every request is allowed.
+pub fn authenticated(state: &AppState, request: &axum::extract::Request) -> bool {
+    !is_enabled(state) || has_session(state, request)
+}
+
+fn cookie_token(request: &axum::extract::Request) -> Option<String> {
+    let raw = request.headers().get(header::COOKIE)?.to_str().ok()?;
+    raw.split(';')
+        .filter_map(|part| part.trim().split_once('='))
+        .find(|(name, _)| *name == COOKIE)
+        .map(|(_, value)| value.trim().to_string())
+}
+
+/// `GET /auth/status` -- safe to call while locked, so the app can show the
+/// unlock screen instead of a wall of 401s.
+pub async fn status(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+) -> Json<AuthStatus> {
+    let enabled = is_enabled(&state);
+    Json(AuthStatus {
+        enabled,
+        authenticated: authenticated(&state, &request),
+    })
+}
+
+/// `POST /auth/login` -- one password, no username.
+pub async fn login(
+    State(state): State<AppState>,
+    Json(input): Json<PasswordInput>,
+) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
+    let Some(record) = current_record(&state) else {
+        return Ok((
+            HeaderMap::new(),
+            Json(AuthStatus {
+                enabled: false,
+                authenticated: true,
+            }),
+        ));
+    };
+    if !verify_password(&record, &input.password) {
+        return Err(ApiError::new(
+            Error::validation("auth", "password", "that password is not correct"),
+            state.environment,
+        )
+        .with_status(StatusCode::UNAUTHORIZED)
+        .with_code("invalid_password"));
+    }
+
+    let token = random_hex(KEY_BYTES);
+    let expiry = Utc::now() + Duration::hours(SESSION_HOURS);
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.sessions.retain(|_, expiry| *expiry > Utc::now());
+        lock.sessions.insert(token.clone(), expiry);
+    }
+    let mut headers = HeaderMap::new();
+    let cookie = format!(
+        "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
+        SESSION_HOURS * 3600
+    );
+    headers.insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("cookie header"),
+    );
+    Ok((
+        headers,
+        Json(AuthStatus {
+            enabled: true,
+            authenticated: true,
+        }),
+    ))
+}
+
+/// `POST /auth/logout` -- forget this browser's session.
+pub async fn logout(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+) -> (HeaderMap, StatusCode) {
+    if let Some(token) = cookie_token(&request) {
+        if let Ok(mut lock) = state.lock.lock() {
+            lock.sessions.remove(&token);
+        }
+    }
+    let mut headers = HeaderMap::new();
+    let cookie = format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
+    headers.insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("cookie header"),
+    );
+    (headers, StatusCode::NO_CONTENT)
+}
+
+/// `PUT /auth/password` -- set or change the password, and enable the gate.
+pub async fn set_password(
+    State(state): State<AppState>,
+    Json(input): Json<NewPasswordInput>,
+) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
+    let new_password = input.new_password.trim();
+    if !(MIN_PASSWORD..=MAX_PASSWORD).contains(&new_password.chars().count()) {
+        return Err(ApiError::new(
+            Error::validation(
+                "auth",
+                "newPassword",
+                format!("use between {MIN_PASSWORD} and {MAX_PASSWORD} characters"),
+            ),
+            state.environment,
+        ));
+    }
+
+    let path = lock_path(&state).ok_or_else(|| no_data_dir(&state))?;
+    let current = current_record(&state);
+    if let Some(record) = &current {
+        let supplied = input.current_password.as_deref().unwrap_or("");
+        if !verify_password(record, supplied) {
+            return Err(ApiError::new(
+                Error::validation(
+                    "auth",
+                    "currentPassword",
+                    "the current password is not correct",
+                ),
+                state.environment,
+            )
+            .with_status(StatusCode::UNAUTHORIZED)
+            .with_code("invalid_password"));
+        }
+    }
+
+    let record = make_record(new_password);
+    write_record(&path, &record).map_err(|error| {
+        ApiError::new(
+            Error::Internal(format!("could not write the app lock: {error}")),
+            state.environment,
+        )
+    })?;
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.record = Some(record);
+        lock.sessions.clear();
+    }
+    // Setting a password signs this browser in, so the reader is not thrown
+    // straight back to the unlock screen they just came from.
+    let token = random_hex(KEY_BYTES);
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.sessions
+            .insert(token.clone(), Utc::now() + Duration::hours(SESSION_HOURS));
+    }
+    let mut headers = HeaderMap::new();
+    let cookie = format!(
+        "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
+        SESSION_HOURS * 3600
+    );
+    headers.insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("cookie header"),
+    );
+    Ok((
+        headers,
+        Json(AuthStatus {
+            enabled: true,
+            authenticated: true,
+        }),
+    ))
+}
+
+/// `POST /auth/disable` -- remove the password. Requires the password, so this
+/// cannot be called by someone merely sitting at an unlocked browser.
+pub async fn disable(
+    State(state): State<AppState>,
+    Json(input): Json<PasswordInput>,
+) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
+    let Some(record) = current_record(&state) else {
+        return Ok((
+            HeaderMap::new(),
+            Json(AuthStatus {
+                enabled: false,
+                authenticated: true,
+            }),
+        ));
+    };
+    if !verify_password(&record, &input.password) {
+        return Err(ApiError::new(
+            Error::validation("auth", "password", "that password is not correct"),
+            state.environment,
+        )
+        .with_status(StatusCode::UNAUTHORIZED)
+        .with_code("invalid_password"));
+    }
+    if let Some(path) = lock_path(&state) {
+        match std::fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return Err(ApiError::new(
+                    Error::Internal(format!("could not remove the app lock: {error}")),
+                    state.environment,
+                ))
+            }
+        }
+    }
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.record = None;
+        lock.sessions.clear();
+    }
+    let mut headers = HeaderMap::new();
+    let cookie = format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
+    headers.insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("cookie header"),
+    );
+    Ok((
+        headers,
+        Json(AuthStatus {
+            enabled: false,
+            authenticated: true,
+        }),
+    ))
+}
+
+fn current_record(state: &AppState) -> Option<LockFile> {
+    state.lock.lock().ok().and_then(|lock| lock.record.clone())
+}
+
+fn no_data_dir(state: &AppState) -> ApiError {
+    ApiError::new(
+        Error::Conflict("no data directory is configured, so the app lock cannot be stored".into()),
+        state.environment,
+    )
+    .with_status(StatusCode::CONFLICT)
+    .with_code("lock_not_configured")
+}
+
+fn make_record(password: &str) -> LockFile {
+    let mut salt = [0u8; SALT_BYTES];
+    SystemRandom::new()
+        .fill(&mut salt)
+        .expect("the system random source is available");
+    LockFile {
+        version: 1,
+        algorithm: "pbkdf2-sha256".into(),
+        iterations: ITERATIONS,
+        salt: hex(&salt),
+        hash: hex(&derive(password, &salt, ITERATIONS)),
+    }
+}
+
+fn verify_password(record: &LockFile, password: &str) -> bool {
+    let Ok(salt) = unhex(&record.salt) else {
+        return false;
+    };
+    let Ok(expected) = unhex(&record.hash) else {
+        return false;
+    };
+    let Ok(salt) = <[u8; SALT_BYTES]>::try_from(salt.as_slice()) else {
+        return false;
+    };
+    let iterations = record.iterations.clamp(1, 10_000_000);
+    let Some(iterations) = std::num::NonZeroU32::new(iterations) else {
+        return false;
+    };
+    pbkdf2::verify(
+        pbkdf2::PBKDF2_HMAC_SHA256,
+        iterations,
+        &salt,
+        password.as_bytes(),
+        &expected,
+    )
+    .is_ok()
+}
+
+fn derive(password: &str, salt: &[u8; SALT_BYTES], iterations: u32) -> Vec<u8> {
+    let mut out = vec![0u8; KEY_BYTES];
+    pbkdf2::derive(
+        pbkdf2::PBKDF2_HMAC_SHA256,
+        std::num::NonZeroU32::new(iterations).expect("iterations are non-zero"),
+        salt,
+        password.as_bytes(),
+        &mut out,
+    );
+    out
+}
+
+fn write_record(path: &Path, record: &LockFile) -> std::io::Result<()> {
+    let text = serde_json::to_string_pretty(record).map_err(std::io::Error::other)?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, text)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))?;
+    }
+    std::fs::rename(&tmp, path)
+}
+
+fn random_hex(bytes: usize) -> String {
+    let mut buf = vec![0u8; bytes];
+    SystemRandom::new()
+        .fill(&mut buf)
+        .expect("the system random source is available");
+    hex(&buf)
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn unhex(text: &str) -> Result<Vec<u8>, ()> {
+    if text.len() % 2 != 0 {
+        return Err(());
+    }
+    let mut out = Vec::with_capacity(text.len() / 2);
+    for pair in text.as_bytes().chunks(2) {
+        let pair = std::str::from_utf8(pair).map_err(|_| ())?;
+        out.push(u8::from_str_radix(pair, 16).map_err(|_| ())?);
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    async fn state_with_dir(dir: &Path) -> AppState {
+        let state = AppState::new(
+            Arc::new(career_os_core::config::Config::default()),
+            career_os_db::pool::open_in_memory()
+                .await
+                .expect("in-memory db"),
+        );
+        state.with_data_dir(dir.to_path_buf())
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "career-os-lock-{tag}-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        dir
+    }
+
+    #[tokio::test]
+    async fn a_password_round_trips_and_the_gate_starts_disabled() {
+        let dir = temp_dir("roundtrip");
+        let state = state_with_dir(&dir).await;
+        assert!(!is_enabled(&state));
+
+        let record = make_record("correct horse");
+        assert!(verify_password(&record, "correct horse"));
+        assert!(!verify_password(&record, "wrong horse"));
+        write_record(&lock_path(&state).unwrap(), &record).unwrap();
+        reload(&state);
+        assert!(is_enabled(&state));
+        assert!(lock_path(&state).unwrap().is_file());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn loopback<B>(req: axum::http::Request<B>) -> axum::http::Request<B> {
+        let mut req = req;
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+                [127, 0, 0, 1],
+                4000,
+            ))));
+        req
+    }
+
+    async fn body_json(response: axum::response::Response) -> serde_json::Value {
+        use http_body_util::BodyExt;
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null)
+    }
+
+    #[tokio::test]
+    async fn the_gate_blocks_data_until_the_password_is_entered() {
+        use tower::ServiceExt;
+        let dir = temp_dir("gate");
+        let state = state_with_dir(&dir).await;
+        let app = crate::router::router(state.clone());
+
+        let setup = app
+            .clone()
+            .oneshot(loopback(
+                axum::http::Request::builder()
+                    .method("PUT")
+                    .uri("/auth/password")
+                    .header("content-type", "application/json")
+                    .body(axum::body::Body::from(r#"{"newPassword":"open sesame"}"#))
+                    .unwrap(),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(setup.status(), StatusCode::OK);
+        let cookie = setup
+            .headers()
+            .get(header::SET_COOKIE)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string();
+        assert!(cookie.starts_with(&format!("{COOKIE}=")));
+
+        let blocked = app
+            .clone()
+            .oneshot(loopback(
+                axum::http::Request::get("/opportunities")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(blocked.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(body_json(blocked).await["error"]["code"], "app_locked");
+
+        let status = app
+            .clone()
+            .oneshot(loopback(
+                axum::http::Request::get("/auth/status")
+                    .header(header::COOKIE, &cookie)
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(body_json(status).await["authenticated"], true);
+
+        let wrong = app
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/auth/login")
+                    .header("content-type", "application/json")
+                    .body(axum::body::Body::from(r#"{"password":"nope"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(wrong.status(), StatusCode::UNAUTHORIZED);
+
+        let login = app
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/auth/login")
+                    .header("content-type", "application/json")
+                    .body(axum::body::Body::from(r#"{"password":"open sesame"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(login.status(), StatusCode::OK);
+
+        let allowed = app
+            .clone()
+            .oneshot(loopback(
+                axum::http::Request::get("/opportunities")
+                    .header(header::COOKIE, &cookie)
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(allowed.status(), StatusCode::OK);
+
+        let disabled = app
+            .clone()
+            .oneshot(loopback(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/auth/disable")
+                    .header("content-type", "application/json")
+                    .header(header::COOKIE, &cookie)
+                    .body(axum::body::Body::from(r#"{"password":"open sesame"}"#))
+                    .unwrap(),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(disabled.status(), StatusCode::OK);
+        assert!(!lock_path(&state).unwrap().exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn the_lock_file_is_not_world_readable() {
+        let dir = temp_dir("permissions");
+        let state = state_with_dir(&dir).await;
+        let path = lock_path(&state).unwrap();
+        write_record(&path, &make_record("secret")).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

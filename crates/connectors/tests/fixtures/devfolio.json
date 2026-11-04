@@ -1,0 +1,15 @@
+{
+  "_fixture": "synthetic",
+  "_note": "Devfolio hackathon object. Dates are ISO-8601 with offset.",
+  "id": "d-9001",
+  "name": "SecureNet Hackathon",
+  "title": "SecureNet Hackathon",
+  "organizer": "IEEE Student Branch",
+  "host": "IEEE",
+  "start_date": "2026-12-01T09:00:00+05:30",
+  "end_date": "2026-12-02T18:00:00+05:30",
+  "timeline_start_date": "2026-12-01T09:00:00+05:30",
+  "description": "24-hour build focused on defensive security.",
+  "url": "https://devfolio.co/hackathons/securenet",
+  "apply_url": "https://devfolio.co/hackathons/securenet/register"
+}

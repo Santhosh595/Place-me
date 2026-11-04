@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Acme Careers</title>
+    <item>
+      <title>Backend Engineering Intern</title>
+      <link>https://careers.acme.test/jobs/1?utm_source=rss</link>
+      <guid>acme-1</guid>
+      <description><![CDATA[<p>Work on <b>Rust</b> and Kubernetes. Fully remote.</p>]]></description>
+      <pubDate>Tue, 01 Sep 2026 09:00:00 +0000</pubDate>
+      <category>Engineering</category>
+      <category>Internships</category>
+    </item>
+    <item>
+      <title>Smart India Hackathon 2026</title>
+      <link>https://sih.example.test/2026</link>
+      <guid>sih-2026</guid>
+      <description>Registrations open. Apply by 15 Oct.</description>
+      <pubDate>Wed, 02 Sep 2026 09:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Entry With No Link</title>
+      <guid>orphan-1</guid>
+      <description>Should be rejected: no link means no way to verify or click.</description>
+    </item>
+  </channel>
+</rss>

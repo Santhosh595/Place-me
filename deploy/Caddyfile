@@ -1,0 +1,38 @@
+# Career OS, single-reader deployment.
+#
+# Caddy terminates TLS. The API path goes straight to the Rust backend with the
+# bearer token added here; the Next.js rewrite cannot add that header itself.
+#
+# Replace career.example.com. Put CAREER_OS_API_KEY in Caddy's environment
+# (for systemd: systemctl edit caddy, then EnvironmentFile=/etc/career-os/caddy.env)
+# and keep /etc/career-os/caddy.env mode 600.
+
+career.example.com {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# handle_path strips /api before proxying, so /api/applications reaches
+	# the backend as /applications. handle alone would send /api/applications
+	# and get a 404.
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:4000 {
+			header_up Authorization "Bearer {env.CAREER_OS_API_KEY}"
+		}
+	}
+
+	handle /health {
+		reverse_proxy 127.0.0.1:4000
+	}
+
+	handle /ready {
+		reverse_proxy 127.0.0.1:4000
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

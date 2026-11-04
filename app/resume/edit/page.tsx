@@ -1,0 +1,411 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, FileArrowUp, Plus } from "@phosphor-icons/react";
+import {
+  api,
+  describeError,
+  type ProfileEntry,
+  type ProfileUpload,
+  type ResumeProfileDoc,
+} from "@/lib/api";
+import { useResource } from "@/lib/use-resource";
+import { PageHeader } from "@/components/page-header";
+import { Badge, Button, ButtonLink, ErrorNote, Gutter, Panel, PanelHead, Skeleton } from "@/components/ui/kit";
+import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { DeleteButton } from "@/components/ui/delete-button";
+
+const SECTIONS = [
+  ["education", "Education"],
+  ["experience", "Experience"],
+  ["projects", "Projects"],
+  ["achievements", "Achievements"],
+  ["hackathons", "Hackathons"],
+  ["certificates", "Certificates"],
+  ["badges", "Badges"],
+  ["skills", "Skills"],
+] as const;
+
+const MARKS = [
+  ["none", "None"],
+  ["percent", "Percent"],
+  ["cgpa", "CGPA"],
+  ["gpa", "GPA"],
+] as const;
+
+function blankEntry(): ProfileEntry {
+  return {
+    id: crypto.randomUUID(),
+    title: "",
+    subtitle: "",
+    detail: "",
+    start: "",
+    end: "",
+    ongoing: false,
+    marks: "",
+    marksKind: "none",
+    uploadId: null,
+    include: true,
+  };
+}
+
+function EntryEditor({
+  entry,
+  uploads,
+  onChange,
+  onRemove,
+}: {
+  entry: ProfileEntry;
+  uploads: ProfileUpload[];
+  onChange: (next: ProfileEntry) => void;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(!entry.title);
+  function set<K extends keyof ProfileEntry>(key: K, value: ProfileEntry[K]) {
+    onChange({ ...entry, [key]: value });
+  }
+  return (
+    <li className="border-t border-line first:border-t-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+        <input
+          type="checkbox"
+          checked={entry.include}
+          onChange={(event) => set("include", event.target.checked)}
+          aria-label={`Include ${entry.title || "entry"} on the resume`}
+          className="h-3.5 w-3.5 accent-[var(--accent)]"
+        />
+        <button type="button" onClick={() => setOpen((value) => !value)} className="min-w-0 flex-1 text-left">
+          <span className="block truncate text-[12.5px] text-ink">{entry.title || "Untitled entry"}</span>
+          <span className="mt-0.5 block truncate font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-3">
+            {[entry.subtitle, entry.start, entry.ongoing ? "ongoing" : entry.end].filter(Boolean).join(" · ") || "no details yet"}
+          </span>
+        </button>
+        {!entry.include ? <Badge tone="quiet">hidden</Badge> : null}
+        <Button variant="quiet" onClick={() => setOpen((value) => !value)}>{open ? "Close" : "Edit"}</Button>
+        <DeleteButton label={`Remove ${entry.title || "entry"}`} onClick={onRemove} />
+      </div>
+      {open ? (
+        <div className="grid gap-3 border-t border-line bg-raise/20 px-4 py-3 sm:grid-cols-2">
+          <Field label="Title" className="sm:col-span-2">
+            <Input value={entry.title} onChange={(event) => set("title", event.target.value)} placeholder="B.Tech Computer Science / Project name / Certificate" />
+          </Field>
+          <Field label="Subtitle">
+            <Input value={entry.subtitle} onChange={(event) => set("subtitle", event.target.value)} placeholder="College, company, issuer" />
+          </Field>
+          <Field label="Detail">
+            <Input value={entry.detail} onChange={(event) => set("detail", event.target.value)} placeholder="One line about it" />
+          </Field>
+          <Field label="Start">
+            <Input value={entry.start} onChange={(event) => set("start", event.target.value)} placeholder="2023 / May 2025" />
+          </Field>
+          <Field label="End">
+            <Input value={entry.end} onChange={(event) => set("end", event.target.value)} placeholder="2027" disabled={entry.ongoing} />
+          </Field>
+          <div className="flex items-end">
+            <Checkbox
+              label="Ongoing — no end date yet"
+              checked={entry.ongoing}
+              onChange={(event) => set("ongoing", event.target.checked)}
+            />
+          </div>
+          <Field label="Marks" hint="Hidden from exports unless marks are explicitly opted in.">
+            <Input value={entry.marks} onChange={(event) => set("marks", event.target.value)} placeholder="8.7" />
+          </Field>
+          <Field label="Marks kind">
+            <Select value={entry.marksKind} onChange={(event) => set("marksKind", event.target.value)}>
+              {MARKS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Attached file" hint="Optional certificate or proof." className="sm:col-span-2">
+            <Select value={entry.uploadId ?? ""} onChange={(event) => set("uploadId", event.target.value || null)}>
+              <option value="">No file</option>
+              {uploads.map((upload) => (
+                <option key={upload.id} value={upload.id}>
+                  {upload.original_name ?? upload.originalName ?? upload.id}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+export default function ResumeEditorPage() {
+  const resume = useResource(() => api.resumeProfile());
+  const uploads = useResource(() => api.profileUploads());
+  const [doc, setDoc] = useState<ResumeProfileDoc | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (resume.data) setDoc(structuredClone(resume.data));
+  }, [resume.data]);
+
+  async function save() {
+    if (!doc) return;
+    if (doc.contact.email && !doc.contact.email.includes("@")) {
+      setError("The email does not look like an email address.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const saved = await api.saveResumeProfile(doc);
+      setDoc(structuredClone(saved));
+      setNotice("Profile saved. The resume, preview and ATS check read this document immediately.");
+      resume.reload();
+    } catch (cause) {
+      setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function updateEntry(section: string, entry: ProfileEntry) {
+    if (!doc) return;
+    setDoc({
+      ...doc,
+      sections: {
+        ...doc.sections,
+        [section]: (doc.sections[section] ?? []).map((item) => (item.id === entry.id ? entry : item)),
+      },
+    });
+  }
+
+  function addEntry(section: string) {
+    if (!doc) return;
+    setDoc({
+      ...doc,
+      sections: { ...doc.sections, [section]: [...(doc.sections[section] ?? []), blankEntry()] },
+    });
+  }
+
+  function removeEntry(section: string, id: string) {
+    if (!doc) return;
+    setDoc({
+      ...doc,
+      sections: {
+        ...doc.sections,
+        [section]: (doc.sections[section] ?? []).filter((item) => item.id !== id),
+      },
+    });
+  }
+
+  async function uploadFile(event: React.FormEvent) {
+    event.preventDefault();
+    const file = fileRef.current?.files?.[0];
+    if (!file) {
+      setError("Choose a file first.");
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.uploadProfileFile(file);
+      if (fileRef.current) fileRef.current.value = "";
+      uploads.reload();
+      setNotice("File uploaded. Attach it to an entry above.");
+    } catch (cause) {
+      setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removeUpload(upload: ProfileUpload) {
+    if (!window.confirm(`Delete the uploaded file “${upload.original_name ?? upload.originalName ?? upload.id}”?`)) return;
+    setError(null);
+    try {
+      await api.deleteProfileUpload(upload.id);
+      uploads.reload();
+    } catch (cause) {
+      setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    }
+  }
+
+  const totalEntries = doc
+    ? Object.values(doc.sections).reduce((sum, entries) => sum + entries.length, 0)
+    : 0;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow="Make · resume · source"
+        title={
+          <>
+            The document
+            <br />
+            behind the document.
+          </>
+        }
+        lede="Edit the one profile every resume view is generated from. Hidden entries stay stored but never reach an export; phone and marks stay private unless explicitly included."
+        aside={
+          <div className="flex items-end gap-8 border-l border-line pl-6">
+            <div>
+              <div className="mono-num text-[44px] leading-none tracking-[-0.04em] text-ink">{totalEntries}</div>
+              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">entries</p>
+            </div>
+          </div>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <ButtonLink href="/resume" variant="quiet">
+          <ArrowLeft size={11} weight="bold" aria-hidden />
+          Resume
+        </ButtonLink>
+        <Button onClick={() => void save()} variant="primary" disabled={busy || !doc}>
+          {busy ? "Saving…" : "Save profile"}
+        </Button>
+        {notice ? <span role="status" className="text-[11px] text-ink-2">{notice}</span> : null}
+      </div>
+      {error ? <FormError>{error}</FormError> : null}
+
+      {resume.error ? (
+        <ErrorNote title="The profile did not load" detail={describeError(resume.error)} action={<Button onClick={resume.reload}>Try again</Button>} />
+      ) : resume.loading || !doc ? (
+        <Skeleton className="h-72 w-full" />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+            <Panel>
+              <PanelHead label="Contact" />
+              <div className="grid gap-3 p-4 sm:grid-cols-2">
+                <Field label="Full name">
+                  <Input value={doc.contact.name} onChange={(event) => setDoc({ ...doc, contact: { ...doc.contact, name: event.target.value } })} />
+                </Field>
+                <Field label="Email">
+                  <Input type="email" value={doc.contact.email} onChange={(event) => setDoc({ ...doc, contact: { ...doc.contact, email: event.target.value } })} />
+                </Field>
+                <Field label="Phone" hint="Excluded from exports unless the checkbox below is on.">
+                  <Input value={doc.contact.phone} onChange={(event) => setDoc({ ...doc, contact: { ...doc.contact, phone: event.target.value } })} />
+                </Field>
+                <div className="flex items-end">
+                  <Checkbox
+                    label="Include phone on the resume"
+                    checked={doc.contact.phoneInclude}
+                    onChange={(event) => setDoc({ ...doc, contact: { ...doc.contact, phoneInclude: event.target.checked } })}
+                  />
+                </div>
+                <Field label="Links" hint="One URL per line." className="sm:col-span-2">
+                  <Textarea
+                    value={doc.contact.links.join("\n")}
+                    onChange={(event) => setDoc({ ...doc, contact: { ...doc.contact, links: event.target.value.split("\n").map((line) => line.trim()).filter(Boolean) } })}
+                    className="min-h-20 font-mono text-[11px]"
+                    placeholder="https://github.com/you"
+                  />
+                </Field>
+              </div>
+            </Panel>
+
+            <Panel>
+              <PanelHead label="About" />
+              <div className="p-4">
+                <Field label="About paragraph">
+                  <Textarea
+                    value={doc.about}
+                    onChange={(event) => setDoc({ ...doc, about: event.target.value })}
+                    placeholder="Two or three sentences. This is the only free-text paragraph on the resume."
+                    className="min-h-28"
+                  />
+                </Field>
+              </div>
+            </Panel>
+
+            {SECTIONS.map(([id, label]) => {
+              const entries = doc.sections[id] ?? [];
+              return (
+                <Panel key={id}>
+                  <PanelHead
+                    label={label}
+                    action={
+                      <Button variant="quiet" onClick={() => addEntry(id)}>
+                        <Plus size={11} weight="bold" aria-hidden />
+                        Add
+                      </Button>
+                    }
+                  />
+                  {entries.length === 0 ? (
+                    <p className="px-4 py-4 text-[12px] text-ink-3">Nothing here. An empty section is omitted from the resume rather than printed as a heading.</p>
+                  ) : (
+                    <ul>
+                      {entries.map((entry) => (
+                        <EntryEditor
+                          key={entry.id}
+                          entry={entry}
+                          uploads={uploads.data ?? []}
+                          onChange={(next) => updateEntry(id, next)}
+                          onRemove={() => removeEntry(id, entry.id)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
+              );
+            })}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+            <Panel>
+              <PanelHead label="Attachments" />
+              <form onSubmit={uploadFile} className="flex flex-col gap-3 border-b border-line p-4">
+                <Field label="Attach a file" hint="PDF, PNG or JPEG. Used as an attachment to an entry; never embedded in the resume.">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    className="block w-full border border-line bg-canvas px-2.5 py-2 text-[11.5px] text-ink-2 file:mr-3 file:border-0 file:bg-raise file:px-2 file:py-1 file:font-mono file:text-[10px] file:uppercase file:tracking-[0.1em] file:text-ink"
+                  />
+                </Field>
+                <Button type="submit" disabled={uploading}>
+                  <FileArrowUp size={12} weight="bold" aria-hidden />
+                  {uploading ? "Uploading…" : "Upload file"}
+                </Button>
+              </form>
+              {(uploads.data ?? []).length === 0 ? (
+                <p className="px-4 py-4 text-[12px] text-ink-3">No files uploaded.</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {(uploads.data ?? []).map((upload) => (
+                    <li key={upload.id} className="flex items-center gap-2 px-4 py-2.5">
+                      <a
+                        href={`/api/resume/profile/uploads/${encodeURIComponent(upload.id)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="min-w-0 flex-1 truncate text-[12px] text-ink-2 underline decoration-line-strong underline-offset-4 hover:decoration-accent"
+                      >
+                        {upload.original_name ?? upload.originalName ?? upload.id}
+                      </a>
+                      <DeleteButton label="Delete upload" onClick={() => void removeUpload(upload)} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+
+            <Panel>
+              <PanelHead label="Privacy defaults" />
+              <ul className="divide-y divide-line text-[11.5px] leading-relaxed text-ink-2">
+                <li className="px-4 py-3">Phone is off unless you tick its include box.</li>
+                <li className="px-4 py-3">Marks stay off exports unless the export asks for them.</li>
+                <li className="px-4 py-3">Photo is stored but never placed on a resume in this build.</li>
+                <li className="px-4 py-3">A hidden entry is stored and excluded, not deleted.</li>
+              </ul>
+            </Panel>
+
+            <div className="flex flex-col items-start gap-2">
+              <Badge tone="quiet">one document</Badge>
+              <Gutter>Saving replaces the document whole. Every resume view rebuilds from it, so a preview can never disagree with an export.</Gutter>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,126 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/db",
+    "crates/pipeline",
+    "crates/connectors",
+    "crates/notify",
+    "crates/jobs",
+    "crates/api",
+    "crates/cli",
+    "crates/trust",
+    "crates/analyze",
+    "crates/agent",
+    "crates/bot",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+repository = "https://github.com/Santhosh595/career-os"
+
+[workspace.dependencies]
+# `StreamExt::buffer_unordered` for the concurrent trust pass on ingest.
+futures = "0.3"
+# --- internal ---
+career-os-core = { path = "crates/core" }
+career-os-db = { path = "crates/db" }
+career-os-trust = { path = "crates/trust" }
+career-os-analyze = { path = "crates/analyze" }
+career-os-agent = { path = "crates/agent" }
+career-os-bot = { path = "crates/bot" }
+career-os-pipeline = { path = "crates/pipeline" }
+career-os-connectors = { path = "crates/connectors" }
+career-os-notify = { path = "crates/notify" }
+career-os-jobs = { path = "crates/jobs" }
+career-os-api = { path = "crates/api" }
+
+# --- errors ---
+thiserror = "2"
+
+# --- async ---
+tokio = { version = "1", default-features = false }
+async-trait = "0.1"
+
+# --- serialization ---
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+
+# --- http ---
+axum = { version = "0.8", default-features = false, features = ["json", "query", "macros", "tokio", "http1", "multipart"] }
+http = "1"
+tower = { version = "0.5", default-features = false }
+tower-http = { version = "0.6", default-features = false, features = ["cors", "trace", "compression-full"] }
+http-body-util = "0.1"
+# `json` is needed by the notification adapters, and `rustls-tls` by every outbound
+# connector, so both are on unconditionally rather than per-crate.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "charset", "http2", "multipart"] }
+
+# --- email ---
+# SMTP with STARTTLS/implicit TLS on Tokio. Rustls keeps the TLS stack the same
+# as `reqwest`, so the binary still builds without OpenSSL.
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
+
+# --- database ---
+sqlx = { version = "0.8", default-features = false }
+
+# --- time ---
+chrono = { version = "0.4", default-features = false }
+chrono-tz = "0.10"
+
+# --- observability ---
+tracing = { version = "0.1", default-features = false }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+
+# --- misc ---
+uuid = { version = "1", default-features = false }
+directories = "5"
+strsim = "0.11"
+aho-corasick = "1"
+dotenvy = "0.15"
+# OpenAPI spec generation. We deliberately keep utoipa's `uuid`/`chrono`
+# integrations **off**: our IDs are documented as plain strings and our
+# timestamps as ISO-8601 strings, which is exactly what the TypeScript frontend
+# already handles. The `uuid` feature would additionally derive `ToSchema` onto
+# every id newtype in `career-os-core`, which we do not want.
+utoipa = { version = "5", default-features = false, features = ["macros"] }
+
+# Incremental caches for this workspace reached 1.5 GB on disk without speeding
+# up a clean build meaningfully, so they are off.
+[profile.dev]
+incremental = false
+# No debuginfo. Dev builds were consuming ~4GiB of debug info, which filled the
+# disk mid-suite (os error 28 / ld bus error) and required a `cargo clean` to
+# recover. Debug symbols are not needed to run tests or read a backtrace; use
+# `[profile.bench] debug = 2` when symbol-level detail is actually wanted.
+debug = 0
+
+# Release: the shipped artifact.
+#
+# `lto = "fat"` and `codegen-units = 1` are the two settings that actually shrink a
+# binary and speed it up, and they cost build time. `panic = "abort"` is the one
+# added here: it removes the landing pads and unwind tables that `catch_unwind`
+# requires, which is several percent of binary size. It is safe here because
+# nothing in this workspace catches a panic — a panicking request handler should
+# take the connection down, not leave a half-written response.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Test builds keep debuginfo off by default. Tests do not need a backtrace deep
+# enough to walk into dependency frames, and it is the single largest
+# contributor to `target/` size.
+[profile.test]
+debug = 0
+
+# Benchmarks do need symbols.
+[profile.bench]
+debug = 2

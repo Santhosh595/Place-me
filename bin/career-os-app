@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+#
+# career-os-app — open Career OS like a desktop app.
+#
+# Starts the backend and frontend if they are not already running, waits for
+# both, then opens the UI in a Chrome app window (no address bar). If Chrome is
+# not installed it falls back to the default browser.
+set -euo pipefail
+
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+ROOT="$(cd "$(dirname "$SOURCE")/.." && pwd)"
+cd "$ROOT"
+
+DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
+FRONTEND_PORT="${PORT:-3000}"
+BACKEND_PORT="${CAREER_OS_PORT:-4000}"
+LOG="${DATA_DIR}/run.log"
+URL="http://127.0.0.1:${FRONTEND_PORT}"
+APP_CLASS="${CAREER_OS_APP_CLASS:-CareerOS}"
+CHROME_PROFILE="${CAREER_OS_CHROME_PROFILE:-}"
+
+fail() {
+  printf 'Career OS could not start: %s\n' "$*" >&2
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --error --title="Career OS" --text="$*" 2>/dev/null || true
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "Career OS" "$*" 2>/dev/null || true
+  fi
+  exit 1
+}
+
+ready() {
+  curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:${BACKEND_PORT}/health" 2>/dev/null &&
+    curl -fsS -o /dev/null --max-time 2 "$URL/" 2>/dev/null
+}
+
+if ! ready; then
+  mkdir -p "$DATA_DIR"
+  setsid -f env CAREER_OS_SKIP_BUILD=1 "$ROOT/run.sh" >>"$LOG" 2>&1 ||
+    fail "the background starter did not launch. See $LOG"
+fi
+
+for _ in $(seq 1 180); do
+  if ready; then break; fi
+  sleep 0.5
+done
+ready || fail "the app did not become ready at $URL. See $LOG"
+
+if [[ -n "$CHROME_PROFILE" ]]; then
+  mkdir -p "$CHROME_PROFILE"
+  chmod 700 "$CHROME_PROFILE" 2>/dev/null || true
+fi
+
+# A separate Chrome profile keeps cookies (including the app-lock session),
+# cache and service workers apart. Cookies are scoped by host, not port, so two
+# instances on 127.0.0.1 would otherwise overwrite each other's session.
+chrome() {
+  local binary="$1"
+  shift
+  if [[ -n "$CHROME_PROFILE" ]]; then
+    exec "$binary" --app="$URL" --class="$APP_CLASS" --name="$APP_CLASS" \
+      --user-data-dir="$CHROME_PROFILE" --no-first-run "$@"
+  fi
+  exec "$binary" --app="$URL" --class="$APP_CLASS" --name="$APP_CLASS" --no-first-run "$@"
+}
+
+if command -v google-chrome >/dev/null 2>&1; then
+  chrome google-chrome
+elif command -v google-chrome-stable >/dev/null 2>&1; then
+  chrome google-chrome-stable
+elif command -v chromium >/dev/null 2>&1; then
+  chrome chromium
+elif command -v chromium-browser >/dev/null 2>&1; then
+  chrome chromium-browser
+elif command -v xdg-open >/dev/null 2>&1; then
+  exec xdg-open "$URL"
+else
+  printf 'Open %s\n' "$URL"
+fi

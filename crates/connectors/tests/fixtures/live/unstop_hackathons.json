@@ -1,0 +1,2533 @@
+{
+ "_captured": "2026-10-05",
+ "_source": "https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&oppstatus=open&page=1&per_page=20",
+ "_note": "REAL live response captured from the EXACT url the connector fetches (FETCH_URL), 2026-10-05. Trimmed to the first 8 distinct rows by unique id; row objects are unmodified. Captured from the production URL after the missing oppstatus=open filter was found -- the previous fixture came from a different URL and so validated a request production never made. unstop.com/robots.txt allows /api/public/*.",
+ "data": {
+  "data": [
+   {
+    "id": 1762935,
+    "public_url": "hackathons/innovathon-20-at-ju-university-of-jammu-jammu-1762935",
+    "title": "Innovathon 2.0 @ JU",
+    "organization_id": 129092,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T21:17:14+05:30",
+    "region": "offline",
+    "visibility": "public",
+    "details": "<div class=\"comp-detail purple-dark_un-border-before un_editor_text_live expanded\">\n<p><strong>About the Event:</strong></p>\n<ul>\n<li>Under the visionary leadership of Honorable Vice Chancellor Prof. Umesh Rai</li>\n<li>This event is part of the J&amp;K Tech &amp; Innovation Surge 2026</li>\n<li>Participants are invited to build tech solutions for Viksit Bharat @ 2047 and Mission Yuva</li>\n</ul>\n<p><strong>Event Details:</strong></p>\n<ul>\n<li>An initial shortlisting will be conducted after screening from <strong>20&ndash;25 October</strong>, following which the <strong>final shortlist will be announced on 25 October</strong>.</li>\n<li>Shortlisted candidates will then proceed to the <strong>final registration process</strong>.</li>\n<li>Date: 17&ndash;18 November 2026</li>\n<li>Venue: University of Jammu, Jammu</li>\n<li>Accomodation &amp; Food will be provided by us at a fee of 300 per participant.</li>\n</ul>\n<p><strong>Themes:</strong></p>\n<ul>\n<li>AI for Intelligent Governance, Security &amp; Public Services</li>\n<li>Climate-Resilient J&amp;K: AI, Drones, IoT &amp; Disaster Intelligence</li>\n<li>DeepTech, Quantum, Semiconductor &amp; Autonomous Systems</li>\n<li>Smart Himalayas: Agriculture, Water, Energy &amp; Bioeconomy</li>\n<li>Digital Heritage, Culture &amp; Inclusive Innovation</li>\n</ul>\n<p><strong>Eligibility &amp; Registration:</strong></p>\n<ul>\n<li>Open to UG, PG, PhD students, startups, and corporate teams</li>\n<li>Team Size: 3&ndash;4 members per team</li>\n<li>Registration Fee: ₹300 per participant upon shortlisting (Accomodation &amp; Food will be provided by us)</li>\n</ul>\n<p><strong>Rewards &amp; Opportunities:</strong></p>\n<ul>\n<li>Independent prize pools for each theme</li>\n<li>Official recognition and certificates</li>\n<li>Potential incubation or mentorship opportunities based on merit</li>\n<li>Exclusive event merch &amp; goodies</li>\n<li>Join the whatsapp group <a href=\"https://chat.whatsapp.com/HqVjOOYgEN4HcLNiltFL6x?s=cl&amp;p=a&amp;mlu=4&amp;ilr=4\">here.</a></li>\n</ul>\n</div>",
+    "short_id": "z1LBGl7",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6ac273c0826c0_untitled_design_10.png",
+    "organisation": {
+     "id": 129092,
+     "name": "University of Jammu, Jammu",
+     "public_url": "c/university-of-jammu-jammu-placement-interview-competitions-articles-videos-129092",
+     "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/5e57b4ba5ecf9_students_img.gif",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/5e57b4ba5ecf9_students_img.gif",
+     "show_evaluator_login_link": false,
+     "official_email_domains": null,
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/innovathon-20-at-ju-university-of-jammu-jammu-1762935",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": true,
+    "festival": null,
+    "prizes": [
+     {
+      "id": 3858948,
+      "rank": "Winner",
+      "cash": 125000,
+      "currency": "fa-rupee",
+      "certificate": 0,
+      "entity_id": 1762935,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "₹ 25000 per theme",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3858949,
+      "rank": "1st Runner Up",
+      "cash": 75000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1762935,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "₹ 15000 per theme",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3858950,
+      "rank": "Second Runner Up",
+      "cash": 50000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1762935,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "₹10000 per theme",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1855102,
+     "address": "University of Jammu",
+     "city": "Jammu",
+     "state": "Jammu and Kashmir",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1762935,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-09-29T09:36:23+05:30",
+     "updated_at": "2026-10-04T22:32:43+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 132229,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/z1LBGl7",
+    "workfunction": [
+     {
+      "id": 1855,
+      "name": "Applied AI",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 1855,
+       "id": 6410766,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 2106,
+      "name": "Artificial Intelligence",
+      "description": "",
+      "created_at": "2026-04-09T00:17:10+05:30",
+      "updated_at": "2026-04-09T00:17:10+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 2106,
+       "id": 6410767,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1458137,
+     "opportunity_id": 1762935,
+     "banner_config": "{\"color\":\"color-bg1\",\"text\":\"Innovathon 2.0 @ JU\",\"type\":1,\"banner_data\":[8]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [
+     {
+      "id": 734562,
+      "amount": 250,
+      "required": 1,
+      "entity_id": 1762935,
+      "entity_type": "App\\Model\\Opportunity"
+     }
+    ],
+    "filters": [
+     {
+      "id": 421,
+      "name": "Experienced Professionals",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "corporate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/corporate.svg"
+     },
+     {
+      "id": 422,
+      "name": "Engineering Students",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "engineering",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg"
+     },
+     {
+      "id": 424,
+      "name": "Postgraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "postgraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/postgraduate.svg"
+     },
+     {
+      "id": 426,
+      "name": "Undergraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "undergraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg"
+     },
+     {
+      "id": 679,
+      "name": "Fresher",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "fresher",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/fresher.svg"
+     },
+     {
+      "id": 4022,
+      "name": "Management",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4023,
+      "name": "Medical",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4024,
+      "name": "Law",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4025,
+      "name": "Arts, Commerce, Sciences & Others",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 645580,
+      "skill": "Artificial Intelligence (AI)",
+      "skill_name": "Artificial Intelligence (AI)",
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 645580,
+       "id": 6410761,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644111,
+      "skill": "Internet of Things (IoT)",
+      "skill_name": "Internet of Things (IoT)",
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 644111,
+       "id": 6410762,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 643674,
+      "skill": "Drone Technology",
+      "skill_name": "Drone Technology",
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 643674,
+       "id": 6410763,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 643296,
+      "skill": "Autonomous Systems",
+      "skill_name": "Autonomous Systems",
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 643296,
+       "id": 6410764,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644760,
+      "skill": "Quantum Computing",
+      "skill_name": "Quantum Computing",
+      "pivot": {
+       "entity_id": 1762935,
+       "subject_id": 644760,
+       "id": 6410765,
+       "ai_generated": true
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-11-18T00:00:24+05:30",
+    "approved_date": "2026-10-04 19:47:30 GMT+0530",
+    "viewsCount": 2728,
+    "registerCount": 13,
+    "regnRequirements": {
+     "opportunity_id": 1762935,
+     "start_regn_dt": "2026-09-29T09:35:38+05:30",
+     "end_regn_dt": "2026-10-12T06:32:07+05:30",
+     "show_deadline": 1,
+     "min_team_size": 3,
+     "max_team_size": 4,
+     "work_location_type": "city",
+     "eligibility": "{\"sector\":[\"students\",\"fresher\",\"corporates\"],\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\"],\"experience\":[\"all\"],\"studentPassoutYearsSelected\":[\"all\"],\"fresherPassoutYearsSelected\":[\"all\"],\"schoolFilteredClasses\":[\"all\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"locations\":[],\"location_type\":\"all\",\"professionalEligibility\":null,\"fresherEligibility\":null}",
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": 6,
+      "text": " days left"
+     },
+     "remain_days": "6 days left",
+     "remaining_time": 602409
+    }
+   },
+   {
+    "id": 1765661,
+    "public_url": "hackathons/commit-to-change-hackathon-ieee-day26-ieee-mait-maharaja-agrasen-institute-of-technology-mait-new-delhi-1765661",
+    "title": "Commit to Change: Hackathon",
+    "organization_id": 821,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T19:20:30+05:30",
+    "region": "offline",
+    "visibility": "public",
+    "details": "<p><strong style=\"color: #000000;\">Commit to Change | Open Innovation Hackathon:</strong></p>\n<p><strong>Commit to Change</strong> is the flagship Open Innovation Hackathon of <strong>IEEE DAY&rsquo;26</strong>, organized by IEEE MAIT Student Branch.</p>\n<p>The hackathon provides students with a platform to transform ideas into meaningful solutions addressing real-world challenges.</p>\n<p>Rather than restricting innovation to a single problem statement, <strong>Commit to Change follows an Open Innovation format</strong>, allowing participants to work across a wide range of domains and bring forward solutions they genuinely understand, own and can demonstrate.</p>\n<p>Whether it is an <strong>SIH project, academic project, personal prototype, startup idea, AI application, hardware solution or an entirely new concept</strong>, this is your platform to showcase it.</p>\n<p>The idea is simple:</p>\n<p><strong>Identify a problem. Build a meaningful solution. Demonstrate its impact.</strong></p>\n<p><strong>Official Participant Communication:</strong></p>\n<ul>\n<li>All registered team members are required to join the official <strong>Commit to Change WhatsApp Group</strong>.</li>\n<li>Important updates regarding reporting time, venue details, presentation schedules, evaluation, submission instructions and event announcements will be communicated through the group.</li>\n<li><a href=\"https://chat.whatsapp.com/CtUcBAKV2Wa3ZRKoBwY0NF?mode=gi_t\"><strong>Join the Official Commit to Change WhatsApp Group</strong></a></li>\n</ul>\n<p><strong>Event Details:</strong></p>\n<ul>\n<li><strong>Date:</strong> 14th October 2026</li>\n<li><strong>Time:</strong> 9:00 AM to 5:00 PM</li>\n<li><strong>Venue:</strong> Maharaja Agrasen Institute of Technology, New Delhi</li>\n<li><strong>Mode:</strong> Offline</li>\n<li><strong>Format:</strong> Open Innovation Hackathon</li>\n<li><strong>Team Size:</strong> 2&ndash;4 Members</li>\n<li><strong>Expected Participation:</strong> Approximately 25 Teams</li>\n<li><strong>Presentation Time:</strong> 5&ndash;7 Minutes per Team</li>\n<li><strong>Open To:</strong> College Students</li>\n<li><strong>Prize Pool:</strong> ₹10,000</li>\n<li><strong>Registration Deadline:</strong> 13th October 2026, 11:59 PM</li>\n</ul>\n<p><strong>Hackathon Themes:</strong></p>\n<p>Participants may develop solutions under one or more of the following broad domains.</p>\n<p><strong>1. AI, Digital Technologies &amp; Cybersecurity:</strong></p>\n<ul>\n<li>Covers:</li>\n<li>Artificial Intelligence, Machine Learning, Generative AI, Computer Vision, NLP, Agentic AI, AR/VR, Cybersecurity, Digital Safety, FinTech, Digital Commerce and other emerging technologies.</li>\n</ul>\n<p><strong>2. Smart Infrastructure, Industry &amp; Mobility:</strong></p>\n<ul>\n<li>Covers:</li>\n<li>Smart India, Public Infrastructure, Smart Cities, Mobility, IoT, Robotics, Automation, Industry 4.0, Manufacturing, Logistics and connected systems.</li>\n</ul>\n<p><strong>3. Healthcare, Education &amp; Accessibility:</strong></p>\n<ul>\n<li>Covers:</li>\n<li>Healthcare, Education, Assistive Technology, Accessibility, Inclusive Design and solutions improving quality of life and access to essential services.</li>\n</ul>\n<p><strong>4. Sustainability, Agriculture &amp; Environment:</strong></p>\n<ul>\n<li>Covers:</li>\n<li>Climate Action, Clean Energy, Waste Management, Water Conservation, Sustainable Living, AgriTech, Rural Innovation, Crop Intelligence and environmental solutions.</li>\n</ul>\n<p><strong>5. Social Impact, Sports &amp; Open Innovation:</strong></p>\n<ul>\n<li>Covers:</li>\n<li>Social Impact, Community Solutions, Sports &amp; Technology, Livelihoods, Safety, Inclusion and any other innovative solution that does not fit directly into the above categories.</li>\n</ul>\n<p><strong>Problem Statement Approach:</strong></p>\n<p>Since <strong>Commit to Change</strong> is an Open Innovation Hackathon, participants are not restricted to a fixed list of problem statements.</p>\n<ul>\n<li>Participants are encouraged to identify a meaningful real-world problem within any of the listed themes and develop an innovative, practical and scalable solution addressing it.</li>\n<li>This means projects developed for initiatives such as <strong>Smart India Hackathon</strong> can also be presented.</li>\n</ul>\n<p><strong>Existing Projects Policy:</strong></p>\n<p><strong>Existing projects are allowed.</strong></p>\n<p>Teams may present projects previously developed for:</p>\n<ul>\n<li>Smart India Hackathon</li>\n<li>Personal projects</li>\n<li>Startup prototypes</li>\n<li>Innovation competitions</li>\n</ul>\n<p>However, teams must be able to clearly demonstrate:</p>\n<ul>\n<li>Ownership of the project</li>\n<li>Their contribution to the solution</li>\n<li>Understanding of the technical implementation</li>\n<li>Problem being addressed</li>\n<li>Current development status</li>\n<li>Innovation or improvements made</li>\n<li>Real-world applicability</li>\n</ul>\n<p>Projects presented without sufficient understanding, ownership or contribution may receive lower evaluation scores or be disqualified in case of misrepresentation.</p>\n<p><strong>Suggested Project Presentation Structure:</strong></p>\n<p>Teams may structure their presentation/demo around:</p>\n<ul>\n<li><strong>Problem Statement</strong></li>\n<li><strong>Why the Problem Matters</strong></li>\n<li><strong>Proposed Solution</strong></li>\n<li><strong>Target Users</strong></li>\n<li><strong>Technology Stack</strong></li>\n<li><strong>System Architecture / Workflow</strong></li>\n<li><strong>Working Prototype / Demo</strong></li>\n<li><strong>Innovation / USP</strong></li>\n<li><strong>Real-World Impact</strong></li>\n<li><strong>Scalability</strong></li>\n<li><strong>Future Scope</strong></li>\n</ul>\n<p><strong>Evaluation Criteria:</strong></p>\n<p>Teams will be evaluated on:</p>\n<ul>\n<li>Innovation &amp; Originality</li>\n<li>Problem Relevance</li>\n<li>Technical Implementation</li>\n<li>Feasibility</li>\n<li>Real-World Impact</li>\n<li>Scalability</li>\n<li>Prototype / Demo Quality</li>\n<li>Usability &amp; User Experience</li>\n<li>Presentation Quality</li>\n<li>Team Understanding</li>\n<li>Performance during Q&amp;A</li>\n</ul>\n<p><strong>Recommended Judging Weightage:</strong></p>\n<ul>\n<li>Evaluation Parameter &mdash; Weight</li>\n<li>Innovation &amp; Originality &mdash; 20%</li>\n<li>Technical Implementation &mdash; 20%</li>\n<li>Problem Relevance &amp; Impact &mdash; 15%</li>\n<li>Prototype / Demo &mdash; 15%</li>\n<li>Feasibility &mdash; 10%</li>\n<li>Scalability &mdash; 10%</li>\n<li>Presentation &amp; Q&amp;A &mdash; 10%</li>\n<li><strong>Total &mdash; 100%</strong></li>\n</ul>\n<p><strong>Competition Flow:</strong></p>\n<ul>\n<li>Team registration and verification</li>\n<li>Participant reporting and check-in</li>\n<li>Opening and hackathon briefing</li>\n<li>Project setup / development period</li>\n<li>Team-wise project demonstrations</li>\n<li>Presentation before the judging panel</li>\n<li>Technical and impact-based evaluation</li>\n<li>Q&amp;A with judges</li>\n<li>Consolidation of scores</li>\n<li>Final result declaration</li>\n</ul>\n<p><strong>Presentation &amp; Evaluation:</strong></p>\n<ul>\n<li>Each team will be given <strong>5&ndash;7 minutes</strong> to present their solution through a PPT before the judging panel.</li>\n<li>The presentation should clearly cover the problem statement, proposed solution, technical approach, innovation, impact, and future scope.</li>\n<li>Teams should also be prepared for a short <strong>Q&amp;A session</strong> with the judges after their presentation.</li>\n<li>The hackathon will run from <strong>9:00 AM to 5:00 PM</strong>, and teams should remain available throughout the event window.</li>\n</ul>\n<p><strong>Participant Guidelines:</strong></p>\n<ul>\n<li>Each team must consist of <strong>2&ndash;4 members</strong>.</li>\n<li>All team members must be registered through the official registration process.</li>\n<li>Inter-college and interdisciplinary teams are allowed.</li>\n<li>Projects should be software-based.</li>\n<li>Existing projects are permitted according to the event guidelines.</li>\n<li>Teams must demonstrate genuine ownership and understanding of their solution.</li>\n<li>Participants should be able to explain their architecture, technology stack, implementation and design choices.</li>\n<li>A working prototype or demonstrable solution is strongly encouraged.</li>\n<li>Plagiarism, false ownership, fabricated results or misrepresentation may result in disqualification.</li>\n<li>Teams must follow the reporting and presentation schedule shared by the organizers.</li>\n<li>Participants should remain available between <strong>9:00 AM and 5:00 PM</strong>.</li>\n<li>Participants must carry a valid college ID card.</li>\n<li>Teams must follow all instructions communicated by the organizing committee.</li>\n<li>The decision of the judging panel and organizing committee will be final.</li>\n</ul>\n<p><strong>Eligibility:</strong></p>\n<ul>\n<li>Open to college students</li>\n<li>Students from different colleges may participate</li>\n<li>Inter-college teams are allowed</li>\n<li>Interdisciplinary teams are allowed</li>\n<li>Students from different technical and non-technical backgrounds may collaborate where relevant</li>\n<li>Valid college identification may be required during verification</li>\n</ul>\n<p><strong>Important Note: Accommodation will not be provided by the organizers. Participants are required to make their own stay arrangements, if needed.</strong></p>",
+    "short_id": "YxDiHX2",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6ac23d5f4727e_ieee-day-logo-color-rgb.jpg",
+    "organisation": {
+     "id": 821,
+     "name": "Maharaja Agrasen Institute of Technology (MAIT), New Delhi",
+     "public_url": "c/maharaja-agrasen-institute-of-technology-mait-new-delhi-placement-interview-competitions-articles-videos-821",
+     "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/5d3aa265df5fc_mait_logo.png",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/5d3aa265df5fc_mait_logo.png",
+     "show_evaluator_login_link": false,
+     "official_email_domains": null,
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/commit-to-change-hackathon-ieee-day26-ieee-mait-maharaja-agrasen-institute-of-technology-mait-new-delhi-1765661",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": false,
+    "festival": {
+     "id": 520757,
+     "name": " IEEE DAY'26 | IEEE MAIT",
+     "abbr": null,
+     "organization_id": 1762170,
+     "organisation": {
+      "id": 1762170,
+      "name": "IEEE MAIT SB",
+      "logo": "new_organisation_image-xGzUpGEKGU1758749310CNafeBYkOL.png"
+     },
+     "start_date": "2026-10-14 09:00:58+05:30",
+     "end_date": "2026-10-15 17:00:58+05:30",
+     "theme_colour": "light-blue-dark_un",
+     "header_type": 0,
+     "footer_type": 0,
+     "public_url": "college-fests/ieee-day26-ieee-mait-ieee-mait-sb-520757",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/festival/logo/150x150/6abe8ca4a560e_ieee-day-logo-color-rgb.jpg",
+     "regnRequirements": {
+      "id": 2496097,
+      "opportunity_id": null,
+      "festival_id": 520757,
+      "max_team_size": null,
+      "min_team_size": null,
+      "start_regn_dt": "2026-10-01T11:17:59+05:30",
+      "end_regn_dt": "2026-10-08T11:17:59+05:30",
+      "show_deadline": 1,
+      "open_for": 0,
+      "college_type": 0,
+      "same_organisation": 1,
+      "study_year_filter": 0,
+      "deleted_at": null,
+      "enable_payment": 0,
+      "reg_amount": null,
+      "payment_for": 0,
+      "service_charge_from": 0,
+      "allow_coupons": 0,
+      "eligibility": null,
+      "payout_data": null,
+      "gender": [
+       "A"
+      ],
+      "vendor_id": null,
+      "verified_email": 1,
+      "verified_mobile": 1,
+      "experience": null,
+      "only_official_domains": null,
+      "enable_verifications": null,
+      "enable_icsfile": null,
+      "proctoring": {
+       "face": false
+      },
+      "gender_diversity": null,
+      "allow_social_login": 1,
+      "allowed_countries": null,
+      "extendedFormData": null,
+      "extendRegForm": null,
+      "screening_round": null,
+      "consent_needed": 0,
+      "invitations_allowed": 0,
+      "registration_limit": null,
+      "same_graduation_year": 0,
+      "same_course": 0,
+      "same_user_type": 0,
+      "can_edit_extended_form": 0,
+      "extend_basic_form": null,
+      "core_req_fields": {
+       "name": {
+        "required": true,
+        "mandatory": true
+       },
+       "email": {
+        "required": true,
+        "mandatory": true
+       },
+       "gender": {
+        "required": true,
+        "mandatory": true
+       },
+       "skills": {
+        "required": false,
+        "mandatory": false
+       },
+       "country": {
+        "required": true,
+        "mandatory": true
+       },
+       "userType": {
+        "required": true,
+        "mandatory": true
+       },
+       "mobile_no": {
+        "required": true,
+        "mandatory": true
+       },
+       "organization": {
+        "required": true,
+        "mandatory": true
+       },
+       "differentlyAbled": {
+        "required": false,
+        "mandatory": false
+       }
+      },
+      "enable_draft_reg": false,
+      "closed_job_end_date": 0,
+      "reg_restricted": 0,
+      "free_webinar_for_unstop_pro": 0,
+      "email_reply_to": 0,
+      "verified_aadhaar": 0,
+      "verified_aadhaar_face": 0,
+      "player_extended_form": null,
+      "unique_face_verify": false,
+      "resume_parser": 0,
+      "display_compatibility_score": null,
+      "registration_config": {
+       "enable_newsletter_subscription": 0
+      },
+      "verified_driving_licence_face": 0,
+      "verified_aadhaar_face_via_digilocker": 0,
+      "audio_capture": 0,
+      "verification_service": 2,
+      "driver_for_proctoring": "aws",
+      "digilocker_verification_service": 1,
+      "allow_specific_cities": false,
+      "enable_data_transfer_to_SAP": 0,
+      "resume_match_config": "[{\"key\": \"work_experience\", \"label\": \"Work Experience\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"skills\", \"label\": \"Skills\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"education\", \"label\": \"Education\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"achievements\", \"label\": \"Achievements\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"certifications\", \"label\": \"Certifications\", \"include\": true, \"is_custom\": false, \"weightage\": 16, \"weight_level\": 1}, {\"key\": \"projects\", \"label\": \"Projects\", \"include\": true, \"is_custom\": false, \"weightage\": 16, \"weight_level\": 1}]",
+      "limit_type": 1,
+      "work_location_type": "city",
+      "gender_verification": false,
+      "sap_stage_id": null,
+      "has_compatibility_priority": 0,
+      "face_recog_driver": "aws",
+      "face_detect_driver": "aws",
+      "linkedin_verification_requirement": "NONE"
+     },
+     "regn_open": 0
+    },
+    "prizes": [
+     {
+      "id": 3860209,
+      "rank": "Winner / 1st Prize",
+      "cash": 5000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1765661,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3860210,
+      "rank": "1st Runner-Up / 2nd Prize",
+      "cash": 3000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1765661,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3860211,
+      "rank": "2nd Runner-Up / 3rd Prize",
+      "cash": 2000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1765661,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1859290,
+     "address": "Maharaja Agrasen Institute Of Technology, Delhi",
+     "city": "Rohini",
+     "state": "Delhi",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1765661,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-10-04T17:39:40+05:30",
+     "updated_at": "2026-10-04T19:20:30+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 133645,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/YxDiHX2",
+    "workfunction": [
+     {
+      "id": 2004,
+      "name": "Software Development",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 2004,
+       "id": 6409070,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 2014,
+      "name": "Quizzes & Treasure Hunt",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 2014,
+       "id": 6409071,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1460217,
+     "opportunity_id": 1765661,
+     "banner_config": "{\"color\":\"color-bg6\",\"text\":\"Commit to Change: Hackathon\",\"type\":1,\"banner_data\":[8]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [],
+    "filters": [
+     {
+      "id": 422,
+      "name": "Engineering Students",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "engineering",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg"
+     },
+     {
+      "id": 424,
+      "name": "Postgraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "postgraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/postgraduate.svg"
+     },
+     {
+      "id": 426,
+      "name": "Undergraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "undergraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg"
+     },
+     {
+      "id": 4022,
+      "name": "Management",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4023,
+      "name": "Medical",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4024,
+      "name": "Law",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4025,
+      "name": "Arts, Commerce, Sciences & Others",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 1373,
+      "skill": "Problem Solving",
+      "skill_name": "Problem Solving",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 1373,
+       "id": 6409055,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647472,
+      "skill": "System Architecture",
+      "skill_name": "System Architecture",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647472,
+       "id": 6409056,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647356,
+      "skill": "Software Development Life Cycle (SDLC)",
+      "skill_name": "Software Development Life Cycle (SDLC)",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647356,
+       "id": 6409057,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647066,
+      "skill": "Public Speaking and Presentation Skills",
+      "skill_name": "Public Speaking and Presentation Skills",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647066,
+       "id": 6409058,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645580,
+      "skill": "Artificial Intelligence (AI)",
+      "skill_name": "Artificial Intelligence (AI)",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 645580,
+       "id": 6409059,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647356,
+      "skill": "Software Development Life Cycle (SDLC)",
+      "skill_name": "Software Development Life Cycle (SDLC)",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647356,
+       "id": 6409060,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 645580,
+      "skill": "Artificial Intelligence (AI)",
+      "skill_name": "Artificial Intelligence (AI)",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 645580,
+       "id": 6409061,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 644700,
+      "skill": "Product Knowledge",
+      "skill_name": "Product Knowledge",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 644700,
+       "id": 6409062,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 644699,
+      "skill": "Product Demonstration",
+      "skill_name": "Product Demonstration",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 644699,
+       "id": 6409063,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 647514,
+      "skill": "Technical Communication",
+      "skill_name": "Technical Communication",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647514,
+       "id": 6409064,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 1301,
+      "skill": "Critical Thinking",
+      "skill_name": "Critical Thinking",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 1301,
+       "id": 6409065,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 647511,
+      "skill": "Teamwork and Collaboration",
+      "skill_name": "Teamwork and Collaboration",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647511,
+       "id": 6409066,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 647506,
+      "skill": "Team Building",
+      "skill_name": "Team Building",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647506,
+       "id": 6409067,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 647507,
+      "skill": "Team Communication",
+      "skill_name": "Team Communication",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 647507,
+       "id": 6409068,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 645802,
+      "skill": "Communication Skills",
+      "skill_name": "Communication Skills",
+      "pivot": {
+       "entity_id": 1765661,
+       "subject_id": 645802,
+       "id": 6409069,
+       "ai_generated": false
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-10-14T17:00:00+05:30",
+    "approved_date": "2026-10-04 19:02:39 GMT+0530",
+    "viewsCount": 2746,
+    "registerCount": 6,
+    "regnRequirements": {
+     "opportunity_id": 1765661,
+     "start_regn_dt": "2026-10-04T19:00:00+05:30",
+     "end_regn_dt": "2026-10-13T23:59:00+05:30",
+     "show_deadline": 1,
+     "min_team_size": 2,
+     "max_team_size": 4,
+     "work_location_type": "city",
+     "eligibility": "{\"sector\":[\"students\"],\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\"],\"experience\":[\"all\"],\"studentPassoutYearsSelected\":[\"all\"],\"fresherPassoutYearsSelected\":[\"all\"],\"schoolFilteredClasses\":[\"all\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"locations\":[],\"location_type\":\"all\",\"professionalEligibility\":null,\"fresherEligibility\":null}",
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": 8,
+      "text": " days left"
+     },
+     "remain_days": "8 days left",
+     "remaining_time": 751579
+    }
+   },
+   {
+    "id": 1763927,
+    "public_url": "hackathons/spirit-30-buildathon-dr-shakuntala-misra-national-rehabilitation-university-dsmnru-lucknow-1763927",
+    "title": "SPIRIT 3.0 - Buildathon",
+    "organization_id": 127822,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-05T02:30:05+05:30",
+    "region": "hybrid",
+    "visibility": "public",
+    "details": "<h3>Welcome to the SPIRIT 3.0 - Buildathon - by Dr Shakuntala Misra National Rehabilitation University (DSMNRU), Lucknow!</h3>\n<p><em>A hybrid hackathon for shaping innovative solutions in Software Development.</em></p>\n<h4>About the Opportunity:</h4>\n<p>SPIRIT 3.0 - Buildathon is a Software Development hackathon presented by Dr Shakuntala Misra National Rehabilitation University (DSMNRU), Lucknow. Designed as an online coding challenge with hybrid participation, it invites teams to develop and present proposed solutions through a focused buildathon experience.</p>\n<p>Participants can bring together problem-solving, ideation, technical, presentation, and Software Development Life Cycle skills as they shape their ideas, define key features, select a technology stack, and communicate their solution’s expected impact.</p>\n<h4>Competition Structure:</h4>\n<p>The structure for this <strong>online coding challenge</strong> is as follows:</p>\n<ul>\n<li><strong>Round 1 – Idea Screening & PPT Submission:</strong> Teams must submit an 8–10 slide PPT or PDF presenting their proposed solution. The presentation should cover the problem statement, proposed solution, target users, key features, technology or tech stack, innovation, expected impact, and implementation approach. Presentations exceeding 10 slides will not be considered for evaluation.</li>\n</ul>\n<h4>Rewards and Prizes:</h4>\n<p>Rewards & prize details (as provided):</p>\n<ul>\n<li><strong>Winner of Assistive Technology Theme:</strong> Receive ₹1,000 and a certificate in recognition of the winning contribution to the Assistive Technology Theme.</li>\n<li><strong>Winner of Fintech & Security Theme:</strong> Receive ₹1,000 and a certificate celebrating the winning solution in the Fintech & Security Theme.</li>\n<li><strong>Winner of Open Innovation Theme:</strong> Receive ₹1,000 and a certificate honouring the winning Open Innovation solution.</li>\n<li><strong>Best Project – Up to ₹2 Lakh Incubation Opportunity:</strong> Earn recognition for the best project, along with a certificate and an incubation opportunity of up to ₹2 lakh.</li>\n</ul>\n<p>Bring your team, sharpen your idea, and take the next step with SPIRIT 3.0 - Buildathon by DSMNRU in its hybrid format.</p>\n",
+    "short_id": "Iiju2tB",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6abd3977d0ce8_6.png",
+    "organisation": {
+     "id": 127822,
+     "name": "Dr Shakuntala Misra National Rehabilitation University (DSMNRU), Lucknow",
+     "public_url": "c/dr-shakuntala-misra-national-rehabilitation-university-dsmnru-lucknow-placement-interview-competitions-articles-videos-127822",
+     "logoUrl": "",
+     "logoUrl2": "",
+     "show_evaluator_login_link": false,
+     "official_email_domains": null,
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/spirit-30-buildathon-dr-shakuntala-misra-national-rehabilitation-university-dsmnru-lucknow-1763927",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": true,
+    "festival": null,
+    "prizes": [
+     {
+      "id": 3859505,
+      "rank": "Winner of Assistive Technology Theme",
+      "cash": 1000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763927,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Each Winning Team Member Receives: 2-Year Code Crafter Subscription ($720 value) + 1-Year .XYZ Domain ($15 value) + Internship Opportunity + ₹550 InterviewBuddy AI Interview Voucher + Exclusive Goodies & Swags.",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3859506,
+      "rank": "Winner of Fintech & Security Theme",
+      "cash": 1000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763927,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Each Winning Team Member Receives: 1-Year Code Crafter Subscription ($360 value) + 1-Year .XYZ Domain ($15 value) + Internship Opportunity + ₹550 InterviewBuddy AI Interview Voucher + Exclusive Goodies & Swags.",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3859507,
+      "rank": "Winner of Open Innovation Theme",
+      "cash": 1000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763927,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Each Winning Team Member Receives: 6-Month Code Crafter Subscription ($180 value) + 1-Year .XYZ Domain ($15 value) + Internship Opportunity + ₹550 InterviewBuddy AI Interview Voucher + Exclusive Goodies & Swags.",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3859971,
+      "rank": "Best Project – Up to ₹2 Lakh Incubation Opportunity",
+      "cash": null,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763927,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Up to ₹2,00,000 Incubation/Funding Opportunity + 90% OFF InterviewBuddy AI Interview Voucher",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1856844,
+     "address": "DSMNRU Main Campus",
+     "city": "Lucknow",
+     "state": "Uttar Pradesh",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1763927,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-09-30T22:03:45+05:30",
+     "updated_at": "2026-10-05T02:30:05+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 132782,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/Iiju2tB",
+    "workfunction": [
+     {
+      "id": 2004,
+      "name": "Software Development",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1763927,
+       "subject_id": 2004,
+       "id": 6412520,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1458866,
+     "opportunity_id": 1763927,
+     "banner_config": "{\"color\":\"color-bg7\",\"text\":\"SPIRIT 3.0 - Buildathon\",\"type\":8,\"banner_data\":[3]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [
+     {
+      "id": 734421,
+      "amount": 100,
+      "required": 1,
+      "entity_id": 1763927,
+      "entity_type": "App\\Model\\Opportunity"
+     }
+    ],
+    "filters": [
+     {
+      "id": 420,
+      "name": "All",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "all",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/all.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 1373,
+      "skill": "Problem Solving",
+      "skill_name": "Problem Solving",
+      "pivot": {
+       "entity_id": 1763927,
+       "subject_id": 1373,
+       "id": 6412515,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 646358,
+      "skill": "Ideation",
+      "skill_name": "Ideation",
+      "pivot": {
+       "entity_id": 1763927,
+       "subject_id": 646358,
+       "id": 6412516,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645189,
+      "skill": "Technical Skills",
+      "skill_name": "Technical Skills",
+      "pivot": {
+       "entity_id": 1763927,
+       "subject_id": 645189,
+       "id": 6412517,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647066,
+      "skill": "Public Speaking and Presentation Skills",
+      "skill_name": "Public Speaking and Presentation Skills",
+      "pivot": {
+       "entity_id": 1763927,
+       "subject_id": 647066,
+       "id": 6412518,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647356,
+      "skill": "Software Development Life Cycle (SDLC)",
+      "skill_name": "Software Development Life Cycle (SDLC)",
+      "pivot": {
+       "entity_id": 1763927,
+       "subject_id": 647356,
+       "id": 6412519,
+       "ai_generated": true
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-10-19T23:59:00+05:30",
+    "approved_date": "2026-10-04 17:33:54 GMT+0530",
+    "viewsCount": 23224,
+    "registerCount": 8,
+    "regnRequirements": {
+     "opportunity_id": 1763927,
+     "start_regn_dt": "2026-10-01T00:00:00+05:30",
+     "end_regn_dt": "2026-10-16T23:59:25+05:30",
+     "show_deadline": 1,
+     "min_team_size": 2,
+     "max_team_size": 4,
+     "work_location_type": "city",
+     "eligibility": null,
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": 11,
+      "text": " days left"
+     },
+     "remain_days": "11 days left",
+     "remaining_time": 1010718
+    }
+   },
+   {
+    "id": 1763146,
+    "public_url": "hackathons/codeverse-20-svkm-djsanghvi-college-of-engineering-1763146",
+    "title": "CODEVERSE 2.0",
+    "organization_id": 976685,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T16:59:22+05:30",
+    "region": "offline",
+    "visibility": "public",
+    "details": "<p><strong>Codeverse 2.0</strong></p>\n<p>Codeverse 2.0 is a technology-focused competitive event that tests participants through challenging, time-bound tasks involving debugging, problem-solving, data analysis, web investigation, algorithms, and machine learning.<br /><br />The event is divided into two phases. Teams compete in Phase 1, and the top-performing teams advance to Phase 2, where the difficulty increases and challenges become more complex.<br /><br /><strong>Phase 1 &mdash; The Royal Mint</strong></p>\n<ul>\n<li>Open to all teams</li>\n<li>Basic debugging, cryptography, web investigation, data analysis &amp; algorithms</li>\n<li>Interconnected challenges</li>\n<li>Speed and accuracy determine qualification</li>\n</ul>\n<p><strong>Phase 2 &mdash; The Escape</strong></p>\n<ul>\n<li>Shortlisted teams only</li>\n<li>Advanced debugging, forensics, web investigation &amp; algorithms</li>\n<li>Hidden clues, decoys and interconnected challenges</li>\n<li>Teams race to complete the final extraction&nbsp;</li>\n</ul>\n<p><strong>Rules&nbsp;</strong></p>\n<div dir=\"auto\">\n<ul>\n<li>Team Size: Each team must consist of 2&ndash;3 members. A participant can be part of only one team.</li>\n<li>Two Phases: The event consists of Phase 1 &mdash; The Royal Mint and Phase 2 &mdash; The Escape. Only shortlisted teams from Phase 1 proceed to Phase 2.</li>\n<li>Time Limit: All challenges are time-bound. Teams must submit their answers before the specified deadline.</li>\n<li>Fair Play: Teams must solve challenges independently. Sharing answers, collaborating with other teams, or using another team&rsquo;s work is strictly prohibited.</li>\n<li>Resources: Participants may use only the tools, websites, and resources permitted by the organizers for each challenge.&nbsp;&nbsp;</li>\n</ul>\n<p><strong>Guidelines&nbsp;</strong></p>\n<ul>\n<li>Scoring: Points are awarded for successfully completed challenges. In case of a tie, completion time or a tie-breaker challenge may be used.</li>\n<li>Technical Issues: Any technical issue must be reported to the organizers immediately. Decisions regarding technical issues and additional time will be made by the organizers</li>\n<li>Disqualification: Cheating, unauthorized access, tampering with the event platform, or any unfair practice may result in immediate disqualification.</li>\n<li>Organizer&rsquo;s Decision: The organizers reserve the right to modify timings, challenges, or rules if required. The organizers&rsquo; decision will be final.</li>\n</ul>\n</div>",
+    "short_id": "Yf7SJ8Z",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6abb8fa23b3c9_whatsapp_image_2026-09-29_at_11_56_36_am.jpeg",
+    "organisation": {
+     "id": 976685,
+     "name": "SVKM D.J.Sanghvi College of Engineering",
+     "public_url": "c/svkm-djsanghvi-college-of-engineering-976685",
+     "logoUrl": "",
+     "logoUrl2": "",
+     "show_evaluator_login_link": false,
+     "official_email_domains": null,
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/codeverse-20-svkm-djsanghvi-college-of-engineering-1763146",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": true,
+    "festival": null,
+    "prizes": [
+     {
+      "id": 3858983,
+      "rank": "1st Prize",
+      "cash": 12000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763146,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3858984,
+      "rank": "2nd Rank",
+      "cash": 8000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763146,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3858985,
+      "rank": "3rd Rank",
+      "cash": 5000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1763146,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1855446,
+     "address": "Dwarkadas J Sanghvi College Of Engineering",
+     "city": "Vile Parle",
+     "state": "Maharashtra",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1763146,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-09-29T15:29:35+05:30",
+     "updated_at": "2026-10-04T16:58:55+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 147929,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/Yf7SJ8Z",
+    "workfunction": [
+     {
+      "id": 2014,
+      "name": "Quizzes & Treasure Hunt",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 2014,
+       "id": 6407558,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 2092,
+      "name": "Cyber Security",
+      "description": "",
+      "created_at": "2026-04-09T00:17:10+05:30",
+      "updated_at": "2026-04-09T00:17:10+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 2092,
+       "id": 6407559,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1458311,
+     "opportunity_id": 1763146,
+     "banner_config": "{\"color\":\"color-bg4\",\"text\":\"CODEVERSE 2.0\",\"type\":6,\"banner_data\":[7]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [
+     {
+      "id": 733451,
+      "amount": 149,
+      "required": 1,
+      "entity_id": 1763146,
+      "entity_type": "App\\Model\\Opportunity"
+     }
+    ],
+    "filters": [
+     {
+      "id": 422,
+      "name": "Engineering Students",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "engineering",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg"
+     },
+     {
+      "id": 426,
+      "name": "Undergraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "undergraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 645960,
+      "skill": "Debugging",
+      "skill_name": "Debugging",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 645960,
+       "id": 6407553,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 643611,
+      "skill": "Data Structures and Algorithms",
+      "skill_name": "Data Structures and Algorithms",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 643611,
+       "id": 6407554,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 1373,
+      "skill": "Problem Solving",
+      "skill_name": "Problem Solving",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 1373,
+       "id": 6407555,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 646862,
+      "skill": "Open Source Intelligence (OSINT)",
+      "skill_name": "Open Source Intelligence (OSINT)",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 646862,
+       "id": 6407556,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645981,
+      "skill": "Digital Forensics",
+      "skill_name": "Digital Forensics",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 645981,
+       "id": 6407557,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644289,
+      "skill": "Machine Learning Optimization",
+      "skill_name": "Machine Learning Optimization",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 644289,
+       "id": 6407548,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 645580,
+      "skill": "Artificial Intelligence (AI)",
+      "skill_name": "Artificial Intelligence (AI)",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 645580,
+       "id": 6407549,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 647478,
+      "skill": "System Testing",
+      "skill_name": "System Testing",
+      "pivot": {
+       "entity_id": 1763146,
+       "subject_id": 647478,
+       "id": 6407550,
+       "ai_generated": false
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-10-07T07:00:00+05:30",
+    "approved_date": "2026-10-04 16:59:22 GMT+0530",
+    "viewsCount": 7003,
+    "registerCount": 5,
+    "regnRequirements": {
+     "opportunity_id": 1763146,
+     "start_regn_dt": "2026-09-29T16:00:00+05:30",
+     "end_regn_dt": "2026-10-07T07:00:00+05:30",
+     "show_deadline": 1,
+     "min_team_size": 2,
+     "max_team_size": 3,
+     "work_location_type": "city",
+     "eligibility": "{\"sector\":[\"students\"],\"engineering\":[{\"course\":\"btech\",\"type\":\"engineering\",\"programme\":[\"all\"],\"passoutYear\":[\"all\"],\"specialization\":[\"all\"],\"duration\":4}],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\"],\"experience\":[\"all\"],\"studentPassoutYearsSelected\":[\"all\"],\"fresherPassoutYearsSelected\":[\"all\"],\"schoolFilteredClasses\":[\"all\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"locations\":[],\"location_type\":\"all\",\"professionalEligibility\":null,\"fresherEligibility\":null}",
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": "1",
+      "text": "day left"
+     },
+     "remain_days": "1 days left",
+     "remaining_time": 172059
+    }
+   },
+   {
+    "id": 1761844,
+    "public_url": "hackathons/vihaan-x-hardware-track-vihaan-x-ieee-dtu-dtu-new-delhi-1761844",
+    "title": "Vihaan X: Hardware Track",
+    "organization_id": 306,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T16:54:37+05:30",
+    "region": "offline",
+    "visibility": "public",
+    "details": "<p><strong>About the Competition</strong></p>\n<ul>\n<li>Vihaan X is one of North India's largest student-run hackathons, organized by IEEE DTU.</li>\n<li>The Hardware Track challenges participants to turn innovative ideas into tangible, working prototypes that solve real-world problems.</li>\n<li>Teams collaborate under time pressure, designing and building functional hardware solutions within an intensive 24-hour sprint.</li>\n<li>The track is built around creativity, technical experimentation, and genuine hands-on engineering &mdash; not just theory.</li>\n<li>It's a platform where builders think fast, iterate faster, and walk away with something real.</li>\n</ul>\n<p><strong>Hardware Track Domains</strong></p>\n<ul>\n<li><strong>IoT</strong> &ndash; Connected devices and intelligent systems</li>\n<li><strong>AgriTech</strong> &ndash; Technology for modern agriculture and farming</li>\n<li><strong>Smart City &amp; Civic Tech</strong> &ndash; Urban infrastructure and governance solutions</li>\n<li><strong>Sustainability</strong> &ndash; Climate-conscious and eco-friendly innovations</li>\n<li><strong>Open Innovation</strong> &ndash; Build anything innovative beyond the defined tracks; bring your own unique idea to life</li>\n</ul>\n<p><strong>Team Size</strong></p>\n<ul>\n<li>Maximum of 4 participants per team.</li>\n</ul>\n<p><strong>Rounds:&nbsp;</strong></p>\n<ul>\n<li><strong>Day 1</strong>: Building and developing projects, from core features to a working prototype</li>\n<li><strong>Day 2 (around 10 AM):</strong> Project evaluation and judging</li>\n<li><strong>Final Round:</strong> Shortlisted teams present to industry experts</li>\n<li>Winners are announced after final presentations improvise it</li>\n</ul>\n<p><strong>Learning Opportunities</strong></p>\n<ul>\n<li>Direct mentorship from experienced industry professionals throughout the event</li>\n<li>Hands-on exposure to circuit design, prototyping, and hardware development</li>\n<li>Real-world engineering practice built on teamwork and collaborative problem-solving</li>\n</ul>\n<p><strong>Rewards</strong></p>\n<ul>\n<li>Exciting cash prizes and exclusive rewards for winning teams</li>\n<li>Recognition for the most innovative and impactful hardware solutions</li>\n</ul>\n<p><strong>The Opportunity</strong></p>\n<ul>\n<li>Vihaan X creates an electrifying environment where creativity, teamwork, and innovation collide.</li>\n<li>Participants don't just build prototypes &mdash; they build practical, real-world experience in hardware development.</li>\n<li>Whether you're a first-timer or a seasoned builder, this is 24 hours to prove what you can create.</li>\n</ul>\n<p><strong>Venue:&nbsp;</strong>Delhi Technological University</p>",
+    "short_id": "muTsx3c",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6abf4736d492f_vihaan_unstop_logo.png",
+    "organisation": {
+     "id": 306,
+     "name": "Delhi Technological University (DTU), New Delhi",
+     "public_url": "c/delhi-technological-university-dtu-new-delhi-placement-interview-competitions-articles-videos-306",
+     "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/5d3a8972349ab_DTU_logo.png",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/5d3a8972349ab_DTU_logo.png",
+     "show_evaluator_login_link": false,
+     "official_email_domains": "@dtu.ac.in",
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/vihaan-x-hardware-track-vihaan-x-ieee-dtu-dtu-new-delhi-1761844",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": false,
+    "festival": {
+     "id": 519244,
+     "name": "Vihaan X - IEEE DTU",
+     "abbr": null,
+     "organization_id": 306,
+     "organisation": {
+      "id": 306,
+      "name": "Delhi Technological University (DTU), New Delhi",
+      "logo": "5d3a8972349ab_DTU_logo.png"
+     },
+     "start_date": "2026-10-04 00:00:24+05:30",
+     "end_date": "2026-11-09 23:59:24+05:30",
+     "theme_colour": "blue",
+     "header_type": 0,
+     "footer_type": 0,
+     "public_url": "college-fests/vihaan-x-ieee-dtu-delhi-technological-university-dtu-new-delhi-519244",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/festival/logo/150x150/6abf55c02784b_vihaan_unstop_logo.png",
+     "regnRequirements": {
+      "id": 2493675,
+      "opportunity_id": null,
+      "festival_id": 519244,
+      "max_team_size": 4,
+      "min_team_size": 1,
+      "start_regn_dt": "2026-09-26T22:58:24+05:30",
+      "end_regn_dt": "2026-10-03T22:58:24+05:30",
+      "show_deadline": 1,
+      "open_for": 0,
+      "college_type": 0,
+      "same_organisation": 1,
+      "study_year_filter": 0,
+      "deleted_at": null,
+      "enable_payment": 0,
+      "reg_amount": null,
+      "payment_for": 0,
+      "service_charge_from": 0,
+      "allow_coupons": 0,
+      "eligibility": null,
+      "payout_data": null,
+      "gender": [
+       "A"
+      ],
+      "vendor_id": null,
+      "verified_email": 1,
+      "verified_mobile": 1,
+      "experience": null,
+      "only_official_domains": null,
+      "enable_verifications": null,
+      "enable_icsfile": null,
+      "proctoring": {
+       "face": false
+      },
+      "gender_diversity": null,
+      "allow_social_login": 1,
+      "allowed_countries": null,
+      "extendedFormData": null,
+      "extendRegForm": null,
+      "screening_round": null,
+      "consent_needed": 0,
+      "invitations_allowed": 0,
+      "registration_limit": null,
+      "same_graduation_year": 0,
+      "same_course": 0,
+      "same_user_type": 0,
+      "can_edit_extended_form": 0,
+      "extend_basic_form": null,
+      "core_req_fields": {
+       "name": {
+        "required": true,
+        "mandatory": true
+       },
+       "email": {
+        "required": true,
+        "mandatory": true
+       },
+       "gender": {
+        "required": true,
+        "mandatory": true
+       },
+       "country": {
+        "required": true,
+        "mandatory": true
+       },
+       "userType": {
+        "required": true,
+        "mandatory": true
+       },
+       "mobile_no": {
+        "required": true,
+        "mandatory": true
+       },
+       "organization": {
+        "required": true,
+        "mandatory": true
+       },
+       "differentlyAbled": {
+        "required": false,
+        "mandatory": false
+       }
+      },
+      "enable_draft_reg": false,
+      "closed_job_end_date": 0,
+      "reg_restricted": 0,
+      "free_webinar_for_unstop_pro": 0,
+      "email_reply_to": 0,
+      "verified_aadhaar": 0,
+      "verified_aadhaar_face": 0,
+      "player_extended_form": null,
+      "unique_face_verify": false,
+      "resume_parser": 0,
+      "display_compatibility_score": null,
+      "registration_config": {
+       "enable_newsletter_subscription": 0
+      },
+      "verified_driving_licence_face": 0,
+      "verified_aadhaar_face_via_digilocker": 0,
+      "audio_capture": 0,
+      "verification_service": 2,
+      "driver_for_proctoring": "aws",
+      "digilocker_verification_service": 1,
+      "allow_specific_cities": false,
+      "enable_data_transfer_to_SAP": 0,
+      "resume_match_config": "[{\"key\": \"work_experience\", \"label\": \"Work Experience\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"skills\", \"label\": \"Skills\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"education\", \"label\": \"Education\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"achievements\", \"label\": \"Achievements\", \"include\": true, \"is_custom\": false, \"weightage\": 17, \"weight_level\": 1}, {\"key\": \"certifications\", \"label\": \"Certifications\", \"include\": true, \"is_custom\": false, \"weightage\": 16, \"weight_level\": 1}, {\"key\": \"projects\", \"label\": \"Projects\", \"include\": true, \"is_custom\": false, \"weightage\": 16, \"weight_level\": 1}]",
+      "limit_type": 1,
+      "work_location_type": "city",
+      "gender_verification": false,
+      "sap_stage_id": null,
+      "has_compatibility_priority": 0,
+      "face_recog_driver": "aws",
+      "face_detect_driver": "aws",
+      "linkedin_verification_requirement": "NONE"
+     },
+     "regn_open": 0
+    },
+    "prizes": [
+     {
+      "id": 3859801,
+      "rank": "Winner",
+      "cash": 5000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1761844,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1853668,
+     "address": "Delhi Technological University",
+     "city": "Delhi",
+     "state": "Delhi",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1761844,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-09-26T10:39:37+05:30",
+     "updated_at": "2026-10-04T16:53:55+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 131679,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/muTsx3c",
+    "workfunction": [
+     {
+      "id": 1882,
+      "name": "Embedded Systems Engineer",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 1882,
+       "id": 6407541,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 2102,
+      "name": "IoT Engineerig",
+      "description": "",
+      "created_at": "2026-04-09T00:17:10+05:30",
+      "updated_at": "2026-04-09T00:17:10+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 2102,
+       "id": 6407542,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1457346,
+     "opportunity_id": 1761844,
+     "banner_config": "{\"color\":\"color-bg3\",\"text\":\"Vihaan X: Hardware Track\",\"type\":7,\"banner_data\":[2]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [],
+    "filters": [
+     {
+      "id": 422,
+      "name": "Engineering Students",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "engineering",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/engineering.svg"
+     },
+     {
+      "id": 424,
+      "name": "Postgraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "postgraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/postgraduate.svg"
+     },
+     {
+      "id": 426,
+      "name": "Undergraduate",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "undergraduate",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/undergraduate.svg"
+     },
+     {
+      "id": 4022,
+      "name": "Management",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4023,
+      "name": "Medical",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4024,
+      "name": "Law",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     },
+     {
+      "id": 4025,
+      "name": "Arts, Commerce, Sciences & Others",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": null,
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 646049,
+      "skill": "Embedded Systems Design",
+      "skill_name": "Embedded Systems Design",
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 646049,
+       "id": 6407536,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 27921,
+      "skill": "Electronics Engineering",
+      "skill_name": "Electronics Engineering",
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 27921,
+       "id": 6407537,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 643433,
+      "skill": "Circuit Design",
+      "skill_name": "Circuit Design",
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 643433,
+       "id": 6407538,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645574,
+      "skill": "Arduino Programming",
+      "skill_name": "Arduino Programming",
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 645574,
+       "id": 6407539,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644132,
+      "skill": "IoT Application Development",
+      "skill_name": "IoT Application Development",
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 644132,
+       "id": 6407540,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644111,
+      "skill": "Internet of Things (IoT)",
+      "skill_name": "Internet of Things (IoT)",
+      "pivot": {
+       "entity_id": 1761844,
+       "subject_id": 644111,
+       "id": 6407526,
+       "ai_generated": false
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-11-15T17:00:00+05:30",
+    "approved_date": "2026-10-04 16:54:37 GMT+0530",
+    "viewsCount": 4885,
+    "registerCount": 4,
+    "regnRequirements": {
+     "opportunity_id": 1761844,
+     "start_regn_dt": "2026-10-04T00:00:00+05:30",
+     "end_regn_dt": "2026-11-09T23:59:00+05:30",
+     "show_deadline": 1,
+     "min_team_size": 1,
+     "max_team_size": 4,
+     "work_location_type": "city",
+     "eligibility": "{\"sector\":[\"students\"],\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\"],\"experience\":[\"all\"],\"studentPassoutYearsSelected\":[\"all\"],\"fresherPassoutYearsSelected\":[\"all\"],\"schoolFilteredClasses\":[\"all\"],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"locations\":[],\"location_type\":\"all\",\"professionalEligibility\":null,\"fresherEligibility\":null}",
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": "1",
+      "text": "month left"
+     },
+     "remain_days": "1 month left",
+     "remaining_time": 3084378
+    }
+   },
+   {
+    "id": 1759619,
+    "public_url": "hackathons/the-arcticathon-bidaya-1759619",
+    "title": "The Arcticathon ",
+    "organization_id": 2034400,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T11:22:54+05:30",
+    "region": "online",
+    "visibility": "public",
+    "details": "<p class=\"PDq2pG_selectionAnchorContainer\" dir=\"auto\" data-start=\"459\" data-end=\"503\"><strong data-start=\"459\" data-end=\"503\">Welcome to The Arcticathon by Bidaya! </strong></p>\n<ul>\n<li dir=\"auto\" data-start=\"505\" data-end=\"624\">A solo online hackathon where you&rsquo;ll take an idea from a blank screen to a working, deployed website all on your own.&nbsp;</li>\n</ul>\n<p dir=\"auto\" data-section-id=\"rpo82o\" data-start=\"626\" data-end=\"651\"><strong>About The Arcticathon:</strong></p>\n<ul>\n<li dir=\"auto\" data-start=\"653\" data-end=\"763\">The Arcticathon is a student-focused online hackathon by <strong data-start=\"710\" data-end=\"720\">Bidaya</strong>, built around the theme of the <strong data-start=\"752\" data-end=\"762\">Arctic</strong>.</li>\n<li dir=\"auto\" data-start=\"765\" data-end=\"1032\">You can create almost anything that runs in a browser: a web app, interactive experience, game, tool, or something completely different. Your project should connect meaningfully to the Arctic theme and showcase your creativity, technical skills, and problem-solving.</li>\n<li dir=\"auto\" data-start=\"1034\" data-end=\"1144\">This is a <strong data-start=\"1044\" data-end=\"1057\">solo-only</strong> hackathon. You&rsquo;ll be the designer, developer, and project manager of your own project.</li>\n</ul>\n<p dir=\"auto\" data-section-id=\"105zcdo\" data-start=\"1146\" data-end=\"1178\"><strong>&zwj; What You Need to Build:</strong></p>\n<p dir=\"auto\" data-start=\"1180\" data-end=\"1237\"><strong>Requirements:</strong></p>\n<ul>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Make at least three pages that link to each other</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Make a nested route</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Use at least 5 components</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">One of those components should accept children</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">One of those components should accept props</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Have a nested component</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Create a component that fetches and displays data from an API (e.g. JSONPlaceholder)</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Log 3 hours using hackatime</li>\n<li dir=\"auto\" data-start=\"1180\" data-end=\"1237\">Note: Your submission needs to be meaningful (eg. a portfolio, or a website showcasing your favourite artists) and also use relevant APIs (eg. using a Dummy posts API for a blog page instead of using a lorem ipsum API).</li>\n</ul>\n<p dir=\"auto\" data-section-id=\"c3kwoi\" data-start=\"1768\" data-end=\"1790\"><strong>️ Important Rules:</strong></p>\n<ul>\n<li dir=\"auto\" data-start=\"1792\" data-end=\"2008\"><strong data-start=\"1792\" data-end=\"1821\">AI tools are not allowed.</strong> This includes AI code generation, AI design tools, AI writing tools, and AI coding assistants. AI usage can make your project ineligible for prizes.</li>\n<li dir=\"auto\" data-start=\"2010\" data-end=\"2189\">Your work must be your own. Plagiarism, copying another participant's project, or misrepresenting authorship will result in disqualification.</li>\n<li dir=\"auto\" data-start=\"2191\" data-end=\"2337\">To be eligible for prizes, participants must also log <strong data-start=\"2245\" data-end=\"2298\">at least 3 hours of coding time through Hackatime</strong>.</li>\n</ul>\n<p dir=\"auto\" data-section-id=\"ncj82p\" data-start=\"2339\" data-end=\"2369\"><strong>How Projects Are Judged:</strong></p>\n<p dir=\"auto\" data-start=\"2371\" data-end=\"2406\">Projects will be reviewed based on:</p>\n<ul data-start=\"2408\" data-end=\"2506\">\n<li data-section-id=\"mnnvrm\" data-start=\"2408\" data-end=\"2424\"><strong data-start=\"2410\" data-end=\"2424\">Creativity</strong></li>\n<li data-section-id=\"tx2seh\" data-start=\"2425\" data-end=\"2450\"><strong data-start=\"2427\" data-end=\"2450\">Technical execution</strong></li>\n<li data-section-id=\"bnd62e\" data-start=\"2451\" data-end=\"2506\"><strong data-start=\"2453\" data-end=\"2506\">How well the project connects to the Arctic theme</strong></li>\n</ul>\n<p dir=\"auto\" data-start=\"2508\" data-end=\"2600\">Every submission will be reviewed by the judging team.</p>\n<p dir=\"auto\" data-section-id=\"k52nth\" data-start=\"2602\" data-end=\"2619\"><strong>Submission:</strong></p>\n<p dir=\"auto\" data-start=\"2621\" data-end=\"2667\">Before the deadline, participants must submit:</p>\n<ul>\n<li data-section-id=\"gdl3an\" data-start=\"2669\" data-end=\"2700\">A live link to their website</li>\n<li data-section-id=\"7yohp\" data-start=\"2701\" data-end=\"2734\">Their public GitHub repository</li>\n<li data-section-id=\"12kdaxv\" data-start=\"2735\" data-end=\"2790\">An optional 60-second video explaining their project</li>\n<li dir=\"auto\" data-start=\"2792\" data-end=\"2925\">The submission deadline is strict, so make sure your project is deployed and submitted on time.</li>\n</ul>\n<p dir=\"auto\" data-start=\"2927\" data-end=\"2983\"><strong data-start=\"2927\" data-end=\"2983\">Build solo. Explore the Arctic. Ship something real.</strong></p>",
+    "short_id": "Mg9KfTh",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/6ac1e928a417d_organisation_image-MzLeFlNSjY1429117067oIBMaf5KsO.png",
+    "organisation": {
+     "id": 2034400,
+     "name": "Bidaya",
+     "public_url": "c/bidaya-2034400",
+     "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/new_organisation_image-MzLeFlNSjY1429117067oIBMaf5KsO.png",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/new_organisation_image-MzLeFlNSjY1429117067oIBMaf5KsO.png",
+     "show_evaluator_login_link": false,
+     "official_email_domains": null,
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/the-arcticathon-bidaya-1759619",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": false,
+    "festival": null,
+    "prizes": [
+     {
+      "id": 3859977,
+      "rank": "All eligible participants.",
+      "cash": 100000,
+      "currency": "fa-dollar",
+      "certificate": 1,
+      "entity_id": 1759619,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "$100,000 Total Prize Pool, Every participant will receive funding toward purchasing a domain for their project, with the total value of domain funding distributed across eligible participants. Participants can use their allocation to register a domain and take their project online.",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3859978,
+      "rank": "1-10",
+      "cash": null,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1759619,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Special Certificate + Bidaya Trebuchet Placement Priority.",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1851122,
+     "address": "",
+     "city": "",
+     "state": "",
+     "country": null,
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1759619,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-09-22T14:09:47+05:30",
+     "updated_at": "2026-10-04T11:20:32+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": null,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/Mg9KfTh",
+    "workfunction": [
+     {
+      "id": 2008,
+      "name": "Web Development",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 2008,
+       "id": 6404733,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 2014,
+      "name": "Quizzes & Treasure Hunt",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 2014,
+       "id": 6404734,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1455906,
+     "opportunity_id": 1759619,
+     "banner_config": "{\"color\":\"color-bg8\",\"text\":\"The Arcticathon\",\"type\":7,\"banner_data\":[2]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [],
+    "filters": [
+     {
+      "id": 427,
+      "name": "School Students",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "school",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/school.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 644778,
+      "skill": "React.js",
+      "skill_name": "React.js",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 644778,
+       "id": 6404728,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 646494,
+      "skill": "JavaScript",
+      "skill_name": "JavaScript",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 646494,
+       "id": 6404729,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645559,
+      "skill": "API Integration",
+      "skill_name": "API Integration",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 645559,
+       "id": 6404730,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645880,
+      "skill": "Creativity",
+      "skill_name": "Creativity",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 645880,
+       "id": 6404731,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 643918,
+      "skill": "GitHub",
+      "skill_name": "GitHub",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 643918,
+       "id": 6404732,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 645880,
+      "skill": "Creativity",
+      "skill_name": "Creativity",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 645880,
+       "id": 6404716,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 647050,
+      "skill": "Project Management",
+      "skill_name": "Project Management",
+      "pivot": {
+       "entity_id": 1759619,
+       "subject_id": 647050,
+       "id": 6404717,
+       "ai_generated": false
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2027-01-31T00:00:00+05:30",
+    "approved_date": "2026-10-04 11:22:54 GMT+0530",
+    "viewsCount": 6350,
+    "registerCount": 13,
+    "regnRequirements": {
+     "opportunity_id": 1759619,
+     "start_regn_dt": "2026-09-21T00:00:00+05:30",
+     "end_regn_dt": "2027-01-31T00:00:00+05:30",
+     "show_deadline": 1,
+     "min_team_size": 1,
+     "max_team_size": 1,
+     "work_location_type": "city",
+     "eligibility": "{\"sector\":[\"school\"],\"engineering\":[],\"bSchools\":[],\"arts\":[],\"medicine\":[],\"law\":[],\"others\":[\"all\"],\"experience\":[\"all\"],\"studentPassoutYearsSelected\":[2028,2029,2030,2031,2032],\"fresherPassoutYearsSelected\":[\"all\"],\"schoolFilteredClasses\":[6,7,8,9,10,11,12],\"minMarks\":{\"high_school_perc\":0,\"high_school_cgpa\":0},\"locations\":[],\"location_type\":\"all\",\"professionalEligibility\":null,\"fresherEligibility\":null}",
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": "3",
+      "text": "months left"
+     },
+     "remain_days": "3 months left",
+     "remaining_time": 10169260
+    }
+   },
+   {
+    "id": 1765560,
+    "public_url": "hackathons/hackathon-qiskit-fall-fest-x-iiit-delhi-iiitd-indraprastha-institute-of-information-technology-delhi-1765560",
+    "title": "Hackathon: Qiskit Fall Fest x IIIT Delhi",
+    "organization_id": 1481826,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T13:42:39+05:30",
+    "region": "hybrid",
+    "visibility": "public",
+    "details": "<p><strong>Qiskit Fall Fest 2026 x IIIT Delhi</strong></p>\n<p><strong>One Week. One Quantum Journey. Endless Possibilities.</strong></p>\n<p><strong>About the Event:</strong></p>\n<ul>\n<li>Quantica, under CQT at IIIT Delhi, presents Qiskit Fall Fest 2026; a week-long celebration of quantum computing featuring a beginner-friendly learning track, an online quantum hackathon, and an in-person quantum research showcase.</li>\n<li>Whether you're taking your first steps into quantum computing or already working on quantum research and applications, this festival gives you the opportunity to learn, build, experiment, and showcase your work.</li>\n<li>Total Prize Pool: ₹35,000</li>\n<li>Participation: Free</li>\n<li>Event Dates: 9&ndash;16 October 2026</li>\n<li>IIIT Delhi + Online</li>\n</ul>\n<p><strong>What's Happening?</strong></p>\n<ul>\n<li>The festival brings together three major experiences.</li>\n</ul>\n<p><strong>01. Quantum &amp; Qiskit 101:</strong></p>\n<ul>\n<li>New to quantum computing? Start here!</li>\n<li>Join a beginner-friendly introduction to Qiskit and quantum computing, with hands-on learning and an opportunity to run programs on a real IBM quantum computer.</li>\n<li>No prior quantum computing experience is required.</li>\n<li>Learn the fundamentals of quantum computing</li>\n<li>Get hands-on experience with Qiskit</li>\n<li>Run your first quantum program</li>\n<li>Explore quantum computing through practical examples</li>\n<li>Prepare for the hackathon</li>\n</ul>\n<p><strong>02. The Quantum Hackathon:</strong></p>\n<ul>\n<li>BUILD &bull; EXPERIMENT &bull; SOLVE</li>\n<li>Teams of 1&ndash;4 participants will choose one of three quantum computing tracks.</li>\n<li>Each track comes with a ready-made tutorial and challenges designed for different experience levels, making the hackathon accessible to participants with varying levels of quantum computing experience.</li>\n</ul>\n<p><strong>Track 1: Quantum Chemistry: From Bonds to Qubits</strong></p>\n<ul>\n<li>Explore how a molecule's energy changes as its bond stretches, and then tackle the same problem using fewer quantum resources.</li>\n</ul>\n<p><strong>Track 2: Quantum Optimization: Smarter Choices at Scale</strong></p>\n<ul>\n<li>Use a quantum optimization algorithm to choose the best set of stocks, then scale the problem up.</li>\n</ul>\n<p><strong>Track 3: Quantum Simulation: Dynamics Under Noise</strong></p>\n<ul>\n<li>Simulate the time evolution of a chain of tiny magnets, then correct for noise on real quantum hardware.</li>\n</ul>\n<p><strong>Hackathon Format:</strong></p>\n<ul>\n<li>Team Size: 2&ndash;4 participants</li>\n<li>Mode: Online</li>\n<li>Challenges: Released on 10 October</li>\n<li>Tutorials: Provided for each track</li>\n<li>Submission Deadline: 14 October, midnight</li>\n<li>Participants will build their solutions during the hackathon period, with the top 3 teams from each track advancing to the final showcase.</li>\n</ul>\n<p><strong>03. The Research Showcase:</strong></p>\n<p><strong>GOT QUANTUM TO SHOW?</strong></p>\n<ul>\n<li>Have a project, experiment, or research work related to quantum computing?</li>\n<li>Bring it to the Qiskit Fall Fest Research Showcase at IIIT Delhi!</li>\n<li>Participants can present their quantum-related work to fellow students, researchers, and the wider quantum community.</li>\n</ul>\n<p><strong>Abstract Submission:</strong></p>\n<ul>\n<li>Deadline: Monday, 5 October</li>\n</ul>\n<p><strong>Poster Showcase:</strong></p>\n<ul>\n<li>16 October</li>\n<li>2:00 PM &ndash; 6:00 PM</li>\n<li>IIIT Delhi</li>\n</ul>\n<p><strong>Awards:</strong></p>\n<ul>\n<li>Judged Prize: Recognising outstanding quantum research.</li>\n<li>People's Choice: An audience-selected favourite.</li>\n</ul>\n<p><strong>Event Timeline:</strong></p>\n<p><strong>9 OCT - Quantum &amp; Qiskit 101:</strong></p>\n<ul>\n<li>Friday | 2:00&ndash;4:00 PM | Online</li>\n<li>Hands-on Qiskit introduction + real IBM quantum computer run + hackathon briefing.</li>\n</ul>\n<p><strong>10 OCT - Hackathon Kickoff:</strong></p>\n<ul>\n<li>Saturday | 10:00 AM | Online</li>\n<li>Challenges released and tutorials begin.</li>\n</ul>\n<p><strong>11&ndash;14 OCT - Build &amp; Explore:</strong></p>\n<ul>\n<li>Online</li>\n<li>Work on your chosen hackathon challenge, experiment with quantum computing, and develop your solution.</li>\n<li>Hackathon submission closes: 14 October, midnight</li>\n</ul>\n<p><strong>15 OCT - Judging Day (Online):</strong></p>\n<ul>\n<li>Judges evaluate the submitted hackathon solutions and select the finalists.</li>\n</ul>\n<p><strong>16 OCT - The Finale:</strong></p>\n<ul>\n<li>Friday | 2:00&ndash;6:00 PM | In Person (Offline) | IIIT Delhi</li>\n<li>Research poster showcase</li>\n<li>Hackathon finalist presentations</li>\n<li>One teams per track</li>\n<li>Awards &amp; finale</li>\n</ul>\n<p><strong>New to Quantum?</strong></p>\n<ul>\n<li>Don't worry!</li>\n<li>Participants who are new to quantum computing can explore Qiskit Quest - the Beginner Track, featuring self-paced, auto-graded modules designed for beginners.</li>\n<li>Complete the set of paths and earn a certificate while building your quantum computing fundamentals.</li>\n</ul>\n<p><strong>Who Can Participate?</strong></p>\n<ul>\n<li>The event is designed for students and enthusiasts interested in exploring quantum computing.</li>\n</ul>\n<p><strong>You can participate if you are:</strong></p>\n<ul>\n<li>A beginner interested in learning quantum computing</li>\n<li>A student with prior quantum computing experience</li>\n<li>Working on a quantum computing research/project</li>\n<li>Interested in quantum algorithms, simulation, optimization, or chemistry</li>\n<li>Looking to experiment with Qiskit and quantum hardware</li>\n<li>No prior quantum computing experience is required for the beginner track.</li>\n<li>For the hackathon, participants will compete in teams of 1&ndash;4 members.</li>\n</ul>\n<p><strong>Why Participate?</strong></p>\n<ul>\n<li>Learn quantum computing from the fundamentals</li>\n<li>Get hands-on experience with Qiskit</li>\n<li>Explore real quantum computing applications</li>\n<li>Solve challenging quantum problems</li>\n<li>Showcase your quantum research</li>\n<li>Collaborate with other quantum enthusiasts</li>\n<li>Compete for a share of the ₹35,000 prize pool</li>\n<li>Earn a certificate through the beginner Qiskit Quest track</li>\n<li>Connect with students and researchers interested in quantum computing</li>\n</ul>\n<p><strong>Event Highlights:</strong></p>\n<ul>\n<li>Quantum &amp; Qiskit 101</li>\n<li>Online Quantum Hackathon</li>\n<li>Three Quantum Tracks</li>\n<li>Research Poster Showcase</li>\n<li>₹35,000 Prize Pool</li>\n<li>Beginner-Friendly Learning Track</li>\n<li>Real IBM Quantum Computer Experience</li>\n<li>Free Participation</li>\n</ul>\n<p><strong>Ready to Enter the Quantum World?</strong></p>\n<ul>\n<li>From your first qubit to your final showcase, experience one week of learning, building, experimenting, and exploring the possibilities of quantum computing.</li>\n<li>Build. Experiment. Solve.</li>\n<li>Join Qiskit Fall Fest 2026 at IIIT Delhi, organised by Qunatica under CQT.</li>\n<li>Your quantum journey starts here.</li>\n</ul>",
+    "short_id": "H7t1jFf",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6ac1ed9fcd79e_bfbc3d26-eb97-49b4-b6ac-537954ebcd27-compressed.jpg",
+    "organisation": {
+     "id": 1481826,
+     "name": "IIITD (Indraprastha Institute of information technology delhi)",
+     "public_url": "c/iiitd-indraprastha-institute-of-information-technology-delhi-recruiter-career-interview-selection-process-job-profile-articles-videos-1481826",
+     "logoUrl": "",
+     "logoUrl2": "",
+     "show_evaluator_login_link": false,
+     "official_email_domains": null,
+     "tier": null
+    },
+    "seo_url": "https://unstop.com/hackathons/hackathon-qiskit-fall-fest-x-iiit-delhi-iiitd-indraprastha-institute-of-information-technology-delhi-1765560",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": false,
+    "festival": null,
+    "prizes": [
+     {
+      "id": 3860121,
+      "rank": "1st",
+      "cash": 10000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1765560,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Per Track",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     },
+     {
+      "id": 3860135,
+      "rank": "1st",
+      "cash": 5000,
+      "currency": "fa-rupee",
+      "certificate": 1,
+      "entity_id": 1765560,
+      "entity_type": "App\\Model\\Opportunity",
+      "others": "Poster-showcase prize",
+      "currencyCode": null,
+      "cash_postfix": null,
+      "max_cash": null,
+      "pre_placement_internship": 0,
+      "pre_placement_opportunity": 0
+     }
+    ],
+    "address_with_country_logo": {
+     "id": 1859189,
+     "address": "Indraprastha Institute of Information Technology Delhi (IIIT-D), Okhla Industrial Estate, Phase III, Near Govind Puri Metro Station, New Delhi - 110020, India.",
+     "city": "South Delhi",
+     "state": "Delhi",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1765560,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-10-04T11:42:07+05:30",
+     "updated_at": "2026-10-04T13:34:16+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 134007,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/H7t1jFf",
+    "workfunction": [
+     {
+      "id": 2022,
+      "name": "Conferences",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 2022,
+       "id": 6405645,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1460142,
+     "opportunity_id": 1765560,
+     "banner_config": "{\"color\":\"color-bg6\",\"text\":\"Hackathon: Qiskit Fall Fest x IIIT Delhi\",\"type\":8,\"banner_data\":[3]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [],
+    "filters": [
+     {
+      "id": 420,
+      "name": "All",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "all",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/all.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 644760,
+      "skill": "Quantum Computing",
+      "skill_name": "Quantum Computing",
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 644760,
+       "id": 6405639,
+       "ai_generated": false
+      }
+     },
+     {
+      "id": 644760,
+      "skill": "Quantum Computing",
+      "skill_name": "Quantum Computing",
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 644760,
+       "id": 6405640,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647074,
+      "skill": "Python",
+      "skill_name": "Python",
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 647074,
+       "id": 6405641,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644821,
+      "skill": "Research Skills",
+      "skill_name": "Research Skills",
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 644821,
+       "id": 6405642,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 1373,
+      "skill": "Problem Solving",
+      "skill_name": "Problem Solving",
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 1373,
+       "id": 6405643,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 647511,
+      "skill": "Teamwork and Collaboration",
+      "skill_name": "Teamwork and Collaboration",
+      "pivot": {
+       "entity_id": 1765560,
+       "subject_id": 647511,
+       "id": 6405644,
+       "ai_generated": true
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-10-14T23:59:00+05:30",
+    "approved_date": "2026-10-04 12:41:59 GMT+0530",
+    "viewsCount": 33581,
+    "registerCount": 294,
+    "regnRequirements": {
+     "opportunity_id": 1765560,
+     "start_regn_dt": "2026-10-04T00:00:00+05:30",
+     "end_regn_dt": "2026-10-08T23:59:00+05:30",
+     "show_deadline": 1,
+     "min_team_size": 1,
+     "max_team_size": 4,
+     "work_location_type": "city",
+     "eligibility": null,
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": 3,
+      "text": " days left"
+     },
+     "remain_days": "3 days left",
+     "remaining_time": 319493
+    }
+   },
+   {
+    "id": 1765533,
+    "public_url": "hackathons/the-urban-autonomous-mobility-challenge-by-fedex-alfa-iit-bombay-iit-bombay-1765533",
+    "title": "The Urban Autonomous Mobility Challenge by Fedex Alfa IIT Bombay ",
+    "organization_id": 604,
+    "type": "hackathons",
+    "subtype": "online_coding_challenge",
+    "regn_open": 1,
+    "updated_at": "2026-10-04T12:19:05+05:30",
+    "region": "offline",
+    "visibility": "public",
+    "details": "<p class=\"blue_un-border-before hdng mock-title\"><strong>All that you need to know about The Urban Autonomous Mobility Challenge &nbsp;| Techfest 2026-27</strong></p>\n<div class=\"position-relative\">\n<div class=\"blue_un-border-before comp-detail un_editor_text_live expanded\">\n<p>&nbsp;<span style=\"color: #000000; font-weight: 600;\">About:</span></p>\n<div id=\"about\" class=\"content-section\">\n<div class=\"section-paragraphs\">\n<div class=\"bullet-point\">\n<p>The Urban Autonomous Mobility Challenge (UAMC) is a national robotics competition by Techfest, IIT Bombay, inspired by the Bosch Future Mobility Challenge, that invites student teams to design, build, and program a scaled autonomous vehicle capable of navigating a miniature urban environment entirely on its own. Teams build one vehicle that handles the complete urban circuit, lane discipline, intersections, pedestrian safety, parking, and dynamic traffic, as it escalates in complexity round by round. A remote qualification stage 6-8 weeks before the festival ensures every team arrives with a working, tested vehicle, so the 3-day festival window at Techfest, IIT Bombay, is spent proving readiness rather than debugging. Bring your self-driving car to life at Asia's largest science and technology festival.</p>\n</div>\n</div>\n</div>\n<div id=\"structure\" class=\"content-section\">\n<div class=\"section-header\">\n<p><strong>Structure:</strong></p>\n</div>\n<div class=\"section-paragraphs\">\n<div class=\"bullet-point\">\n<p>The competition runs as a remote qualification stage followed by on-site rounds, entirely within Techfest's 3-day festival window.</p>\n</div>\n<div class=\"bullet-point\">\n<p>Eligibility: Open to undergraduate/postgraduate students with a valid ID from any recognized institution. Teams may include students from different institutes.</p>\n</div>\n<div class=\"bullet-point\">\n<p>Team size: 3-5 members per team, with one designated Team Lead, fielding only one vehicle. Faculty or industry mentors may guide teams but cannot be present at or assist during any timed run.</p>\n</div>\n<div class=\"bullet-point\">\n<p><strong>Round 1 </strong>- Qualification (Online)</p>\n</div>\n<div class=\"bullet-point\">\n<p>Teams submit a 3-5 minute video of their vehicle completing a basic lane-following and stop-at-obstacle task on a self-built practice track, along with a 1-2 page Technical Design Document (TDD) covering system architecture, perception approach, and safety design (E-stop and failure handling). Only the Team Leader may submit; multiple submissions are not accepted. The top 25 teams are invited on-site.</p>\n</div>\n<div class=\"bullet-point\">\n<p><strong>Round 2 </strong>- On-Site Elimination Heats (Techfest, Day 1-2)</p>\n</div>\n<div class=\"bullet-point\">\n<p>Qualified teams arrive Day 1 for check-in, technical inspection, and a fixed practice slot on the actual arena. Day 2 runs two heats: the Basic Navigation Heat (lane-keeping, one stop-sign intersection, one pedestrian crossing, one static obstacle), from which the top 60% of teams advance, and the Intermediate Navigation Heat (adding a traffic-light intersection, a roundabout, and autonomous parking), from which the top 8-10 teams advance to Round 3.</p>\n</div>\n<div class=\"bullet-point\">\n<p><strong>Round 3 -</strong> Semifinal &amp; Grand Finale (Techfest, Day 3)</p>\n</div>\n<div class=\"bullet-point\">\n<p>The Semifinal runs the full urban circuit combining every earlier element, ranked by score, with the top 4-6 teams advancing to the Grand Finale. The Grand Finale adds a dynamic obstacle/overtaking segment and a randomized surprise rule (such as a mid-run detour) announced only at the start of the day, to test genuine generalization. Winners are determined by total score across positive points, penalties, and time-based tiebreakers, with results announced the same evening.</p>\n</div>\n</div>\n</div>\n<div id=\"timeline\" class=\"content-section\">\n<div class=\"section-header\">\n<p><strong>Timeline:</strong></p>\n</div>\n<div class=\"section-paragraphs\">\n<div class=\"bullet-point\">\n<ul>\n<li>Registration deadline - 31st October 2026</li>\n<li>Round 1 (Qualification) submission - 10th November 2026</li>\n<li>Round 1 results - 17th/24th November 2026</li>\n<li>Final arena layout released - 24th November/1st December 2026</li>\n<li>Round 2 (Elimination Heats) - 16th-17th December 2026</li>\n<li>Round 3 (Semifinal &amp; Grand Finale) - 18th December 2026</li>\n</ul>\n</div>\n</div>\n</div>\n<div id=\"rules\" class=\"content-section\">\n<div class=\"section-paragraphs\">\n<div class=\"bullet-point\">\n<p><strong>Rewards And Prizes:</strong></p>\n<ul>\n<li>INR 3,80,000 for the top 3 winners.</li>\n<li>Certificates for all participants who qualify for Round 2.</li>\n</ul>\n</div>\n</div>\n</div>\n</div>\n</div>",
+    "short_id": "0biW2Hf",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/6ac1f6ae8168d_",
+    "organisation": {
+     "id": 604,
+     "name": "Indian Institute of Technology (IIT), Bombay",
+     "public_url": "c/indian-institute-of-technology-iit-bombay-placement-interview-competitions-articles-videos-604",
+     "logoUrl": "https://d8it4huxumps7.cloudfront.net/images/partners/partners75/53216e16ef1e8.jpg",
+     "logoUrl2": "https://d8it4huxumps7.cloudfront.net/images/partners/partners125/53216e16ef1e8.jpg",
+     "show_evaluator_login_link": false,
+     "official_email_domains": "@iitb.ac.in",
+     "tier": 1
+    },
+    "seo_url": "https://unstop.com/hackathons/the-urban-autonomous-mobility-challenge-by-fedex-alfa-iit-bombay-iit-bombay-1765533",
+    "status": "LIVE",
+    "tags": [],
+    "thumb": null,
+    "isPaid": false,
+    "festival": null,
+    "prizes": [],
+    "address_with_country_logo": {
+     "id": 1859153,
+     "address": "IIT Bombay ",
+     "city": "Powai",
+     "state": "Maharashtra",
+     "country": {
+      "id": 94,
+      "name": "India",
+      "alpha_2": "in",
+      "alpha_3": "ind",
+      "iso": "IN",
+      "iso3": "IND",
+      "numcode": 356,
+      "phonecode": "+91   ",
+      "logos": {
+       "very_small": "https://d8it4huxumps7.cloudfront.net/images/flags/16x16/in.png",
+       "small": "https://d8it4huxumps7.cloudfront.net/images/flags/24x24/in.png",
+       "medium": "https://d8it4huxumps7.cloudfront.net/images/flags/32x32/in.png",
+       "large": "https://d8it4huxumps7.cloudfront.net/images/flags/48x48/in.png",
+       "xlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/64x64/in.png",
+       "xxlarge": "https://d8it4huxumps7.cloudfront.net/images/flags/128x128/in.png"
+      }
+     },
+     "zip": null,
+     "lat": null,
+     "lng": null,
+     "addressable_id": 1765533,
+     "addressable_type": "App\\Model\\Opportunity",
+     "created_at": "2026-10-04T05:51:15+05:30",
+     "updated_at": "2026-10-04T12:18:14+05:30",
+     "deleted_at": null,
+     "address_title": "event_location",
+     "city_id": 133484,
+     "sort_order": 1,
+     "state_code": null,
+     "country_code": null
+    },
+    "short_url": "https://unstop.com/o/0biW2Hf",
+    "workfunction": [
+     {
+      "id": 1884,
+      "name": "Robotics Engineer",
+      "description": "",
+      "created_at": "2026-02-06T23:31:46+05:30",
+      "updated_at": "2026-02-06T23:31:46+05:30",
+      "work_function_name": null,
+      "batch_id": 11,
+      "pivot": {
+       "entity_id": 1765533,
+       "subject_id": 1884,
+       "id": 6405087,
+       "ai_generated": true
+      }
+     }
+    ],
+    "assignedTag": {
+     "tag": null
+    },
+    "opportunity_config": {
+     "id": 1460115,
+     "opportunity_id": 1765533,
+     "banner_config": "{\"color\":\"color-bg5\",\"text\":\"The Urban Autonomous Mobility Challenge by Fedex Alfa IIT Bombay \",\"type\":7,\"banner_data\":[2]}",
+     "show_registrations_count": 1,
+     "show_impressions": 1,
+     "show_team_size": 1,
+     "show_region": 1
+    },
+    "payment_services": [],
+    "filters": [
+     {
+      "id": 420,
+      "name": "All",
+      "type": "eligible",
+      "subtype": null,
+      "file_name": "all",
+      "domain_id": 0,
+      "icon_url": "https://d8it4huxumps7.cloudfront.net/images/icons/color_icons/all.svg"
+     }
+    ],
+    "required_skills": [
+     {
+      "id": 643296,
+      "skill": "Autonomous Systems",
+      "skill_name": "Autonomous Systems",
+      "pivot": {
+       "entity_id": 1765533,
+       "subject_id": 643296,
+       "id": 6405082,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644847,
+      "skill": "Robotics Control Systems",
+      "skill_name": "Robotics Control Systems",
+      "pivot": {
+       "entity_id": 1765533,
+       "subject_id": 644847,
+       "id": 6405083,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644849,
+      "skill": "Robotics Path Planning",
+      "skill_name": "Robotics Path Planning",
+      "pivot": {
+       "entity_id": 1765533,
+       "subject_id": 644849,
+       "id": 6405084,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 644956,
+      "skill": "Sensor Integration",
+      "skill_name": "Sensor Integration",
+      "pivot": {
+       "entity_id": 1765533,
+       "subject_id": 644956,
+       "id": 6405085,
+       "ai_generated": true
+      }
+     },
+     {
+      "id": 646049,
+      "skill": "Embedded Systems Design",
+      "skill_name": "Embedded Systems Design",
+      "pivot": {
+       "entity_id": 1765533,
+       "subject_id": 646049,
+       "id": 6405086,
+       "ai_generated": true
+      }
+     }
+    ],
+    "locations": [],
+    "end_date": "2026-10-31T00:00:00+05:30",
+    "approved_date": "2026-10-04 12:19:05 GMT+0530",
+    "viewsCount": 33196,
+    "registerCount": 53,
+    "regnRequirements": {
+     "opportunity_id": 1765533,
+     "start_regn_dt": "2026-10-03T06:00:00+05:30",
+     "end_regn_dt": "2026-10-31T00:00:00+05:30",
+     "show_deadline": 1,
+     "min_team_size": 3,
+     "max_team_size": 5,
+     "work_location_type": "city",
+     "eligibility": null,
+     "reg_status": "STARTED",
+     "remainingDaysArray": {
+      "durations": 25,
+      "text": " days left"
+     },
+     "remain_days": "25 days left",
+     "remaining_time": 2220353
+    }
+   }
+  ],
+  "total": 264
+ }
+}

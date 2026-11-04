@@ -1,0 +1,25 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: cargo xtask verify
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          CAREER_OS_API_ORIGIN: http://127.0.0.1:4000
+      - run: cargo build --release -p career-os-cli
+      - run: node --test browser/form.test.mjs browser/private.test.mjs browser/vault.test.mjs browser/worker.test.mjs

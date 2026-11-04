@@ -1,0 +1,6 @@
+[toolchain]
+# The MSRV floor the code is written against. We build and test with `stable`;
+# CI additionally runs `cargo +1.82 check` to prove the floor still holds.
+# Pinned per PRD 5 ("toolchain pinned in rust-toolchain.toml").
+channel = "stable"
+components = ["rustfmt", "clippy"]

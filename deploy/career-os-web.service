@@ -1,0 +1,31 @@
+[Unit]
+Description=Career OS web frontend
+Documentation=https://github.com/Santhosh595/career-os
+After=network-online.target career-os.service
+Wants=network-online.target
+Requires=career-os.service
+
+[Service]
+Type=simple
+User=career
+Group=career
+WorkingDirectory=/opt/career-os
+EnvironmentFile=/etc/career-os/web.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env npm start
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/career-os/.next
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

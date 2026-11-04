@@ -1,0 +1,262 @@
+{
+ "hackathons": [
+  {
+   "id": 30992,
+   "title": "Build, Ship, Shape: Amazon Developer Hackathon",
+   "displayed_location": {
+    "icon": "globe",
+    "location": "Online"
+   },
+   "open_state": "open",
+   "thumbnail_url": "//d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/005/173/047/datas/medium_square.png",
+   "analytics_identifier": "Build, Ship, Shape: Amazon Developer Hackathon (30992)",
+   "url": "https://amazonappdev2026.devpost.com/",
+   "time_left_to_submission": "19 days left",
+   "submission_period_dates": "Aug 31 - Oct 23, 2026",
+   "themes": [
+    {
+     "id": 6,
+     "name": "Machine Learning/AI"
+    },
+    {
+     "id": 22,
+     "name": "Open Ended"
+    },
+    {
+     "id": 11,
+     "name": "Productivity"
+    }
+   ],
+   "prize_amount": "$<span data-currency-value>138,000</span>",
+   "prizes_counts": {
+    "cash": 12,
+    "other": 0
+   },
+   "registrations_count": 40468,
+   "featured": true,
+   "organization_name": "Amazon",
+   "winners_announced": false,
+   "submission_gallery_url": "https://amazonappdev2026.devpost.com/project-gallery",
+   "start_a_submission_url": "https://amazonappdev2026.devpost.com/challenges/start_a_submission",
+   "invite_only": false,
+   "eligibility_requirement_invite_only_description": null,
+   "managed_by_devpost_badge": true
+  },
+  {
+   "id": 30790,
+   "title": "Nebius x NVIDIA Global AI Hackathon",
+   "displayed_location": {
+    "icon": "globe",
+    "location": "Online"
+   },
+   "open_state": "open",
+   "thumbnail_url": "//d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/005/173/025/datas/medium_square.png",
+   "analytics_identifier": "Nebius x NVIDIA Global AI Hackathon (30790)",
+   "url": "https://nebiusglobalaihackathon.devpost.com/",
+   "time_left_to_submission": "26 days left",
+   "submission_period_dates": "Aug 26 - Oct 30, 2026",
+   "themes": [
+    {
+     "id": 6,
+     "name": "Machine Learning/AI"
+    },
+    {
+     "id": 23,
+     "name": "Beginner Friendly"
+    },
+    {
+     "id": 27,
+     "name": "Robotic Process Automation"
+    }
+   ],
+   "prize_amount": "$<span data-currency-value>50,000</span>",
+   "prizes_counts": {
+    "cash": 1,
+    "other": 0
+   },
+   "registrations_count": 17569,
+   "featured": false,
+   "organization_name": "nebius",
+   "winners_announced": false,
+   "submission_gallery_url": "https://nebiusglobalaihackathon.devpost.com/project-gallery",
+   "start_a_submission_url": "https://nebiusglobalaihackathon.devpost.com/challenges/start_a_submission",
+   "invite_only": false,
+   "eligibility_requirement_invite_only_description": null,
+   "managed_by_devpost_badge": true
+  },
+  {
+   "id": 31302,
+   "title": "PayPal AI Hackathon",
+   "displayed_location": {
+    "icon": "globe",
+    "location": "Online"
+   },
+   "open_state": "open",
+   "thumbnail_url": "//d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/005/288/985/datas/medium_square.png",
+   "analytics_identifier": "PayPal AI Hackathon (31302)",
+   "url": "https://paypalaihackathon.devpost.com/",
+   "time_left_to_submission": "about 1 month left",
+   "submission_period_dates": "Oct 01 - Nov 12, 2026",
+   "themes": [
+    {
+     "id": 17,
+     "name": "Low/No Code"
+    },
+    {
+     "id": 6,
+     "name": "Machine Learning/AI"
+    },
+    {
+     "id": 25,
+     "name": "Web"
+    }
+   ],
+   "prize_amount": "$<span data-currency-value>67,500</span>",
+   "prizes_counts": {
+    "cash": 14,
+    "other": 3
+   },
+   "registrations_count": 5617,
+   "featured": false,
+   "organization_name": "PayPal",
+   "winners_announced": false,
+   "submission_gallery_url": "https://paypalaihackathon.devpost.com/project-gallery",
+   "start_a_submission_url": "https://paypalaihackathon.devpost.com/challenges/start_a_submission",
+   "invite_only": false,
+   "eligibility_requirement_invite_only_description": null,
+   "managed_by_devpost_badge": true
+  },
+  {
+   "id": 30984,
+   "title": "OpenCV AI Competition 2026, powered by AWS",
+   "displayed_location": {
+    "icon": "globe",
+    "location": "Online"
+   },
+   "open_state": "open",
+   "thumbnail_url": "//d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/005/087/526/datas/medium_square.png",
+   "analytics_identifier": "OpenCV AI Competition 2026, powered by AWS (30984)",
+   "url": "https://opencv26.devpost.com/",
+   "time_left_to_submission": "22 days left",
+   "submission_period_dates": "Aug 26 - Oct 27, 2026",
+   "themes": [
+    {
+     "id": 7,
+     "name": "IoT"
+    },
+    {
+     "id": 6,
+     "name": "Machine Learning/AI"
+    },
+    {
+     "id": 29,
+     "name": "Serverless"
+    }
+   ],
+   "prize_amount": "$<span data-currency-value>20,250</span>",
+   "prizes_counts": {
+    "cash": 6,
+    "other": 0
+   },
+   "registrations_count": 3912,
+   "featured": false,
+   "organization_name": "OpenCV",
+   "winners_announced": false,
+   "submission_gallery_url": "https://opencv26.devpost.com/project-gallery",
+   "start_a_submission_url": "https://opencv26.devpost.com/challenges/start_a_submission",
+   "invite_only": false,
+   "eligibility_requirement_invite_only_description": null,
+   "managed_by_devpost_badge": false
+  },
+  {
+   "id": 30447,
+   "title": "Build With AI: Basics",
+   "displayed_location": {
+    "icon": "globe",
+    "location": "Online"
+   },
+   "open_state": "open",
+   "thumbnail_url": "//d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/005/366/318/datas/medium_square.png",
+   "analytics_identifier": "Build With AI: Basics (30447)",
+   "url": "https://learn-ai-basics.devpost.com/",
+   "time_left_to_submission": "22 days left",
+   "submission_period_dates": "Sep 22 - Oct 26, 2026",
+   "themes": [
+    {
+     "id": 6,
+     "name": "Machine Learning/AI"
+    },
+    {
+     "id": 23,
+     "name": "Beginner Friendly"
+    },
+    {
+     "id": 19,
+     "name": "Education"
+    }
+   ],
+   "prize_amount": "$<span data-currency-value>2,500</span>",
+   "prizes_counts": {
+    "cash": 1,
+    "other": 0
+   },
+   "registrations_count": 2365,
+   "featured": true,
+   "organization_name": "Devpost",
+   "winners_announced": false,
+   "submission_gallery_url": "https://learn-ai-basics.devpost.com/project-gallery",
+   "start_a_submission_url": "https://learn-ai-basics.devpost.com/challenges/start_a_submission",
+   "invite_only": false,
+   "eligibility_requirement_invite_only_description": null,
+   "managed_by_devpost_badge": true
+  },
+  {
+   "id": 31024,
+   "title": "Meta VR Start Developer Competition 2026",
+   "displayed_location": {
+    "icon": "globe",
+    "location": "Online"
+   },
+   "open_state": "open",
+   "thumbnail_url": "//d112y698adiu2z.cloudfront.net/photos/production/challenge_thumbnails/005/374/843/datas/medium_square.png",
+   "analytics_identifier": "Meta VR Start Developer Competition 2026 (31024)",
+   "url": "https://start-developer-competition-26.devpost.com/",
+   "time_left_to_submission": "about 1 month left",
+   "submission_period_dates": "Sep 24 - Nov 18, 2026",
+   "themes": [
+    {
+     "id": 5,
+     "name": "AR/VR"
+    },
+    {
+     "id": 6,
+     "name": "Machine Learning/AI"
+    },
+    {
+     "id": 25,
+     "name": "Web"
+    }
+   ],
+   "prize_amount": "$<span data-currency-value>1,000,000</span>",
+   "prizes_counts": {
+    "cash": 1,
+    "other": 0
+   },
+   "registrations_count": 2148,
+   "featured": true,
+   "organization_name": "Meta",
+   "winners_announced": false,
+   "submission_gallery_url": "https://start-developer-competition-26.devpost.com/project-gallery",
+   "start_a_submission_url": "https://start-developer-competition-26.devpost.com/challenges/start_a_submission",
+   "invite_only": false,
+   "eligibility_requirement_invite_only_description": null,
+   "managed_by_devpost_badge": true
+  }
+ ],
+ "meta": {
+  "total_count": 6,
+  "per_page": 9,
+  "fuzzy": false
+ },
+ "_note": "Trimmed from the live 2026-10-05 response (9 -> 6); field shapes unmodified."
+}

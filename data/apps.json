@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "_note": "Built-in app catalogue. `webUrl` always works; `appScheme` is the custom protocol that opens the native app when it is installed. `icon` is a lucide icon NAME -- a string, not a component -- so the catalogue stays data. Reader-added apps live in the database, not here.",
+  "apps": [
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "developer",
+      "webUrl": "https://github.com",
+      "appScheme": "github://",
+      "icon": "git-branch"
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab",
+      "category": "developer",
+      "webUrl": "https://gitlab.com",
+      "appScheme": "gitlab://",
+      "icon": "server"
+    },
+    {
+      "id": "bitbucket",
+      "name": "Bitbucket",
+      "category": "developer",
+      "webUrl": "https://bitbucket.org",
+      "appScheme": "bitbucket://",
+      "icon": "boxes"
+    },
+    {
+      "id": "codeberg",
+      "name": "Codeberg",
+      "category": "developer",
+      "webUrl": "https://codeberg.org",
+      "appScheme": "codeberg://",
+      "icon": "ship"
+    },
+    {
+      "id": "stackoverflow",
+      "name": "Stack Overflow",
+      "category": "developer",
+      "webUrl": "https://stackoverflow.com",
+      "appScheme": "stackoverflow://",
+      "icon": "circle-help"
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "category": "developer",
+      "webUrl": "https://code.visualstudio.com",
+      "appScheme": "vscode://",
+      "icon": "code"
+    },
+    {
+      "id": "jetbrains",
+      "name": "JetBrains IDEs",
+      "category": "developer",
+      "webUrl": "https://www.jetbrains.com",
+      "appScheme": "jetbrains://",
+      "icon": "terminal"
+    },
+    {
+      "id": "codepen",
+      "name": "CodePen",
+      "category": "developer",
+      "webUrl": "https://codepen.io",
+      "appScheme": "codepen://",
+      "icon": "pen-tool"
+    },
+    {
+      "id": "replit",
+      "name": "Replit",
+      "category": "developer",
+      "webUrl": "https://replit.com",
+      "appScheme": "replit://",
+      "icon": "play"
+    },
+    {
+      "id": "npm",
+      "name": "npm",
+      "category": "developer",
+      "webUrl": "https://www.npmjs.com",
+      "appScheme": "npm://",
+      "icon": "package"
+    },
+    {
+      "id": "docker",
+      "name": "Docker Hub",
+      "category": "developer",
+      "webUrl": "https://hub.docker.com",
+      "appScheme": "dockerhub://",
+      "icon": "container"
+    },
+    {
+      "id": "postman",
+      "name": "Postman",
+      "category": "developer",
+      "webUrl": "https://www.postman.com",
+      "appScheme": "postman://",
+      "icon": "send"
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "category": "developer",
+      "webUrl": "https://vercel.com",
+      "appScheme": "vercel://",
+      "icon": "triangle"
+    },
+    {
+      "id": "netlify",
+      "name": "Netlify",
+      "category": "developer",
+      "webUrl": "https://www.netlify.com",
+      "appScheme": "netlify://",
+      "icon": "globe"
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "category": "developer",
+      "webUrl": "https://dash.cloudflare.com",
+      "appScheme": "cloudflare://",
+      "icon": "cloud"
+    },
+    {
+      "id": "aws",
+      "name": "AWS Console",
+      "category": "developer",
+      "webUrl": "https://console.aws.amazon.com",
+      "appScheme": "aws://",
+      "icon": "cloud-cog"
+    },
+    {
+      "id": "digitalocean",
+      "name": "DigitalOcean",
+      "category": "developer",
+      "webUrl": "https://cloud.digitalocean.com",
+      "appScheme": "digitalocean://",
+      "icon": "server"
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB Atlas",
+      "category": "developer",
+      "webUrl": "https://cloud.mongodb.com",
+      "appScheme": "mongodb://",
+      "icon": "database"
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "category": "developer",
+      "webUrl": "https://supabase.com",
+      "appScheme": "supabase://",
+      "icon": "database-zap"
+    },
+    {
+      "id": "render",
+      "name": "Render",
+      "category": "developer",
+      "webUrl": "https://render.com",
+      "appScheme": "render://",
+      "icon": "server-cog"
+    },
+    {
+      "id": "moodle",
+      "name": "Moodle",
+      "category": "student",
+      "webUrl": "https://moodle.org",
+      "appScheme": "moodle://",
+      "icon": "graduation-cap"
+    },
+    {
+      "id": "canvas",
+      "name": "Canvas LMS",
+      "category": "student",
+      "webUrl": "https://www.instructure.com/canvas",
+      "appScheme": "canvas://",
+      "icon": "book-open"
+    },
+    {
+      "id": "googleclassroom",
+      "name": "Google Classroom",
+      "category": "student",
+      "webUrl": "https://classroom.google.com",
+      "appScheme": "googleclassroom://",
+      "icon": "presentation"
+    },
+    {
+      "id": "kaggle",
+      "name": "Kaggle",
+      "category": "student",
+      "webUrl": "https://www.kaggle.com",
+      "appScheme": "kaggle://",
+      "icon": "trophy"
+    },
+    {
+      "id": "leetcode",
+      "name": "LeetCode",
+      "category": "student",
+      "webUrl": "https://leetcode.com",
+      "appScheme": "leetcode://",
+      "icon": "code-xml"
+    },
+    {
+      "id": "coursera",
+      "name": "Coursera",
+      "category": "student",
+      "webUrl": "https://www.coursera.org",
+      "appScheme": "coursera://",
+      "icon": "graduation-cap"
+    },
+    {
+      "id": "udemy",
+      "name": "Udemy",
+      "category": "student",
+      "webUrl": "https://www.udemy.com",
+      "appScheme": "udemy://",
+      "icon": "play-circle"
+    },
+    {
+      "id": "edx",
+      "name": "edX",
+      "category": "student",
+      "webUrl": "https://www.edx.org",
+      "appScheme": "edx://",
+      "icon": "book"
+    },
+    {
+      "id": "scholar",
+      "name": "Google Scholar",
+      "category": "student",
+      "webUrl": "https://scholar.google.com",
+      "appScheme": "googlescholar://",
+      "icon": "search-check"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "category": "student",
+      "webUrl": "https://www.notion.so",
+      "appScheme": "notion://",
+      "icon": "notebook-pen"
+    },
+    {
+      "id": "drive",
+      "name": "Google Drive",
+      "category": "student",
+      "webUrl": "https://drive.google.com",
+      "appScheme": "googledrive://",
+      "icon": "folder"
+    },
+    {
+      "id": "calendar",
+      "name": "Google Calendar",
+      "category": "student",
+      "webUrl": "https://calendar.google.com",
+      "appScheme": "googlecalendar://",
+      "icon": "calendar-days"
+    },
+    {
+      "id": "meet",
+      "name": "Google Meet",
+      "category": "student",
+      "webUrl": "https://meet.google.com",
+      "appScheme": "meet://",
+      "icon": "video"
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "category": "student",
+      "webUrl": "https://zoom.us",
+      "appScheme": "zoommtg://",
+      "icon": "video"
+    },
+    {
+      "id": "teams",
+      "name": "Microsoft Teams",
+      "category": "employee",
+      "webUrl": "https://teams.microsoft.com",
+      "appScheme": "msteams://",
+      "icon": "users"
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "category": "employee",
+      "webUrl": "https://app.slack.com",
+      "appScheme": "slack://",
+      "icon": "message-square"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "employee",
+      "webUrl": "https://discord.com/app",
+      "appScheme": "discord://",
+      "icon": "hash"
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "category": "employee",
+      "webUrl": "https://mail.google.com",
+      "appScheme": "googlegmail://",
+      "icon": "mail"
+    },
+    {
+      "id": "outlook",
+      "name": "Outlook",
+      "category": "employee",
+      "webUrl": "https://outlook.office.com",
+      "appScheme": "outlook://",
+      "icon": "mail-open"
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "category": "employee",
+      "webUrl": "https://www.linkedin.com",
+      "appScheme": "linkedin://",
+      "icon": "briefcase"
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "category": "employee",
+      "webUrl": "https://www.figma.com",
+      "appScheme": "figma://",
+      "icon": "pen-tool"
+    },
+    {
+      "id": "jira",
+      "name": "Jira",
+      "category": "employee",
+      "webUrl": "https://www.atlassian.com/software/jira",
+      "appScheme": "jira://",
+      "icon": "list-checks"
+    },
+    {
+      "id": "asana",
+      "name": "Asana",
+      "category": "employee",
+      "webUrl": "https://app.asana.com",
+      "appScheme": "asana://",
+      "icon": "check-check"
+    },
+    {
+      "id": "trello",
+      "name": "Trello",
+      "category": "employee",
+      "webUrl": "https://trello.com",
+      "appScheme": "trello://",
+      "icon": "columns-3"
+    },
+    {
+      "id": "excel",
+      "name": "Excel",
+      "category": "employee",
+      "webUrl": "https://excel.cloud.microsoft",
+      "appScheme": "excel://",
+      "icon": "table"
+    },
+    {
+      "id": "powerpoint",
+      "name": "PowerPoint",
+      "category": "employee",
+      "webUrl": "https://powerpoint.cloud.microsoft",
+      "appScheme": "powerpoint://",
+      "icon": "presentation"
+    },
+    {
+      "id": "maps",
+      "name": "Google Maps",
+      "category": "employee",
+      "webUrl": "https://maps.google.com",
+      "appScheme": "googlemaps://",
+      "icon": "map-pinned"
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "category": "employee",
+      "webUrl": "https://open.spotify.com",
+      "appScheme": "spotify://",
+      "icon": "music"
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "category": "employee",
+      "webUrl": "https://web.whatsapp.com",
+      "appScheme": "whatsapp://",
+      "icon": "message-circle"
+    }
+  ]
+}

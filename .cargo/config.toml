@@ -1,0 +1,5 @@
+# Makes `cargo xtask <task>` run the workspace's xtask crate. Without this the
+# PRD's verification loop ("cargo xtask verify") is unusable: the command is not
+# a cargo subcommand, so cargo errors with "no such command: `xtask`".
+[alias]
+xtask = "run --release -p xtask --"

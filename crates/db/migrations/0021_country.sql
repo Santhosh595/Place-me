@@ -1,0 +1,16 @@
+-- ISO country code, when the source states one.
+--
+-- The reader is in India, and the question "is this one for me?" cannot be
+-- answered by matching city names against a list: Bengaluru, Bangalore and
+-- Bangaluru are the same place, and `Tripura Vasini Palace Grounds` contains no
+-- city at all. Unstop publishes `address_with_country_logo.country.iso` = "IN"
+-- for exactly this reason, and SimplifyJobs publishes a full `locations` array
+-- we have not yet decomposed.
+--
+-- NULL means the source said nothing. It is never inferred from the
+-- organizer's name: a company with an Indian-sounding name operates worldwide,
+-- and guessing produces a filter that is confidently wrong.
+--
+-- Not indexed yet. The India filter is a scan over a feed of a few hundred rows
+-- and an index on a low-cardinality column would not be chosen by SQLite anyway.
+ALTER TABLE opportunities ADD COLUMN country TEXT;

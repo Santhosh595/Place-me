@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Globex Tech Blog</title>
+  <entry>
+    <title>How we run Postgres at scale</title>
+    <link rel="alternate" href="https://globex.test/blog/postgres"/>
+    <id>tag:globex.test,2026:1</id>
+    <updated>2026-09-20T12:00:00Z</updated>
+    <summary>A deep dive into replication.</summary>
+  </entry>
+  <entry>
+    <title>Kotlin Coroutines Guide</title>
+    <link href="https://globex.test/blog/kotlin"/>
+    <id>tag:globex.test,2026:2</id>
+    <updated>2026-09-21T12:00:00Z</updated>
+    <category term="kotlin"/>
+  </entry>
+</feed>

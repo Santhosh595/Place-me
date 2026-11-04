@@ -1,0 +1,32 @@
+{
+ "_note": "Verbatim substrings from two real, robots-permitted /internship/detail/ pages captured 2026-10-05. Only the regions the parser reads are kept; each page is ~180KB of navigation chrome. Keys are the fragment, values the real text. 'stipends_all_in_page' records that the similar-internships carousel repeats the stipend block 4x, which is why the parser takes the FIRST.",
+ "_captured": "2026-10-05",
+ "pages": {
+  "reliance_nippon_life_insurance1789563888": {
+   "_url": "https://internshala.com/internship/detail/marketing-sales-internship-in-multiple-locations-at-reliance-nippon-life-insurance1789563888",
+   "company_and_premium_anchor": "<div class=\"company_and_premium\">\n                                                    <a class=\"link_display_like_text\" target=\"_blank\" href=\"/company/reliance-nippon-life-insurance-1543381830\">\n                                Reliance Nippon Life Insurance                            </a>",
+   "og_title_meta": "<meta property=\"og:title\" content=\"Marketing &amp; Sales Internship at Reliance Nippon Life Insurance\"",
+   "stipend_span": "<span class='stipend'>₹ 4,000 - 10,000 /week</span>",
+   "stipends_all_in_page": [
+    "₹ 4,000 - 10,000 /week",
+    "₹ 15,000 - 25,000 /month",
+    "₹ 4,000 - 5,000 /month",
+    "₹ 3,000 - 6,000 /month"
+   ],
+   "has_apply_by_block": false
+  },
+  "capital_click1790841547": {
+   "_url": "https://internshala.com/internship/detail/work-from-home-financial-market-research-internship-at-capital-click1790841547",
+   "company_and_premium_anchor": "<div class=\"company_and_premium\">\n                                                    <a class=\"link_display_like_text\" target=\"_blank\" href=\"/company/capital-click-1783061117\">\n                                Capital Click                            </a>",
+   "og_title_meta": "<meta property=\"og:title\" content=\"Financial Market Research Work From Home Internship at Capital Click\"",
+   "stipend_span": "<span class='stipend'>₹ 2,000 - 4,000 /month</span>",
+   "stipends_all_in_page": [
+    "₹ 2,000 - 4,000 /month",
+    "₹ 3,000 - 12,000 /month",
+    "₹ 2,000 - 10,000 /month",
+    "₹ 20,000 - 30,000 /month"
+   ],
+   "has_apply_by_block": false
+  }
+ }
+}

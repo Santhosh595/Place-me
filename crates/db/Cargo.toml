@@ -1,0 +1,41 @@
+[package]
+name = "career-os-db"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "SQLite (bundled, FTS5, WAL) repositories and migrations for Career OS."
+
+[dependencies]
+career-os-core.workspace = true
+career-os-trust.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+chrono = { workspace = true, features = ["serde", "clock", "std"] }
+# Used by `today_in`, the one place a date is derived from an instant in the
+# user's configured zone rather than UTC.
+chrono-tz.workspace = true
+async-trait.workspace = true
+uuid = { workspace = true, features = ["v4", "serde"] }
+# Only for `extract_domain`; the trust crate owns URL parsing elsewhere.
+url = "2"
+
+# `bundled` compiles SQLite from the amalgamation, so there is no system library
+# to install on any of the three target OSes (PRD §5). It also enables
+# SQLITE_ENABLE_FTS5, which `migrations/0002_fts.sql` needs.
+#
+# `migrate` provides `sqlx::migrate!`, which embeds the migration SQL in the
+# binary so a release artifact carries its own schema (PRD §2).
+sqlx = { workspace = true, features = [
+  "runtime-tokio",
+  "sqlite",
+  "macros",
+  "chrono",
+  "json",
+  "migrate",
+] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

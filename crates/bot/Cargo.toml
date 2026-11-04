@@ -1,0 +1,20 @@
+[package]
+name = "career-os-bot"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+career-os-core = { path = "../core" }
+career-os-db = { path = "../db" }
+career-os-trust = { path = "../trust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["process", "io-util", "time", "rt", "macros", "sync"] }
+tracing = { workspace = true }
+chrono = { workspace = true }
+chrono-tz = { workspace = true }
+reqwest = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

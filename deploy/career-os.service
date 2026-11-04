@@ -1,0 +1,37 @@
+[Unit]
+Description=Career OS API
+Documentation=https://github.com/Santhosh595/career-os
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=career
+Group=career
+WorkingDirectory=/opt/career-os
+EnvironmentFile=/etc/career-os/career-os.env
+Environment=APP_ENV=production
+Environment=CAREER_OS_DATA_DIR=/var/lib/career-os
+ExecStart=/opt/career-os/target/release/career-os --bind 127.0.0.1:4000 start
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65535
+UMask=0077
+StateDirectory=career-os
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# Chrome and Node both JIT-compile JavaScript; denying W+X memory stops the
+# browser worker from starting. Keep the rest of the unit hardened.
+MemoryDenyWriteExecute=false
+
+[Install]
+WantedBy=multi-user.target

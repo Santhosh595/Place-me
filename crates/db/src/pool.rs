@@ -1,0 +1,481 @@
+//! SQLite connection setup: migrations, PRAGMAs, and the pre-migration backup.
+
+use std::path::{Path, PathBuf};
+use std::str::FromStr;
+
+use chrono::Utc;
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
+use sqlx::{ConnectOptions, Sqlite, SqlitePool};
+
+use crate::DbError;
+
+/// Migrations are embedded in the binary (`sqlx::migrate!`), so a release
+/// artifact carries its own schema and needs no files beside it (PRD §2).
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
+
+/// PRAGMAs applied to every connection.
+///
+/// Applied per-connection rather than once at startup because SQLite scopes most
+/// of these to the connection, not the database: setting `journal_mode` on one
+/// connection and then using a pool would silently leave the others in rollback
+/// mode. `journal_mode` and `synchronous` are persistent, so setting them per
+/// connection is cheap.
+const PRAGMAS: &[(&str, &str)] = &[
+    // WAL lets a reader run while a writer holds the write lock, which is the
+    // difference between the dashboard being responsive during a sync and the
+    // whole API blocking behind it (PRD §3).
+    ("journal_mode", "WAL"),
+    // NORMAL is the right trade for WAL: durable across process crashes, and only
+    // at risk from an OS-level crash. FULL would fsync on every commit for
+    // protection this workload does not need.
+    ("synchronous", "NORMAL"),
+    // Wait rather than immediately returning SQLITE_BUSY when another connection
+    // holds the write lock. Without this, concurrent syncs fail instead of
+    // queueing.
+    ("busy_timeout", "5000"),
+    // Negative = KiB. -8000 caps the page cache at 8 MB, which keeps idle RSS
+    // inside the 40 MB budget (PRD §3) instead of growing with the database.
+    ("cache_size", "-8000"),
+    // No mmap: it would show up in RSS and the budget is measured in RSS.
+    ("mmap_size", "0"),
+    // Enforce declared foreign keys. Off by default in SQLite, which is how
+    // `applications.opportunity_id` would silently dangle.
+    ("foreign_keys", "ON"),
+    // Reject a double-quoted string literal that looks like an identifier.
+    // Legacy SQLite accepted it, which turns a typo in a WHERE clause into a
+    // silent full-table scan instead of an error.
+    ("double_quoted_strings", "OFF"),
+];
+
+/// Opens (creating if needed) the database at `url` and runs migrations.
+///
+/// `url` is a `sqlite://` URL or a bare filesystem path. Pool size is small by
+/// design: SQLite serializes writers, so a large pool buys contention rather than
+/// throughput (PRD §3 caps it at 4).
+pub async fn open(url: &str, pool_size: u32) -> Result<SqlitePool, DbError> {
+    let path = path_from_url(url)?;
+
+    // The parent directory has to exist before SQLite will create the file.
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() && !parent.exists() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| DbError::Io(format!("could not create {}: {e}", parent.display())))?;
+        }
+    }
+
+    // Automatic pre-migration backup (F-02). Taken before any migration runs and
+    // only when there is a database worth protecting, so a fresh install does not
+    // litter backups.
+    if db_has_content(&path).await? {
+        backup(&path).await?;
+    }
+
+    let options = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))
+        .map_err(|e| DbError::Config(format!("invalid database url {url}: {e}")))?
+        // sqlx's own statement cache is redundant here: every statement in this
+        // service is short-lived and the database is local.
+        .disable_statement_logging()
+        .create_if_missing(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(SqliteSynchronous::Normal)
+        .busy_timeout(std::time::Duration::from_millis(5000))
+        .foreign_keys(true);
+
+    let pool = SqlitePoolOptions::new()
+        .max_connections(pool_size.max(1))
+        // An in-memory database is per-connection, so a pool of >1 would give each
+        // connection its own empty database. One connection is required for
+        // tests to see a shared `:memory:`.
+        .max_connections(if is_memory(&path) {
+            1
+        } else {
+            pool_size.max(1)
+        })
+        .acquire_timeout(std::time::Duration::from_secs(10))
+        .connect_with(options)
+        .await?;
+
+    for (key, value) in PRAGMAS {
+        // `PRAGMA` does not accept bound parameters, so the values are literals
+        // from the table above. Not user input.
+        sqlx::query(&format!("PRAGMA {key} = {value}"))
+            .execute(&pool)
+            .await
+            .map_err(|e| DbError::Migrate(format!("PRAGMA {key}: {e}")))?;
+    }
+
+    MIGRATOR
+        .run(&pool)
+        .await
+        .map_err(|e| DbError::Migrate(e.to_string()))?;
+
+    // The settings row holds provider keys. A world-readable database hands
+    // them to every other account on the machine, so close it to the owner
+    // only, and to the WAL/SHM files SQLite created beside it.
+    restrict_permissions(&path);
+
+    Ok(pool)
+}
+
+#[cfg(unix)]
+/// Restrict a database and its WAL sidecars to the owning user.
+///
+/// Public because the CLI's `VACUUM INTO` backup writes a new file outside this
+/// module and must apply the same rule; a 644 backup silently exposes the live
+/// database's secrets.
+pub fn restrict_permissions(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    for suffix in ["", "-wal", "-shm"] {
+        let file = PathBuf::from(format!("{}{suffix}", path.display()));
+        if let Ok(meta) = std::fs::metadata(&file) {
+            let mut perms = meta.permissions();
+            perms.set_mode(0o600);
+            let _ = std::fs::set_permissions(&file, perms);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+pub fn restrict_permissions(_path: &Path) {}
+
+/// Opens a private, in-memory database. Tests use this so they neither touch nor
+/// need a real data directory.
+pub async fn open_in_memory() -> Result<SqlitePool, DbError> {
+    let options = SqliteConnectOptions::from_str("sqlite::memory:")
+        .map_err(|e| DbError::Config(format!("in-memory url: {e}")))?
+        .foreign_keys(true);
+
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await?;
+
+    for (key, value) in PRAGMAS {
+        // `journal_mode = WAL` is meaningless (and rejected) for `:memory:`.
+        if *key == "journal_mode" || *key == "mmap_size" {
+            continue;
+        }
+        sqlx::query(&format!("PRAGMA {key} = {value}"))
+            .execute(&pool)
+            .await
+            .map_err(|e| DbError::Migrate(format!("PRAGMA {key}: {e}")))?;
+    }
+
+    MIGRATOR
+        .run(&pool)
+        .await
+        .map_err(|e| DbError::Migrate(e.to_string()))?;
+
+    Ok(pool)
+}
+
+/// Opens a private database for a test, in a temp directory that is deleted
+/// when the returned guard is dropped.
+///
+/// # Why not just `open_in_memory()`
+///
+/// In-memory is the right default and most tests use it. This exists for the
+/// cases that need a *file*: multi-connection access, `VACUUM`, anything that
+/// reads the path off disk.
+///
+/// # Why the path is generated, not passed in
+///
+/// A test that can name its own database file can name the dev one. That is how
+/// the QA rows in this project's live database happened: a harness wrote to the
+/// real path and nothing complained, because nothing was checking. The path here
+/// is a fresh temp file under the OS temp dir with a random name, so there is no
+/// argument to get wrong and no way to address a user's database.
+///
+/// The guard deletes the file on drop, so a failing test does not leave debris
+/// for the next one to trip over.
+pub struct TestDb {
+    pub pool: SqlitePool,
+    path: std::path::PathBuf,
+    dir: Option<std::path::PathBuf>,
+}
+
+impl TestDb {
+    pub async fn new() -> Result<TestDb, DbError> {
+        // A unique directory per test, generated rather than passed in. Uses only
+        // std: a new crate dependency for "make a temp file" is not worth the
+        // supply-chain surface, and the collision risk here is nil because the
+        // name carries the process id and a nanosecond timestamp.
+        let dir = std::env::temp_dir().join(format!(
+            "career-os-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| DbError::Io(format!("could not create {}: {e}", dir.display())))?;
+
+        let path = dir.join("career-os-test.db");
+        // Asserted before opening, not after: the point is to refuse to *address*
+        // a real database, and a check that runs once the handle exists has
+        // already lost the race.
+        assert_not_a_live_database(path.to_str().expect("temp path is utf-8"))?;
+        let pool = open(path.to_str().expect("temp path is utf-8"), 1).await?;
+        Ok(TestDb {
+            pool,
+            path: path.clone(),
+            dir: Some(dir),
+        })
+    }
+
+    /// The database file path, for a test that asserts something on disk.
+    pub fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
+impl Drop for TestDb {
+    fn drop(&mut self) {
+        // `TempDir` removes the directory and everything in it, including the
+        // `-wal` and `-shm` siblings SQLite leaves behind. Taking it explicitly
+        // means the cleanup is tied to this object rather than to a global.
+        if let Some(dir) = self.dir.take() {
+            // Remove the `-wal` and `-shm` siblings too. SQLite creates them next
+            // to the database, so deleting only the `.db` leaves files behind and
+            // the next run's "is this a fresh database" check would see a
+            // half-existing directory.
+            for suffix in ["-wal", "-shm", "-journal"] {
+                let sibling = dir.join(format!("career-os-test.db{suffix}"));
+                let _ = std::fs::remove_file(sibling);
+            }
+            let _ = std::fs::remove_file(dir.join("career-os-test.db"));
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+}
+
+/// Fails loudly if a test is pointed at what looks like a real database.
+///
+/// This is the belt to `TestDb`'s braces. `open_in_memory` and `TestDb::new`
+/// cannot reach a user's data, but a future test that hand-rolls a URL could, and
+/// the failure mode is silent: the suite passes while quietly rewriting the live
+/// database. `career-os-verify` calls this before doing anything destructive, so
+/// the same guard covers the CLI path too.
+///
+/// Returns the URL unchanged when it is safe. The check is on the resolved path,
+/// not the URL text, because `sqlite:career-os.db` and `sqlite:///abs/path` both
+/// name the same file.
+pub fn assert_not_a_live_database(url: &str) -> Result<(), DbError> {
+    let path = path_from_url(url)?;
+    if is_memory(&path) {
+        return Ok(());
+    }
+
+    let resolved = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let text = resolved.to_string_lossy();
+
+    // The markers of a database a user could lose. Deliberately matched on
+    // directory and file names rather than on exact paths, so a relocated install
+    // is still caught.
+    const RISKY: [&str; 4] = [
+        ".local/share/career-os",
+        "career-os.db",
+        "career-os/career-os",
+        "prod",
+    ];
+
+    if RISKY.iter().any(|m| text.contains(m)) {
+        return Err(DbError::Config(format!(
+            "refusing to open `{text}`: this looks like a real database. \
+             Tests must use pool::open_in_memory() or TestDb::new()."
+        )));
+    }
+    Ok(())
+}
+
+fn is_memory(path: &Path) -> bool {
+    let s = path.to_string_lossy();
+    s == ":memory:" || s.is_empty() || s.contains("mode=memory")
+}
+
+/// Extracts a filesystem path from either a `sqlite://` URL or a bare path.
+fn path_from_url(url: &str) -> Result<PathBuf, DbError> {
+    let trimmed = url.trim();
+    if trimmed.is_empty() {
+        return Err(DbError::Config("empty database url".into()));
+    }
+    if let Some(rest) = trimmed.strip_prefix("sqlite://") {
+        // `sqlite:///abs/path` and `sqlite://./rel/path` both appear in the wild.
+        let path = rest.trim_start_matches('/');
+        let path = if rest.starts_with('/') {
+            rest.to_string()
+        } else {
+            path.to_string()
+        };
+        return Ok(PathBuf::from(path));
+    }
+    if let Some(rest) = trimmed.strip_prefix("sqlite:") {
+        return Ok(PathBuf::from(rest.trim_start_matches("//")));
+    }
+    if trimmed.starts_with("postgres://") || trimmed.starts_with("postgresql://") {
+        return Err(DbError::Config(
+            "this build has the `postgres` feature disabled; set features.postgres = true \
+             and provide a postgres:// URL"
+                .into(),
+        ));
+    }
+    Ok(PathBuf::from(trimmed))
+}
+
+/// Whether an existing file already holds a schema worth backing up.
+async fn db_has_content(path: &Path) -> Result<bool, DbError> {
+    if is_memory(path) || !path.exists() {
+        return Ok(false);
+    }
+    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    // A file under one page is an empty database, not one with data.
+    Ok(size > 1024)
+}
+
+/// Timestamped copy of the database next to it, before a migration runs (F-02).
+///
+/// Uses SQLite's own backup rather than a file copy: with WAL active, a plain
+/// file copy can capture a torn state because the `-wal` sidecar holds committed
+/// pages that the main file does not yet have. `VACUUM INTO` produces a single
+/// consistent file.
+pub async fn backup(path: &Path) -> Result<PathBuf, DbError> {
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "career-os.db".into());
+
+    // Second-resolution stamps collide. `open` takes a pre-migration backup and a
+    // user may run `career-os backup` in the same second -- which produced
+    // "output file already exists" and made the second command fail. Adding a
+    // counter keeps both, rather than overwriting the first.
+    let mut backup_path = path.to_path_buf();
+    for attempt in 0..1000u32 {
+        let stamp = match attempt {
+            0 => Utc::now().format("%Y%m%dT%H%M%SZ").to_string(),
+            n => Utc::now().format("%Y%m%dT%H%M%SZ").to_string() + &format!("-{n}"),
+        };
+        backup_path = path.with_file_name(format!("{name}.{stamp}.bak"));
+        if !backup_path.exists() {
+            break;
+        }
+    }
+
+    if let Some(parent) = backup_path.parent() {
+        if !parent.as_os_str().is_empty() && !parent.exists() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| DbError::Io(format!("could not create {}: {e}", parent.display())))?;
+        }
+    }
+
+    // `VACUUM INTO` needs a connected database. It refuses to overwrite, which is
+    // what we want: a same-second collision should not silently clobber a backup.
+    let url = format!("sqlite://{}", path.display());
+    let options = SqliteConnectOptions::from_str(&url)
+        .map_err(|e| DbError::Config(format!("invalid url for backup: {e}")))?
+        .create_if_missing(false);
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await?;
+
+    let target = backup_path.display().to_string();
+    sqlx::query("VACUUM INTO ?")
+        .bind(&target)
+        .execute(&pool)
+        .await
+        .map_err(|e| DbError::Io(format!("VACUUM INTO failed: {e}")))?;
+
+    // A backup copy holds the same keys as the database; 644 here would quietly
+    // undo the 600 the live file gets.
+    restrict_permissions(&backup_path);
+
+    Ok(backup_path)
+}
+
+/// Whether every migration has been applied. Used by `GET /ready` (F-05) and by
+/// `career-os doctor`.
+pub async fn migrations_current(pool: &SqlitePool) -> Result<bool, DbError> {
+    let applied: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
+        .fetch_one(pool)
+        .await
+        .map_err(|e| DbError::Migrate(e.to_string()))?;
+    Ok(applied as usize == MIGRATOR.migrations.len())
+}
+
+/// Applies the pool-level PRAGMAs to `pool`.
+///
+/// Called after `open()` because sqlx hands out connections from the pool and the
+/// PRAGMAs above only apply to the connection that ran them.
+pub async fn apply_pragmas(pool: &SqlitePool) -> Result<(), DbError> {
+    for (key, value) in PRAGMAS {
+        if *key == "journal_mode" || *key == "mmap_size" {
+            continue;
+        }
+        sqlx::query(&format!("PRAGMA {key} = {value}"))
+            .execute(pool)
+            .await
+            .map_err(|e| DbError::Migrate(format!("PRAGMA {key}: {e}")))?;
+    }
+    Ok(())
+}
+
+/// Type alias so callers do not need to import sqlx.
+pub type Pool = sqlx::Pool<Sqlite>;
+
+#[cfg(test)]
+mod backup_naming_tests {
+    use super::*;
+
+    /// Two backups in the same second must not collide.
+    ///
+    /// `open` takes a pre-migration backup and a user may run `career-os backup`
+    /// in the same second. The names are timestamped to the second, so the second
+    /// call used to fail with "output file already exists" and take the whole
+    /// command down.
+    #[tokio::test]
+    async fn two_backups_in_the_same_second_get_distinct_names() {
+        let dir = std::env::temp_dir().join("career-os-backup-naming");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let db = dir.join("career-os.db");
+
+        let pool = open(&db.display().to_string(), 1).await.expect("open");
+        sqlx::query("INSERT INTO skills (id, name, status, source, created_at, updated_at) VALUES ('s1','Rust','learning','manual','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z')")
+            .execute(&pool)
+            .await
+            .expect("insert");
+        pool.close().await;
+
+        let first = backup(&db).await.expect("first backup");
+        let second = backup(&db).await.expect("second backup");
+
+        assert_ne!(first, second, "two backups must not share a name");
+        assert!(first.is_file() && second.is_file());
+        assert!(second.display().to_string().contains('-'), "{second:?}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_database_file_is_readable_only_by_its_owner() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("career-os-perms-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let db = dir.join("career-os.db");
+
+        let pool = open(&db.display().to_string(), 1).await.expect("open");
+        pool.close().await;
+
+        let mode = std::fs::metadata(&db)
+            .expect("metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600, "got {:o}", mode & 0o777);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
