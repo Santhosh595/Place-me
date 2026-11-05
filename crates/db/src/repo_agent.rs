@@ -9,11 +9,11 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use career_os_core::agent::types::{
+use place_me_core::agent::types::{
     AgentKind, AgentMessage, AgentRun, AgentSession, AgentSettings, Provider, ProviderConfig,
     ProviderSecret, RunStatus,
 };
-use career_os_core::ids::{AgentMessageId, AgentRunId, AgentSessionId, ProviderId};
+use place_me_core::ids::{AgentMessageId, AgentRunId, AgentSessionId, ProviderId};
 
 use crate::error::{DbError, Result};
 use crate::repo_preferences::USER_ID;
@@ -104,7 +104,7 @@ impl SqliteAgentRepo {
         .bind(id.to_string())
         .fetch_optional(&self.pool)
         .await?
-        .ok_or_else(|| DbError::from(career_os_core::error::Error::not_found("provider", id)))?;
+        .ok_or_else(|| DbError::from(place_me_core::error::Error::not_found("provider", id)))?;
 
         Ok(ProviderSecret {
             provider: map_provider(&row),
@@ -130,7 +130,7 @@ impl SqliteAgentRepo {
         .bind(&cfg.label)
         .bind(&cfg.base_url)
         .bind(cfg.api_key.as_deref())
-        .bind(career_os_core::agent::types::key_hint(
+        .bind(place_me_core::agent::types::key_hint(
             cfg.api_key.as_deref(),
         ))
         .bind(serde_json::to_string(&cfg.fallback_models).unwrap_or_else(|_| "[]".to_string()))
@@ -151,7 +151,7 @@ impl SqliteAgentRepo {
             is_local: cfg.is_local,
             enabled: cfg.enabled,
             has_key: cfg.api_key.is_some(),
-            key_hint: career_os_core::agent::types::key_hint(cfg.api_key.as_deref()),
+            key_hint: place_me_core::agent::types::key_hint(cfg.api_key.as_deref()),
             fallback_models: cfg.fallback_models.clone(),
             created_at: stamp.clone(),
             updated_at: stamp,
@@ -174,7 +174,7 @@ impl SqliteAgentRepo {
         .bind(&cfg.label)
         .bind(&cfg.base_url)
         .bind(cfg.api_key.as_deref())
-        .bind(career_os_core::agent::types::key_hint(
+        .bind(place_me_core::agent::types::key_hint(
             cfg.api_key.as_deref(),
         ))
         .bind(serde_json::to_string(&cfg.fallback_models).unwrap_or_else(|_| "[]".to_string()))
@@ -187,7 +187,7 @@ impl SqliteAgentRepo {
         .await?;
 
         if result.rows_affected() == 0 {
-            return Err(career_os_core::error::Error::not_found("provider", id).into());
+            return Err(place_me_core::error::Error::not_found("provider", id).into());
         }
         // Re-read rather than hand-building the row: `created_at` belongs to the
         // database, and an update that invented one would report a timestamp the
@@ -227,8 +227,8 @@ impl SqliteAgentRepo {
              VALUES (?, 0, 0, ?, ?, ?) ON CONFLICT (user_id) DO NOTHING",
         )
         .bind(USER_ID)
-        .bind(career_os_core::agent::DEFAULT_TIMEOUT_SECS as i64)
-        .bind(career_os_core::agent::DEFAULT_DAILY_CALL_CAP as i64)
+        .bind(place_me_core::agent::DEFAULT_TIMEOUT_SECS as i64)
+        .bind(place_me_core::agent::DEFAULT_DAILY_CALL_CAP as i64)
         .bind(wire_instant(Utc::now()))
         .execute(&self.pool)
         .await?;
@@ -753,7 +753,7 @@ fn map_run(row: &sqlx::sqlite::SqliteRow) -> Result<AgentRun> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::agent::types::{apply_patch, resolve_create, ProviderInput, ProviderPatch};
+    use place_me_core::agent::types::{apply_patch, resolve_create, ProviderInput, ProviderPatch};
 
     async fn repo() -> SqliteAgentRepo {
         SqliteAgentRepo::new(crate::pool::open_in_memory().await.unwrap())
