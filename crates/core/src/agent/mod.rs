@@ -4,8 +4,8 @@
 //! This module holds only what can be decided without I/O: which providers the
 //! picker offers, whether a configuration is usable, how a run's state machine
 //! is spelled, and how secrets are stripped from text on its way to storage or a
-//! log. The HTTP call lives in `career-os-agent`; the rows live in
-//! `career-os-db`; the routes live in `career-os-api`.
+//! log. The HTTP call lives in `place-me-agent`; the rows live in
+//! `place-me-db`; the routes live in `place-me-api`.
 //!
 //! The split is not ceremony. Provider validation has to agree between the
 //! create route and the update route, a test for "a key never appears in an
