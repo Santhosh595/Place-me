@@ -10,9 +10,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use career_os_core::hackathons::{
-    clean, Hackathon, HackathonInput, HackathonMode, HackathonStatus,
-};
+use place_me_core::hackathons::{clean, Hackathon, HackathonInput, HackathonMode, HackathonStatus};
 
 use crate::error::{DbError, Result};
 use crate::row::{opt_string, string, wire_instant};
@@ -106,7 +104,7 @@ impl SqliteHackathonRepo {
         .execute(&self.pool)
         .await?;
         self.get(&id).await?.ok_or_else(|| {
-            DbError::from(career_os_core::error::Error::Internal(
+            DbError::from(place_me_core::error::Error::Internal(
                 "the hackathon could not be read back after it was written".into(),
             ))
         })
