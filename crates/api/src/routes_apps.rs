@@ -19,12 +19,12 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::apps::{builtin, AppCategory, AppEntry};
+use place_me_core::apps::{builtin, AppCategory, AppEntry};
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-type Repo = career_os_db::repo_apps::SqliteAppRepo;
+type Repo = place_me_db::repo_apps::SqliteAppRepo;
 
 /// Trailing window for "frequently used".
 const FREQUENT_WINDOW_DAYS: i64 = 90;
@@ -92,7 +92,7 @@ pub async fn list(State(state): State<AppState>) -> ApiResult<Json<AppsView>> {
         builtin: builtin(),
         custom: custom_entries,
         frequent,
-        handover_grace_ms: career_os_core::apps::HANDOVER_GRACE_MS,
+        handover_grace_ms: place_me_core::apps::HANDOVER_GRACE_MS,
         categories: AppCategory::ALL
             .iter()
             .map(|c| c.label().to_string())
@@ -183,12 +183,12 @@ pub async fn add(
     // Reject an icon nobody drew. Storing it would render the fallback forever
     // and look like a rendering bug rather than a typo in the request.
     let icon = body.icon.as_deref().unwrap_or("globe");
-    if !career_os_core::apps::is_known_icon(icon) {
+    if !place_me_core::apps::is_known_icon(icon) {
         return Err(ApiError::unprocessable(
             "icon",
             format!(
                 "unknown icon `{icon}` -- pick one of the {} offered",
-                career_os_core::apps::ICON_NAMES.len()
+                place_me_core::apps::ICON_NAMES.len()
             ),
             state.environment,
         ));
@@ -224,7 +224,7 @@ pub async fn delete(
     {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(ApiError::from(career_os_core::error::Error::NotFound {
+        Err(ApiError::from(place_me_core::error::Error::NotFound {
             entity: "app",
             id,
         }))
@@ -259,7 +259,7 @@ pub async fn record_open(
                 (c.name.clone(), "custom")
             }
             _ => {
-                return Err(ApiError::from(career_os_core::error::Error::NotFound {
+                return Err(ApiError::from(place_me_core::error::Error::NotFound {
                     entity: "app",
                     id,
                 }))
