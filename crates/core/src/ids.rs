@@ -109,15 +109,6 @@ string_id!(
 );
 string_id!(AgentMemoryId, "Identifier of one durable Copilot memory.");
 string_id!(AgentScheduleId, "Identifier of one scheduled Copilot task.");
-string_id!(
-    ContentBatchId,
-    "Identifier of one generated weekly content batch."
-);
-string_id!(ContentPostId, "Identifier of one planned content post.");
-string_id!(
-    ContentScheduleId,
-    "Identifier of one content-generation schedule."
-);
 
 /// Actor recorded in the audit log (F-67). Single-user today, but the column
 /// exists so multi-user does not require a migration.

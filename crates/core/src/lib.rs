@@ -1,4 +1,4 @@
-//! Career OS domain core.
+//! Place Me domain core.
 //!
 //! Pure logic only: no database, no network, no filesystem. Every function here
 //! is unit-testable in isolation, which is what lets the pipeline and connectors
@@ -27,7 +27,6 @@ pub mod apps;
 pub mod clock;
 pub mod college;
 pub mod config;
-pub mod content;
 pub mod courses;
 pub mod cron;
 pub mod dates;
