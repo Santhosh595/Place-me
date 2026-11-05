@@ -11,7 +11,7 @@ browser
   │  HTTPS 443
   ▼
 Caddy / nginx (TLS, auth at the edge); starter bundle in `deploy/`
-  ├── /api/*  ──────────────► career-os 127.0.0.1:4000
+  ├── /api/*  ──────────────► place-me 127.0.0.1:4000
   └── /*      ──────────────► next      127.0.0.1:3000
 ```
 
@@ -29,17 +29,17 @@ not an internet deployment.
       and a non-empty `API_KEY`; `Config::validate` now refuses to start
       production without one.
 - [ ] Generate the key locally and never paste it into a shell history:
-      `openssl rand -hex 32 > /etc/career-os/api-key` then `chmod 600`.
+      `openssl rand -hex 32 > /etc/place-me/api-key` then `chmod 600`.
 - [ ] Put it in the service environment file as `API_KEY=...` (mode `600`), not
       in `config.yaml`, not in the repo, not in a container image layer.
-- [ ] Bind both services to loopback: `CAREER_OS_BIND=127.0.0.1:4000` and
+- [ ] Bind both services to loopback: `PLACE_ME_BIND=127.0.0.1:4000` and
       `PORT=3000`.
 - [ ] Firewall: allow `443` only. Do not expose `3000` or `4000`.
 - [ ] TLS certificate and renewal are working at the proxy. HSTS belongs at the
       proxy, not in the app, because the app never sees TLS.
 - [ ] Proxy adds `Authorization: Bearer <key>` for `/api/*` and passes the
       request to the backend. Verify with the 401/200 test below.
-- [ ] `CAREER_OS_CORS_ALLOWED_ORIGINS` is either unused (same-origin through the
+- [ ] `PLACE_ME_CORS_ALLOWED_ORIGINS` is either unused (same-origin through the
       proxy) or set to the exact public origin. Never enable
       `cors.allow_any_origin`.
 - [ ] Data directory is owned by the service user, mode `700`; database files
@@ -53,7 +53,7 @@ not an internet deployment.
 
 - [ ] `agent_settings.external_consent` is **false** unless the reader has
       explicitly agreed to send task text to the configured provider.
-- [ ] `CAREER_OS_LLM_CONSENT` is unset unless the reader has agreed to send
+- [ ] `PLACE_ME_LLM_CONSENT` is unset unless the reader has agreed to send
       offer letters to the trust LLM.
 - [ ] SMTP, Telegram, Discord and Ntfy variables are unset unless that channel
       is intentionally enabled. Configuring a channel is consent for that
@@ -67,8 +67,8 @@ not an internet deployment.
 Run these on the deployed host, not on a developer machine.
 
 ```bash
-career-os doctor
-career-os verify
+place-me doctor
+place-me verify
 cargo xtask verify                 # from a checkout; not needed on the host
 npm audit --omit=dev               # must print 0 vulnerabilities
 curl -fsS https://example.com/health
@@ -95,7 +95,7 @@ Next.js.
 ## Backups and recovery
 
 - [ ] A nightly backup runs outside the data directory:
-      `career-os backup /var/backups/career-os/`.
+      `place-me backup /var/backups/place-me/`.
 - [ ] The backup directory is mode `700` and on a different disk or host.
 - [ ] A **restore drill has been completed**, not just a backup listed:
       restore into a scratch data directory, start on a spare port, verify.
