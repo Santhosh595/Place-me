@@ -12,7 +12,6 @@ members = [
     "crates/trust",
     "crates/analyze",
     "crates/agent",
-    "crates/bot",
     "xtask",
 ]
 
@@ -21,23 +20,22 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
 license = "MIT"
-repository = "https://github.com/Santhosh595/career-os"
+repository = "https://github.com/Santhosh595/place-me"
 
 [workspace.dependencies]
 # `StreamExt::buffer_unordered` for the concurrent trust pass on ingest.
 futures = "0.3"
 # --- internal ---
-career-os-core = { path = "crates/core" }
-career-os-db = { path = "crates/db" }
-career-os-trust = { path = "crates/trust" }
-career-os-analyze = { path = "crates/analyze" }
-career-os-agent = { path = "crates/agent" }
-career-os-bot = { path = "crates/bot" }
-career-os-pipeline = { path = "crates/pipeline" }
-career-os-connectors = { path = "crates/connectors" }
-career-os-notify = { path = "crates/notify" }
-career-os-jobs = { path = "crates/jobs" }
-career-os-api = { path = "crates/api" }
+place-me-core = { path = "crates/core" }
+place-me-db = { path = "crates/db" }
+place-me-trust = { path = "crates/trust" }
+place-me-analyze = { path = "crates/analyze" }
+place-me-agent = { path = "crates/agent" }
+place-me-pipeline = { path = "crates/pipeline" }
+place-me-connectors = { path = "crates/connectors" }
+place-me-notify = { path = "crates/notify" }
+place-me-jobs = { path = "crates/jobs" }
+place-me-api = { path = "crates/api" }
 
 # --- errors ---
 thiserror = "2"
@@ -87,7 +85,7 @@ dotenvy = "0.15"
 # integrations **off**: our IDs are documented as plain strings and our
 # timestamps as ISO-8601 strings, which is exactly what the TypeScript frontend
 # already handles. The `uuid` feature would additionally derive `ToSchema` onto
-# every id newtype in `career-os-core`, which we do not want.
+# every id newtype in `place-me-core`, which we do not want.
 utoipa = { version = "5", default-features = false, features = ["macros"] }
 
 # Incremental caches for this workspace reached 1.5 GB on disk without speeding
