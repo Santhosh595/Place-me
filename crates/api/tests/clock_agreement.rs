@@ -15,7 +15,7 @@
 //! would fail at midnight and pass at noon, which is the worst possible property
 //! for a test.
 //!
-//! The override is `APP_REF_DATE` and not `CAREER_OS_*` on purpose, and is only
+//! The override is `APP_REF_DATE` and not `PLACE_ME_*` on purpose, and is only
 //! honoured in debug builds — see `core::clock` for why that matters more than it
 //! looks.
 //!
@@ -41,8 +41,8 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 /// The instant every test in this file treats as "now": 2026-10-05T09:00:00Z,
 /// which is 14:30 the same day in `Asia/Kolkata` (the default profile timezone).
@@ -213,7 +213,7 @@ async fn seed_offset(pool: &sqlx::SqlitePool, days: i64) {
 /// `< 7` or `<= 7` would disagree with the count.
 #[tokio::test]
 async fn the_client_today_is_the_same_clock_the_day_counts_came_from() {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     pin_clock();
     seed(&pool).await;
     seed_offset(&pool, 5).await;
@@ -293,7 +293,7 @@ async fn a_client_cannot_pin_the_date_through_preferences() {
 
 /// Boots an app with the fixture loaded.
 async fn seeded() -> (axum::Router, sqlx::SqlitePool) {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     pin_clock();
     seed(&pool).await;
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
@@ -533,12 +533,12 @@ async fn every_surface_agrees_on_the_same_day_count() {
     };
 
     assert_eq!(
-        gauge("career_os_opportunities_live"),
+        gauge("place_me_opportunities_live"),
         5,
         "the live gauge and the feed must agree"
     );
     assert_eq!(
-        gauge("career_os_opportunities_total"),
+        gauge("place_me_opportunities_total"),
         6,
         "the total gauge counts stored rows, archived included"
     );
@@ -635,8 +635,7 @@ async fn the_clock_override_actually_takes_effect() {
     // real system clock while the override quietly did nothing -- which would
     // make the whole file decorative.
     pin_clock();
-    let clock =
-        career_os_core::clock::ReferenceClock::from_env("Asia/Kolkata".parse().expect("tz"));
+    let clock = place_me_core::clock::ReferenceClock::from_env("Asia/Kolkata".parse().expect("tz"));
 
     assert!(
         clock.is_fixed(),
@@ -671,7 +670,7 @@ async fn a1_the_profiles_timezone_not_utc_decides_today() {
     // SAFETY: see `pin_clock`.
     unsafe { std::env::set_var("APP_REF_DATE", "2026-10-04T18:30:00Z") };
 
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     sqlx::query(
         "INSERT INTO sources (id, type, name, enabled, schedule, created_at, updated_at)
          VALUES ('11111111-1111-4111-8111-111111111111', 'rss', 'seed', 1, '0 0 * * *', ?, ?)",
@@ -703,8 +702,7 @@ async fn a1_the_profiles_timezone_not_utc_decides_today() {
     // In Asia/Kolkata "today" is the 5th, so the 6th is 1 day away.
     // In UTC "today" is still the 4th, making it 2. The two disagree, which is
     // the whole point.
-    let clock =
-        career_os_core::clock::ReferenceClock::from_env("Asia/Kolkata".parse().expect("tz"));
+    let clock = place_me_core::clock::ReferenceClock::from_env("Asia/Kolkata".parse().expect("tz"));
     assert_eq!(
         clock.today().to_string(),
         "2026-10-05",
