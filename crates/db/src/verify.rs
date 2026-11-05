@@ -1,4 +1,4 @@
-//! The consistency report behind `GET /verify` and `career-os verify`.
+//! The consistency report behind `GET /verify` and `place-me verify`.
 //!
 //! Lives in `db` rather than in either caller so the HTTP endpoint and the CLI
 //! cannot drift: two implementations of "is this database healthy" would
@@ -76,7 +76,7 @@ pub async fn verify(pool: &SqlitePool, now: chrono::DateTime<chrono::Utc>) -> Ve
     let stale = opps.expired_but_live(now).await.unwrap_or_default();
     if !stale.is_empty() {
         problems.push(format!(
-            "{} expired opportunit{} still marked live; run `career-os sync`",
+            "{} expired opportunit{} still marked live; run `place-me sync`",
             stale.len(),
             if stale.len() == 1 { "y is" } else { "ies are" }
         ));
@@ -265,9 +265,9 @@ mod tests {
     async fn a_missing_target_role_list_is_reported_once_there_is_data() {
         // Nothing on screen explains why nothing is being ranked -- but only
         // complain when there is something to rank.
-        use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-        use career_os_core::ids::*;
-        use career_os_core::models::Opportunity;
+        use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+        use place_me_core::ids::*;
+        use place_me_core::models::Opportunity;
 
         let pool = open_in_memory().await.expect("db");
         SqliteOpportunityRepo::new(pool.clone())
@@ -311,8 +311,8 @@ mod tests {
 
     #[tokio::test]
     async fn counts_reflect_what_is_stored() {
-        use career_os_core::enums::SkillStatus;
-        use career_os_core::models::SkillInput;
+        use place_me_core::enums::SkillStatus;
+        use place_me_core::models::SkillInput;
 
         let pool = open_in_memory().await.expect("db");
         let skills = SqliteSkillRepo::new(pool.clone());
