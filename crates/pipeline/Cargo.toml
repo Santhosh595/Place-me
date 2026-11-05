@@ -1,13 +1,13 @@
 [package]
-name = "career-os-pipeline"
+name = "place-me-pipeline"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Normalize, validate, dedupe, classify and score stages for Career OS."
+description = "Normalize, validate, dedupe, classify and score stages for Place Me."
 
 [dependencies]
-career-os-core.workspace = true
+place-me-core.workspace = true
 async-trait.workspace = true
 chrono = { workspace = true, features = ["serde", "clock", "std"] }
 serde.workspace = true
