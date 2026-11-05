@@ -12,13 +12,13 @@ use chrono::{Duration, NaiveDate};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use career_os_core::enums::ApplicationStatus;
-use career_os_core::growth::{share_card, validate, GrowthInput, GrowthItem, GrowthKind};
+use place_me_core::enums::ApplicationStatus;
+use place_me_core::growth::{share_card, validate, GrowthInput, GrowthItem, GrowthKind};
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-type Repo = career_os_db::repo_growth::SqliteGrowthRepo;
+type Repo = place_me_db::repo_growth::SqliteGrowthRepo;
 
 fn repo(state: &AppState) -> Repo {
     Repo::new(state.pool.clone())
@@ -221,7 +221,7 @@ pub async fn overview(State(state): State<AppState>) -> ApiResult<Json<Overview>
         .map_err(ApiError::from)?;
 
     let mut counts_by_kind = Vec::new();
-    for kind in career_os_core::growth::KINDS {
+    for kind in place_me_core::growth::KINDS {
         let count = items.iter().filter(|item| item.kind == *kind).count() as i64;
         counts_by_kind.push(KindCount {
             kind: (*kind).to_string(),
@@ -261,7 +261,7 @@ pub async fn overview(State(state): State<AppState>) -> ApiResult<Json<Overview>
         }
     }
 
-    let applications = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
+    let applications = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
         .list()
         .await
         .map_err(ApiError::from)?;
