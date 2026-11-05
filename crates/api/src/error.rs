@@ -11,8 +11,8 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::config::Environment;
-use career_os_core::error::Error;
+use place_me_core::config::Environment;
+use place_me_core::error::Error;
 
 /// The wire shape of every error.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -302,17 +302,17 @@ impl From<Error> for ApiError {
     }
 }
 
-impl From<career_os_db::error::DbError> for ApiError {
+impl From<place_me_db::error::DbError> for ApiError {
     /// A `NotFound` keeps its 404; a corrupt row is an internal error rather than a
     /// client mistake, because the client did nothing wrong.
-    fn from(e: career_os_db::error::DbError) -> Self {
+    fn from(e: place_me_db::error::DbError) -> Self {
         match e {
-            career_os_db::error::DbError::NotFound { entity, id } => {
+            place_me_db::error::DbError::NotFound { entity, id } => {
                 ApiError::new(Error::not_found(entity, id), Environment::Development)
             }
             // A repository-level validation failure is a 422 naming the field, not
             // a 500: a bad cursor or an out-of-range level is the caller's to fix.
-            career_os_db::error::DbError::Validation {
+            place_me_db::error::DbError::Validation {
                 entity,
                 field,
                 reason,
@@ -330,10 +330,10 @@ impl From<career_os_db::error::DbError> for ApiError {
             }
             // A duplicate name is the caller's to fix, so it is a 409 and keeps
             // its message rather than being flattened into an internal error.
-            career_os_db::error::DbError::Conflict(detail) => {
+            place_me_db::error::DbError::Conflict(detail) => {
                 ApiError::new(Error::Conflict(detail), Environment::Development)
             }
-            career_os_db::error::DbError::Corrupt { entity, field, .. } => ApiError::new(
+            place_me_db::error::DbError::Corrupt { entity, field, .. } => ApiError::new(
                 Error::Internal(format!("{entity}.{field} holds an unreadable value")),
                 Environment::Development,
             ),
