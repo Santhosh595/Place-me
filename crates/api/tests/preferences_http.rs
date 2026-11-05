@@ -27,15 +27,15 @@ use http_body_util::BodyExt;
 use serde_json::json;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 /// A fresh in-memory database per test: these assertions are about what is
 /// stored, so a shared store would make the order of the tests matter.
 async fn app() -> axum::Router {
     let state = AppState::new(
         Arc::new(Config::default()),
-        career_os_db::pool::open_in_memory()
+        place_me_db::pool::open_in_memory()
             .await
             .expect("in-memory db"),
     );
