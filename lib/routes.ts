@@ -22,12 +22,8 @@ import {
   BookOpen,
   FolderOpen,
   Trophy,
-  Globe,
   Clock,
-  EnvelopeSimple,
-  Megaphone,
   ArrowClockwise,
-  Browser,
 } from "@phosphor-icons/react/dist/ssr";
 
 export type NavItem = {
@@ -59,8 +55,6 @@ export const NAV: NavGroup[] = [
       { href: "/opportunities", label: "Opportunities", icon: Compass, hint: "Internships, roles, hackathons" },
       { href: "/offer", label: "Offer check", icon: ShieldWarning, hint: "Read an offer before signing" },
       { href: "/applications", label: "Applications", icon: Stack, hint: "Pipeline and follow-ups" },
-      { href: "/browser", label: "Browser apply", icon: Globe, hint: "Prepare, review, then submit" },
-      { href: "/private-browser", label: "Private browser", icon: Browser, hint: "Signed-in sessions, approved actions" },
       { href: "/calendar", label: "Calendar", icon: CalendarBlank, hint: "Deadlines, one list" },
     ],
   },
@@ -86,7 +80,6 @@ export const NAV: NavGroup[] = [
     title: "Make",
     items: [
       { href: "/hackathons", label: "Hackathons", icon: Trophy, hint: "What you built, where it lives" },
-      { href: "/content", label: "Content studio", icon: Megaphone, hint: "Weekly posts, approved once" },
       { href: "/resume", label: "Resume", icon: FileText, hint: "One document, many drafts" },
       { href: "/workspace", label: "Workspace", icon: FolderOpen, hint: "Files, evidence, JD match" },
       { href: "/perks", label: "Perks", icon: Sparkle, hint: "Student offers worth having" },
@@ -101,7 +94,6 @@ export const NAV: NavGroup[] = [
       { href: "/updates", label: "Updates", icon: ArrowClockwise, hint: "Check, back up, restart" },
       { href: "/diagnostics", label: "Diagnostics", icon: Wrench, hint: "Doctor, audit, search" },
       { href: "/settings", label: "Settings", icon: Gear, hint: "Providers, data, keys" },
-      { href: "/integrations", label: "Integrations", icon: EnvelopeSimple, hint: "Gmail and external accounts" },
     ],
   },
 ];
