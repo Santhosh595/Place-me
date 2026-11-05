@@ -22,7 +22,7 @@
 //!
 //! Deliberately restrictive, and the restrictions are the security property:
 //!
-//! * The name is `APP_REF_DATE`, not `CAREER_OS_*`, because it is *not* a
+//! * The name is `APP_REF_DATE`, not `PLACE_ME_*`, because it is *not* a
 //!   deployment configuration option. It is a test seam. Anything matching the
 //!   project's real env prefix is something an operator can set in production by
 //!   accident, and a production server that thinks it is in 2021 is worse than
