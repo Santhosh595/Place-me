@@ -12,12 +12,12 @@
 
 use std::sync::Arc;
 
-use career_os_core::enums::{Ats, OpportunityType};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Normalized, RawItem};
+use place_me_core::enums::{Ats, OpportunityType};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Normalized, RawItem};
 use serde_json::Value;
 
-use career_os_connectors as cx;
+use place_me_connectors as cx;
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -262,7 +262,7 @@ fn rss_canonicalizes_tracking_parameters() {
         &rss(),
         serde_json::to_value(&feed.entries[0]).expect("json"),
     );
-    let canonical = career_os_core::urls::canonicalize(&n.url);
+    let canonical = place_me_core::urls::canonicalize(&n.url);
     assert_eq!(canonical, "https://careers.acme.test/jobs/1");
 }
 
@@ -436,8 +436,8 @@ fn leetcode_parses_every_payload_envelope() {
 fn leetcode_needs_auth_and_says_so() {
     assert!(leetcode().requires_auth());
     assert_eq!(leetcode().kind().as_str(), "activity");
-    assert!(cx::needs_auth_message(career_os_core::enums::SourceType::Leetcode).is_some());
-    assert!(cx::needs_auth_message(career_os_core::enums::SourceType::Rss).is_none());
+    assert!(cx::needs_auth_message(place_me_core::enums::SourceType::Leetcode).is_some());
+    assert!(cx::needs_auth_message(place_me_core::enums::SourceType::Rss).is_none());
 }
 
 // ============================================================== CTFtime
@@ -589,7 +589,7 @@ fn ctftime_rejects_a_non_array_response() {
     assert!(obj.as_array().is_none(), "guard is meaningful");
     // The connector maps this to a transient error, which is retryable.
     assert!(!cx::is_permanent(
-        &career_os_core::error::Error::connector_transient(
+        &place_me_core::error::Error::connector_transient(
             "ctftime",
             "expected a JSON array of events"
         )
@@ -697,7 +697,7 @@ fn ashby_reads_a_board() {
 
 #[test]
 fn external_ids_survive_from_fetch_to_normalize() {
-    use career_os_core::traits::Connector;
+    use place_me_core::traits::Connector;
     // Greenhouse: numeric id.
     let jobs = fixture("greenhouse.json")["jobs"].clone();
     let raw = RawItem {
@@ -783,7 +783,7 @@ fn ats_descriptions_are_stripped_before_skill_inference() {
 
 #[test]
 fn every_declared_connector_builds() {
-    use career_os_core::enums::SourceType;
+    use place_me_core::enums::SourceType;
     for t in [
         SourceType::Github,
         SourceType::Leetcode,
@@ -807,7 +807,7 @@ fn every_declared_connector_builds() {
 
 #[test]
 fn unimplemented_sources_report_that_rather_than_panicking() {
-    use career_os_core::enums::SourceType;
+    use place_me_core::enums::SourceType;
     // `Scrape` is absent from this list on purpose: a generic scrape row can
     // still be resolved by inspecting its config (a SimplifyJobs repo is fetched
     // by the SimplifyJobs connector), so it is not unconditionally unimplemented.
@@ -852,7 +852,7 @@ fn unimplemented_sources_report_that_rather_than_panicking() {
 
 #[test]
 fn default_schedules_are_valid_cron() {
-    use career_os_core::enums::SourceType;
+    use place_me_core::enums::SourceType;
     for t in [
         SourceType::Github,
         SourceType::Leetcode,
@@ -864,7 +864,7 @@ fn default_schedules_are_valid_cron() {
         SourceType::Picoctf,
     ] {
         let sched = cx::default_schedule(t);
-        career_os_core::cron::validate(sched).unwrap_or_else(|e| panic!("{t:?}: {sched}: {e}"));
+        place_me_core::cron::validate(sched).unwrap_or_else(|e| panic!("{t:?}: {sched}: {e}"));
     }
 }
 
@@ -881,7 +881,7 @@ fn connector_kinds_are_correct() {
 
 #[test]
 fn status_codes_are_classified_by_retryability() {
-    use career_os_core::error::Error;
+    use place_me_core::error::Error;
 
     // Permanent: retrying cannot change the answer, and burning the attempt budget
     // delays the signal that disables a broken source.
@@ -909,7 +909,7 @@ fn private_addresses_are_refused_before_any_request() {
         "http://localhost:3000",
     ] {
         assert!(
-            career_os_core::urls::is_obviously_unsafe_url(url),
+            place_me_core::urls::is_obviously_unsafe_url(url),
             "{url} must be refused"
         );
     }
