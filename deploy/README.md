@@ -2,7 +2,7 @@
 
 A single-reader Linux deployment: Caddy terminates TLS, the Rust API and the
 Next.js frontend run as systemd services on loopback, and SQLite lives under
-`/var/lib/career-os`.
+`/var/lib/place-me`.
 
 This bundle has not been installed on this machine. The Caddyfile validates with
 Caddy 2 and the systemd units pass `systemd-analyze verify` with substituted
@@ -28,34 +28,34 @@ The backend and frontend are never exposed directly.
 
 ```bash
 sudo useradd --system --create-home --shell /usr/sbin/nologin career
-sudo mkdir -p /opt/career-os
-sudo chown -R career:career /opt/career-os
-sudo install -d -o root -g root -m 700 /etc/career-os
-sudo install -d -o career -g career -m 700 /var/backups/career-os
+sudo mkdir -p /opt/place-me
+sudo chown -R career:career /opt/place-me
+sudo install -d -o root -g root -m 700 /etc/place-me
+sudo install -d -o career -g career -m 700 /var/backups/place-me
 ```
 
-Put the checkout in `/opt/career-os`. The services use that path; if you choose
+Put the checkout in `/opt/place-me`. The services use that path; if you choose
 another path, update the units and `APP_DIR` when running the update script.
 
 ## 2. Secrets
 
 ```bash
-sudo sh -c 'openssl rand -hex 32 > /etc/career-os/api-key'
-sudo chmod 600 /etc/career-os/api-key
+sudo sh -c 'openssl rand -hex 32 > /etc/place-me/api-key'
+sudo chmod 600 /etc/place-me/api-key
 ```
 
 Create the two environment files from the examples:
 
 ```bash
-sudo cp deploy/career-os.env.example /etc/career-os/career-os.env
-sudo cp deploy/web.env.example /etc/career-os/web.env
-sudo chmod 600 /etc/career-os/career-os.env /etc/career-os/web.env
-sudo chown root:career /etc/career-os/career-os.env /etc/career-os/web.env
+sudo cp deploy/place-me.env.example /etc/place-me/place-me.env
+sudo cp deploy/web.env.example /etc/place-me/web.env
+sudo chmod 600 /etc/place-me/place-me.env /etc/place-me/web.env
+sudo chown root:career /etc/place-me/place-me.env /etc/place-me/web.env
 ```
 
-Put the generated key into `/etc/career-os/career-os.env` as `API_KEY=...`.
-Put the same value into `/etc/career-os/caddy.env` as
-`CAREER_OS_API_KEY=...` (mode 600). Never commit either file.
+Put the generated key into `/etc/place-me/place-me.env` as `API_KEY=...`.
+Put the same value into `/etc/place-me/caddy.env` as
+`PLACE_ME_API_KEY=...` (mode 600). Never commit either file.
 
 Copy Caddy's environment into the Caddy service:
 
@@ -65,29 +65,29 @@ sudo systemctl edit caddy
 
 ```ini
 [Service]
-EnvironmentFile=/etc/career-os/caddy.env
+EnvironmentFile=/etc/place-me/caddy.env
 ```
 
 ## 3. Build once
 
 ```bash
-cd /opt/career-os
-sudo -u career cargo build --release -p career-os-cli
-sudo -u career env CAREER_OS_API_ORIGIN=http://127.0.0.1:4000 npm ci
-sudo -u career env CAREER_OS_API_ORIGIN=http://127.0.0.1:4000 npm run build
+cd /opt/place-me
+sudo -u career cargo build --release -p place-me-cli
+sudo -u career env PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm ci
+sudo -u career env PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run build
 ```
 
-`CAREER_OS_API_ORIGIN` is read by `next.config.ts` at build time. A production
+`PLACE_ME_API_ORIGIN` is read by `next.config.ts` at build time. A production
 server started with a different value still uses the rewrite baked into this
 build.
 
 Requirements on the host: Rust stable, Node.js 20+, npm, Caddy, curl, and a
 Chrome/Chromium executable (`/usr/bin/google-chrome`, `/usr/bin/chromium`, or
-`CAREER_OS_CHROME=/path/to/chrome`). `playwright-core` is installed by `npm ci`
+`PLACE_ME_CHROME=/path/to/chrome`). `playwright-core` is installed by `npm ci`
 and does not download a browser by itself.
 
 The browser worker runs as the `career` user, writes only under
-`/var/lib/career-os/browser`, and needs W+X memory because Node and Chrome JIT.
+`/var/lib/place-me/browser`, and needs W+X memory because Node and Chrome JIT.
 `MemoryDenyWriteExecute` is therefore off in the unit; the other hardening
 directives stay on. Confirm a visible Chrome window can start under the unit
 before relying on the feature. If it cannot, fix the sandbox or use a dedicated
@@ -96,18 +96,18 @@ Chrome binary; do not disable Chrome's own sandbox.
 ## 4. Services
 
 ```bash
-sudo cp deploy/career-os.service deploy/career-os-web.service \
-  deploy/career-os-backup.service deploy/career-os-backup.timer /etc/systemd/system/
+sudo cp deploy/place-me.service deploy/place-me-web.service \
+  deploy/place-me-backup.service deploy/place-me-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now career-os.service career-os-web.service
-sudo systemctl enable --now career-os-backup.timer
-sudo systemctl status career-os.service career-os-web.service --no-pager
-systemctl list-timers career-os-backup.timer --no-pager
+sudo systemctl enable --now place-me.service place-me-web.service
+sudo systemctl enable --now place-me-backup.timer
+sudo systemctl status place-me.service place-me-web.service --no-pager
+systemctl list-timers place-me-backup.timer --no-pager
 ```
 
 The backup timer runs daily at 03:00 with up to five minutes of jitter, and
 `Persistent=true` runs a missed backup after downtime. It writes a timestamped
-`VACUUM INTO` snapshot under `/var/backups/career-os`. A backup that has not been
+`VACUUM INTO` snapshot under `/var/backups/place-me`. A backup that has not been
 restored from is still a hypothesis; do the restore drill in
 `docs/PRODUCTION_CHECKLIST.md`.
 
@@ -148,33 +148,33 @@ list is signed off.
 ## 7. Update
 
 ```bash
-cd /opt/career-os
+cd /opt/place-me
 sudo deploy/update.sh
 ```
 
 The script refuses a dirty checkout, backs up the database with the current
 binary, pulls with `--ff-only`, rebuilds both halves, restarts both services and
 waits for `/health` and `/` to answer. It leaves the previous binary in
-`target/release/career-os` only until the next build; keep a known-good binary
+`target/release/place-me` only until the next build; keep a known-good binary
 and a database backup for rollback.
 
 Useful overrides:
 
 ```bash
-sudo APP_DIR=/srv/career-os DATA_DIR=/srv/career-os-data BACKUP_DIR=/srv/backups deploy/update.sh
+sudo APP_DIR=/srv/place-me DATA_DIR=/srv/place-me-data BACKUP_DIR=/srv/backups deploy/update.sh
 ```
 
 ## Rollback
 
 ```bash
-sudo systemctl stop career-os-web career-os
+sudo systemctl stop place-me-web place-me
 sudo -u career git checkout <known-good-tag-or-commit>
-sudo -u career env CAREER_OS_API_ORIGIN=http://127.0.0.1:4000 npm run build
-sudo systemctl start career-os career-os-web
+sudo -u career env PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run build
+sudo systemctl start place-me place-me-web
 ```
 
 If the database migration is the problem, restore the pre-upgrade backup with
-`career-os restore --force <backup>` while both services are stopped, then start
+`place-me restore --force <backup>` while both services are stopped, then start
 the known-good binary. A restore against a running service is not supported.
 
 ## Not covered
