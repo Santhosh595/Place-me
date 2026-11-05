@@ -17,8 +17,8 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 /// 2026-10-05T09:00:00Z — 14:30 on the 5th in Asia/Kolkata, the default zone.
 const NOW: &str = "2026-10-05T09:00:00Z";
@@ -145,7 +145,7 @@ async fn post(app: &axum::Router, path: &str, body: serde_json::Value) -> Res {
 }
 
 async fn boot() -> (axum::Router, sqlx::SqlitePool) {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     pin_clock();
     seed_source(&pool).await;
     seed_profile(&pool).await;
