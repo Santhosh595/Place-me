@@ -27,10 +27,10 @@
 use async_trait::async_trait;
 use serde_json::Value;
 
-use career_os_core::enums::{OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::robots::RobotsCache;
 
@@ -126,10 +126,10 @@ impl ResourifyConnector {
 
     async fn get_text(&self, ctx: &Ctx, url: &str) -> Result<String, ConnectorError> {
         let body = ctx.http.get(url).send().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient("resourify", e.to_string())
+            place_me_core::error::Error::connector_transient("resourify", e.to_string())
         })?;
         body.text().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient("resourify", e.to_string())
+            place_me_core::error::Error::connector_transient("resourify", e.to_string())
         })
     }
 }
@@ -163,8 +163,8 @@ impl Connector for ResourifyConnector {
         "resourify"
     }
 
-    fn kind(&self) -> career_os_core::enums::ConnectorKind {
-        career_os_core::enums::ConnectorKind::Perk
+    fn kind(&self) -> place_me_core::enums::ConnectorKind {
+        place_me_core::enums::ConnectorKind::Perk
     }
 
     fn default_schedule(&self) -> &'static str {
@@ -184,7 +184,7 @@ impl Connector for ResourifyConnector {
             // Asked rather than assumed, even though the rule was measured on
             // the date in the module comment.
             if !self.robots.allowed(ctx, &list_url).await {
-                return Err(career_os_core::error::Error::Connector {
+                return Err(place_me_core::error::Error::Connector {
                     connector: "resourify".into(),
                     reason: format!("robots.txt disallows {list_url}"),
                     permanent: true,
@@ -238,7 +238,7 @@ impl Connector for ResourifyConnector {
     fn normalize(&self, raw: RawItem) -> Result<Normalized, NormalizeError> {
         let record = &raw.payload["record"];
         let title = record.get("name").and_then(Value::as_str).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "perk record has no name".into(),
                 field: Some("name".into()),
             }
@@ -251,7 +251,7 @@ impl Connector for ResourifyConnector {
             .get("url")
             .and_then(Value::as_str)
             .filter(|u| u.starts_with("http"))
-            .ok_or_else(|| career_os_core::error::Error::Normalize {
+            .ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "perk record has no offer url".into(),
                 field: Some("url".into()),
             })?;
