@@ -17,12 +17,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use career_os_core::config::{defaults, Config};
-use career_os_core::error::Error;
-use career_os_core::ids::SourceId;
-use career_os_jobs::Disposition;
+use place_me_core::config::{defaults, Config};
+use place_me_core::error::Error;
+use place_me_core::ids::SourceId;
+use place_me_jobs::Disposition;
 
-use career_os_db::repo_ops::{SqliteJobRepo, SqliteSourceRepo};
+use place_me_db::repo_ops::{SqliteJobRepo, SqliteSourceRepo};
 
 use crate::service::Db;
 
@@ -31,7 +31,7 @@ use crate::service::Db;
 /// `cli` depends on `api`, not the reverse, so the trait lives on the `api` side
 /// and is implemented here.
 #[async_trait::async_trait]
-impl career_os_api::BackgroundRunner for Worker {
+impl place_me_api::BackgroundRunner for Worker {
     async fn run_until(
         &self,
         shutdown: std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>,
@@ -47,7 +47,7 @@ impl career_os_api::BackgroundRunner for Worker {
 pub struct Worker {
     db: Db,
     config: Arc<Config>,
-    policy: career_os_jobs::RetryPolicy,
+    policy: place_me_jobs::RetryPolicy,
 }
 
 impl Worker {
@@ -55,7 +55,7 @@ impl Worker {
         Self {
             db,
             config,
-            policy: career_os_jobs::RetryPolicy::default(),
+            policy: place_me_jobs::RetryPolicy::default(),
         }
     }
 
@@ -67,8 +67,8 @@ impl Worker {
     pub async fn run(
         &self,
         handlers: Vec<(
-            career_os_core::enums::JobKind,
-            Arc<dyn career_os_jobs::Handler>,
+            place_me_core::enums::JobKind,
+            Arc<dyn place_me_jobs::Handler>,
         )>,
         shutdown: impl std::future::Future<Output = ()> + Send,
     ) -> Result<(), Error> {
@@ -155,18 +155,18 @@ impl Worker {
     async fn run_one(
         &self,
         jobs: &SqliteJobRepo,
-        kind: career_os_core::enums::JobKind,
-        handler: &dyn career_os_jobs::Handler,
-        job: &career_os_core::models::Job,
+        kind: place_me_core::enums::JobKind,
+        handler: &dyn place_me_jobs::Handler,
+        job: &place_me_core::models::Job,
     ) -> bool {
-        let queued = career_os_jobs::QueuedJob {
+        let queued = place_me_jobs::QueuedJob {
             id: job.id,
             kind: job.kind,
             payload: serde_json::from_value(job.payload.clone()).unwrap_or_else(|_| {
                 // A payload we cannot read is not worth failing the job over; the
                 // handler sees an empty payload and runs for every source, which is
                 // what an unreadable payload most likely meant.
-                career_os_jobs::JobPayload::global()
+                place_me_jobs::JobPayload::global()
             }),
             state: job.state,
             run_at: job.run_at.parse().unwrap_or(chrono::Utc::now()),
@@ -187,7 +187,7 @@ impl Worker {
             Err(e) => {
                 let message = e.to_string();
 
-                match career_os_jobs::classify(
+                match place_me_jobs::classify(
                     &self.policy,
                     job.id,
                     job.attempts,
@@ -240,13 +240,13 @@ impl Worker {
             // The unique index only covers queued rows, so a completed job would
             // be enqueued again on every tick. Ask the history, not just the queue.
             match jobs
-                .exists_for(career_os_core::enums::JobKind::TrustRecheck, &key)
+                .exists_for(place_me_core::enums::JobKind::TrustRecheck, &key)
                 .await
             {
                 Ok(true) => {}
                 Ok(false) => match jobs
                     .enqueue_at_for(
-                        career_os_core::enums::JobKind::TrustRecheck,
+                        place_me_core::enums::JobKind::TrustRecheck,
                         serde_json::json!({ "week": week }),
                         now,
                         key,
@@ -275,19 +275,19 @@ impl Worker {
             // slack argument that the callee discarded, so the comment about it
             // protecting against an early re-enqueue described nothing that
             // happened.
-            let due = career_os_jobs::is_due(&source.schedule, last_run, now);
+            let due = place_me_jobs::is_due(&source.schedule, last_run, now);
 
             if !due {
                 continue;
             }
 
-            let payload = serde_json::to_value(career_os_jobs::JobPayload::source(source.id))
+            let payload = serde_json::to_value(place_me_jobs::JobPayload::source(source.id))
                 .unwrap_or_default();
 
             // Keyed by source, so a source already waiting is not queued again.
             match jobs
                 .enqueue_at_for(
-                    career_os_core::enums::JobKind::Sync,
+                    place_me_core::enums::JobKind::Sync,
                     payload,
                     now,
                     source.id.0.to_string(),
@@ -316,12 +316,12 @@ pub fn default_handlers(
     db: &Db,
     config: Arc<Config>,
 ) -> Vec<(
-    career_os_core::enums::JobKind,
-    Arc<dyn career_os_jobs::Handler>,
+    place_me_core::enums::JobKind,
+    Arc<dyn place_me_jobs::Handler>,
 )> {
     vec![
         (
-            career_os_core::enums::JobKind::Sync,
+            place_me_core::enums::JobKind::Sync,
             Arc::new(SyncHandler {
                 db: Db {
                     pool: db.pool.clone(),
@@ -331,7 +331,7 @@ pub fn default_handlers(
             }),
         ),
         (
-            career_os_core::enums::JobKind::TrustRecheck,
+            place_me_core::enums::JobKind::TrustRecheck,
             Arc::new(TrustRecheckHandler {
                 db: Db {
                     pool: db.pool.clone(),
@@ -339,67 +339,7 @@ pub fn default_handlers(
                 },
             }),
         ),
-        (
-            career_os_core::enums::JobKind::PrepareApplication,
-            Arc::new(PrepareApplicationHandler {
-                db: Db {
-                    pool: db.pool.clone(),
-                    path: db.path.clone(),
-                },
-                config: config.clone(),
-            }),
-        ),
     ]
-}
-
-/// Fills one application form in the shared local browser and leaves it for the
-/// reader to finish. It never clicks submit.
-pub struct PrepareApplicationHandler {
-    db: Db,
-    config: Arc<Config>,
-}
-
-#[async_trait::async_trait]
-impl career_os_jobs::Handler for PrepareApplicationHandler {
-    fn handles(&self, kind: career_os_core::enums::JobKind) -> bool {
-        kind == career_os_core::enums::JobKind::PrepareApplication
-    }
-
-    async fn run(
-        &self,
-        job: &career_os_jobs::QueuedJob,
-    ) -> Result<career_os_jobs::JobResult, Error> {
-        let application_id =
-            job.payload.application_id.as_deref().ok_or_else(|| {
-                Error::validation("job", "applicationId", "missing application id")
-            })?;
-        let site = job
-            .payload
-            .site
-            .as_deref()
-            .ok_or_else(|| Error::validation("job", "site", "missing site"))?;
-        let state = career_os_api::AppState::new(self.config.clone(), self.db.pool.clone());
-        let input = career_os_api::routes_browser::PrepareInput {
-            application_id: application_id.to_string(),
-            site: site.to_string(),
-            url: job.payload.url.clone(),
-            include_phone: job.payload.include_phone,
-        };
-        let value = career_os_api::routes_browser::prepare_draft(&state, input)
-            .await
-            .map_err(|error| error.into_inner())?;
-        let draft = value
-            .get("draft")
-            .and_then(|draft| draft.get("ref"))
-            .and_then(|reference| reference.as_str())
-            .unwrap_or(application_id);
-        tracing::info!(
-            application = application_id,
-            draft = draft,
-            "prepared application"
-        );
-        Ok(career_os_jobs::JobResult::default())
-    }
 }
 
 /// Re-analyses stale trust verdicts and moves items in and out of quarantine.
@@ -408,25 +348,25 @@ pub struct TrustRecheckHandler {
 }
 
 #[async_trait::async_trait]
-impl career_os_jobs::Handler for TrustRecheckHandler {
-    fn handles(&self, kind: career_os_core::enums::JobKind) -> bool {
-        kind == career_os_core::enums::JobKind::TrustRecheck
+impl place_me_jobs::Handler for TrustRecheckHandler {
+    fn handles(&self, kind: place_me_core::enums::JobKind) -> bool {
+        kind == place_me_core::enums::JobKind::TrustRecheck
     }
 
     async fn run(
         &self,
-        _job: &career_os_jobs::QueuedJob,
-    ) -> Result<career_os_jobs::JobResult, Error> {
-        let repo = career_os_db::repo_trust::TrustRepo::new(self.db.pool.clone());
-        let cache = career_os_trust::DomainCache::new();
-        let reputation = career_os_trust::ReputationProviders::from_env();
-        let out = career_os_db::repo_trust::run_recheck(
+        _job: &place_me_jobs::QueuedJob,
+    ) -> Result<place_me_jobs::JobResult, Error> {
+        let repo = place_me_db::repo_trust::TrustRepo::new(self.db.pool.clone());
+        let cache = place_me_trust::DomainCache::new();
+        let reputation = place_me_trust::ReputationProviders::from_env();
+        let out = place_me_db::repo_trust::run_recheck(
             &repo,
-            &career_os_db::repo_trust::TrustNetwork {
+            &place_me_db::repo_trust::TrustNetwork {
                 cache: &cache,
                 reputation: &reputation,
             },
-            &career_os_db::repo_trust::RecheckSweep {
+            &place_me_db::repo_trust::RecheckSweep {
                 now: chrono::Utc::now(),
                 max_age_days: RECHECK_AGE_DAYS,
                 limit: RECHECK_BATCH,
@@ -446,7 +386,7 @@ impl career_os_jobs::Handler for TrustRecheckHandler {
         // Re-checking nothing is a success, not a failure: a fresh database has no
         // verdicts, and a job that failed on every quiet week would burn its
         // attempts and alert the operator about nothing.
-        Ok(career_os_jobs::JobResult::default())
+        Ok(place_me_jobs::JobResult::default())
     }
 }
 
@@ -462,15 +402,12 @@ pub struct SyncHandler {
 }
 
 #[async_trait::async_trait]
-impl career_os_jobs::Handler for SyncHandler {
-    fn handles(&self, kind: career_os_core::enums::JobKind) -> bool {
-        kind == career_os_core::enums::JobKind::Sync
+impl place_me_jobs::Handler for SyncHandler {
+    fn handles(&self, kind: place_me_core::enums::JobKind) -> bool {
+        kind == place_me_core::enums::JobKind::Sync
     }
 
-    async fn run(
-        &self,
-        job: &career_os_jobs::QueuedJob,
-    ) -> Result<career_os_jobs::JobResult, Error> {
+    async fn run(&self, job: &place_me_jobs::QueuedJob) -> Result<place_me_jobs::JobResult, Error> {
         // A global sync runs every enabled source, which is what the manual
         // endpoint enqueues when no source is named.
         let sources: Vec<SourceId> = match job.payload.parses() {
@@ -488,10 +425,10 @@ impl career_os_jobs::Handler for SyncHandler {
         if sources.is_empty() {
             // Nothing to do is a success: a scheduled run on a database with no
             // enabled sources is a no-op, not a failure to retry.
-            return Ok(career_os_jobs::JobResult::default());
+            return Ok(place_me_jobs::JobResult::default());
         }
 
-        let mut result = career_os_jobs::JobResult::default();
+        let mut result = place_me_jobs::JobResult::default();
         let mut last_error = None;
 
         for id in sources {
@@ -520,7 +457,6 @@ impl career_os_jobs::Handler for SyncHandler {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_jobs::Handler;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     async fn db() -> Db {
@@ -542,20 +478,20 @@ mod tests {
     }
 
     #[async_trait::async_trait]
-    impl career_os_jobs::Handler for CountingHandler {
-        fn handles(&self, kind: career_os_core::enums::JobKind) -> bool {
-            kind == career_os_core::enums::JobKind::Sync
+    impl place_me_jobs::Handler for CountingHandler {
+        fn handles(&self, kind: place_me_core::enums::JobKind) -> bool {
+            kind == place_me_core::enums::JobKind::Sync
         }
 
         async fn run(
             &self,
-            _job: &career_os_jobs::QueuedJob,
-        ) -> Result<career_os_jobs::JobResult, Error> {
+            _job: &place_me_jobs::QueuedJob,
+        ) -> Result<place_me_jobs::JobResult, Error> {
             self.runs.fetch_add(1, Ordering::SeqCst);
             if self.fail {
                 return Err(Error::Internal("upstream is down".into()));
             }
-            Ok(career_os_jobs::JobResult {
+            Ok(place_me_jobs::JobResult {
                 accepted: 2,
                 duplicates: 1,
                 ..Default::default()
@@ -596,7 +532,7 @@ mod tests {
         let jobs = SqliteJobRepo::new(d.pool.clone());
         let id = jobs
             .enqueue_at(
-                career_os_core::enums::JobKind::Prune,
+                place_me_core::enums::JobKind::Prune,
                 serde_json::json!({}),
                 chrono::Utc::now(),
             )
@@ -620,7 +556,7 @@ mod tests {
         let job = listed.iter().find(|j| j.id == id).expect("job present");
         assert_ne!(
             job.state,
-            career_os_core::enums::JobState::Failed,
+            place_me_core::enums::JobState::Failed,
             "an unhandled job must not be marked failed"
         );
     }
@@ -631,9 +567,9 @@ mod tests {
         // as due and enqueues it again, forever.
         let d = db().await;
         SqliteSourceRepo::new(d.pool.clone())
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id: SourceId::new(),
-                r#type: career_os_core::enums::SourceType::Import,
+                r#type: place_me_core::enums::SourceType::Import,
                 name: "always due".into(),
                 enabled: true,
                 // A schedule that is due every minute.
@@ -643,7 +579,7 @@ mod tests {
                 last_success_at: None,
                 last_error: None,
                 consecutive_failures: 0,
-                health: career_os_core::enums::SourceHealth::Stale,
+                health: place_me_core::enums::SourceHealth::Stale,
             })
             .await
             .expect("upsert");
@@ -663,7 +599,7 @@ mod tests {
             .await
             .expect("list")
             .into_iter()
-            .filter(|j| j.kind == career_os_core::enums::JobKind::Sync)
+            .filter(|j| j.kind == place_me_core::enums::JobKind::Sync)
             .count();
 
         assert_eq!(
@@ -676,9 +612,9 @@ mod tests {
     async fn a_disabled_source_is_never_enqueued() {
         let d = db().await;
         SqliteSourceRepo::new(d.pool.clone())
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id: SourceId::new(),
-                r#type: career_os_core::enums::SourceType::Import,
+                r#type: place_me_core::enums::SourceType::Import,
                 name: "paused".into(),
                 enabled: false,
                 schedule: "* * * * *".into(),
@@ -687,7 +623,7 @@ mod tests {
                 last_success_at: None,
                 last_error: None,
                 consecutive_failures: 0,
-                health: career_os_core::enums::SourceHealth::Disabled,
+                health: place_me_core::enums::SourceHealth::Disabled,
             })
             .await
             .expect("upsert");
@@ -707,7 +643,7 @@ mod tests {
         assert!(
             !listed
                 .iter()
-                .any(|j| j.kind == career_os_core::enums::JobKind::Sync),
+                .any(|j| j.kind == place_me_core::enums::JobKind::Sync),
             "a disabled source must never enqueue a sync, got {listed:?}"
         );
     }
@@ -723,7 +659,7 @@ mod tests {
         let first = jobs.list(100).await.expect("list");
         let recheck = first
             .iter()
-            .find(|job| job.kind == career_os_core::enums::JobKind::TrustRecheck)
+            .find(|job| job.kind == place_me_core::enums::JobKind::TrustRecheck)
             .expect("weekly recheck");
         jobs.complete(recheck.id, Ok(()))
             .await
@@ -736,7 +672,7 @@ mod tests {
         let second = jobs.list(100).await.expect("list");
         let count = second
             .iter()
-            .filter(|job| job.kind == career_os_core::enums::JobKind::TrustRecheck)
+            .filter(|job| job.kind == place_me_core::enums::JobKind::TrustRecheck)
             .count();
         assert_eq!(
             count, 1,
@@ -753,17 +689,17 @@ mod tests {
             db: d,
             config: Arc::new(Config::default()),
         };
-        let job = career_os_jobs::QueuedJob {
-            id: career_os_core::ids::JobId::new(),
-            kind: career_os_core::enums::JobKind::Sync,
-            payload: career_os_jobs::JobPayload::global(),
-            state: career_os_core::enums::JobState::Running,
+        let job = place_me_jobs::QueuedJob {
+            id: place_me_core::ids::JobId::new(),
+            kind: place_me_core::enums::JobKind::Sync,
+            payload: place_me_jobs::JobPayload::global(),
+            state: place_me_core::enums::JobState::Running,
             run_at: chrono::Utc::now(),
             attempts: 0,
             last_error: None,
         };
 
-        let result = career_os_jobs::Handler::run(&handler, &job)
+        let result = place_me_jobs::Handler::run(&handler, &job)
             .await
             .expect("must not error");
         assert!(result.is_empty());
@@ -777,7 +713,7 @@ mod tests {
         let jobs = SqliteJobRepo::new(d.pool.clone());
         let id = jobs
             .enqueue_at(
-                career_os_core::enums::JobKind::Sync,
+                place_me_core::enums::JobKind::Sync,
                 serde_json::json!({}),
                 chrono::Utc::now(),
             )
@@ -789,9 +725,9 @@ mod tests {
 
         let (tx, rx) = tokio::sync::oneshot::channel::<()>();
         let w = Arc::new(worker);
-        let h: Arc<dyn career_os_jobs::Handler> = Arc::clone(&handler) as Arc<_>;
+        let h: Arc<dyn place_me_jobs::Handler> = Arc::clone(&handler) as Arc<_>;
         let task = tokio::spawn(async move {
-            w.run(vec![(career_os_core::enums::JobKind::Sync, h)], async {
+            w.run(vec![(place_me_core::enums::JobKind::Sync, h)], async {
                 let _ = rx.await;
             })
             .await
@@ -820,7 +756,7 @@ mod tests {
             .iter()
             .find(|j| j.id == id)
             .unwrap_or_else(|| panic!("job {id} missing from {listed:?}"));
-        assert_eq!(mine.state, career_os_core::enums::JobState::Done);
+        assert_eq!(mine.state, place_me_core::enums::JobState::Done);
         assert!(mine.last_error.is_none());
     }
 
@@ -831,7 +767,7 @@ mod tests {
         let d = db().await;
         let jobs = SqliteJobRepo::new(d.pool.clone());
         jobs.enqueue_at(
-            career_os_core::enums::JobKind::Sync,
+            place_me_core::enums::JobKind::Sync,
             serde_json::json!({}),
             chrono::Utc::now(),
         )
@@ -840,11 +776,11 @@ mod tests {
 
         let handler = Arc::new(CountingHandler::new(true));
         let w = Arc::new(Worker::new(d, Arc::new(Config::default())));
-        let h: Arc<dyn career_os_jobs::Handler> = Arc::clone(&handler) as Arc<_>;
+        let h: Arc<dyn place_me_jobs::Handler> = Arc::clone(&handler) as Arc<_>;
 
         let (tx, rx) = tokio::sync::oneshot::channel::<()>();
         let task = tokio::spawn(async move {
-            w.run(vec![(career_os_core::enums::JobKind::Sync, h)], async {
+            w.run(vec![(place_me_core::enums::JobKind::Sync, h)], async {
                 let _ = rx.await;
             })
             .await
@@ -862,7 +798,7 @@ mod tests {
         let listed = jobs.list(50).await.expect("list");
         assert_ne!(
             listed[0].state,
-            career_os_core::enums::JobState::Done,
+            place_me_core::enums::JobState::Done,
             "a failed job must not be recorded as done"
         );
         assert!(
@@ -872,50 +808,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn prepare_handler_refuses_a_payload_without_an_application() {
-        let handler = PrepareApplicationHandler {
-            db: db().await,
-            config: Arc::new(Config::default()),
-        };
-        let job = career_os_jobs::QueuedJob {
-            id: career_os_core::ids::JobId::new(),
-            kind: career_os_core::enums::JobKind::PrepareApplication,
-            payload: career_os_jobs::JobPayload::global(),
-            state: career_os_core::enums::JobState::Running,
-            run_at: chrono::Utc::now(),
-            attempts: 1,
-            last_error: None,
-        };
-        let error = handler.run(&job).await.expect_err("missing application id");
-        assert!(
-            matches!(error, Error::Validation { .. }),
-            "a malformed queue payload must fail permanently, got {error:?}"
-        );
-    }
-
-    #[tokio::test]
     async fn only_kinds_with_real_work_have_a_handler_by_default() {
         // Registering the remaining kinds as no-ops would report success for work
-        // that never happened. `Sync`, `TrustRecheck` and `PrepareApplication` do
-        // real work; `notify`, `verify_links`, `digest` and `prune` still do not,
-        // and stay unregistered.
+        // that never happened. `Sync` and `TrustRecheck` do real work; `notify`,
+        // `verify_links`, `digest` and `prune` still do not, and stay unregistered.
         let d = db().await;
         let handlers = default_handlers(&d, Arc::new(Config::default()));
 
-        let kinds: Vec<career_os_core::enums::JobKind> = handlers.iter().map(|(k, _)| *k).collect();
-        assert!(kinds.contains(&career_os_core::enums::JobKind::Sync));
-        assert!(kinds.contains(&career_os_core::enums::JobKind::TrustRecheck));
-        assert!(kinds.contains(&career_os_core::enums::JobKind::PrepareApplication));
+        let kinds: Vec<place_me_core::enums::JobKind> = handlers.iter().map(|(k, _)| *k).collect();
+        assert!(kinds.contains(&place_me_core::enums::JobKind::Sync));
+        assert!(kinds.contains(&place_me_core::enums::JobKind::TrustRecheck));
         assert_eq!(
             handlers.len(),
-            3,
+            2,
             "only kinds with real handlers should be registered, got {kinds:?}"
         );
         for unhandled in [
-            career_os_core::enums::JobKind::Notify,
-            career_os_core::enums::JobKind::VerifyLinks,
-            career_os_core::enums::JobKind::Digest,
-            career_os_core::enums::JobKind::Prune,
+            place_me_core::enums::JobKind::Notify,
+            place_me_core::enums::JobKind::VerifyLinks,
+            place_me_core::enums::JobKind::Digest,
+            place_me_core::enums::JobKind::Prune,
         ] {
             assert!(
                 !kinds.contains(&unhandled),

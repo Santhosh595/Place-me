@@ -1,4 +1,4 @@
-//! Argument parsing and subcommand dispatch for the `career-os` binary.
+//! Argument parsing and subcommand dispatch for the `place-me` binary.
 //!
 //! Parsing lives here rather than in `main.rs` so it is testable without spawning a
 //! process, and so `--help` output and the actual accepted grammar cannot drift.
@@ -6,15 +6,14 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub mod bot;
 pub mod reminders;
 pub mod seed;
 pub mod service;
 pub mod sync;
 pub mod worker;
 
-use career_os_core::config::Config;
-use career_os_core::error::Error;
+use place_me_core::config::Config;
+use place_me_core::error::Error;
 
 /// One subcommand.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,11 +42,6 @@ pub enum Command {
     SeedDemo,
     /// Print the resolved configuration as JSON.
     Config,
-    /// Run the Telegram bot (long polling).
-    ///
-    /// Needs `CAREER_OS_TELEGRAM_BOT_TOKEN`. Answers nobody unless
-    /// `CAREER_OS_TELEGRAM_ALLOWED_USERS` is also set.
-    Bot,
     /// Print usage and exit. Touches nothing, so it works on a broken install.
     Help,
 }
@@ -63,7 +57,6 @@ impl Command {
             Self::Doctor => "doctor",
             Self::SeedDemo => "seed-demo",
             Self::Config => "config",
-            Self::Bot => "bot",
             Self::Help => "help",
         }
     }
@@ -245,15 +238,15 @@ impl Cli {
         })
     }
 
-    /// The help text, which is also what `career-os help` prints.
+    /// The help text, which is also what `place-me help` prints.
     pub fn usage() -> String {
         format!(
-            "career-os {version}
+            "place-me {version}
 
 A local-first career tracker.
 
 USAGE
-    career-os [OPTIONS] <COMMAND>
+    place-me [OPTIONS] <COMMAND>
 
 COMMANDS
     start          Run the HTTP server
@@ -264,26 +257,20 @@ COMMANDS
     doctor         Print the resolved configuration and per-source health
     seed-demo      Populate the database with demo data
     config         Print the resolved configuration as JSON
-    bot            Run the Telegram bot (long polling)
-
-ENVIRONMENT (bot)
-    CAREER_OS_TELEGRAM_BOT_TOKEN      Bot token. Required; read from the env only.
-    CAREER_OS_TELEGRAM_ALLOWED_USERS  Comma-separated Telegram user ids. If unset,
-                                      the bot answers nobody.
 
 OPTIONS
     --db <PATH>    Use this database file instead of the default
     --bind <ADDR>  Bind address for `start` (default 127.0.0.1:4000, or
-                   CAREER_OS_BIND / CAREER_OS_PORT). `--bind` wins over the
+                   PLACE_ME_BIND / PLACE_ME_PORT). `--bind` wins over the
                    environment, which wins over the default.
     -h, --help     Print this help
     -V, --version  Print the version
 
 EXAMPLES
-    career-os start
-    career-os sync --force
-    career-os backup ~/backups/
-    career-os restore ~/backups/career-os-2026-10-01.db --force
+    place-me start
+    place-me sync --force
+    place-me backup ~/backups/
+    place-me restore ~/backups/place-me-2026-10-01.db --force
 ",
             version = env!("CARGO_PKG_VERSION")
         )
@@ -298,7 +285,6 @@ fn no_args(name: &str, tail: &[String]) -> Result<Command, String> {
             "verify" => Command::Verify,
             "doctor" => Command::Doctor,
             "seed-demo" => Command::SeedDemo,
-            "bot" => Command::Bot,
             _ => Command::Config,
         }),
     }
@@ -334,7 +320,7 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
             Ok(())
         }
         Command::Doctor => {
-            println!("career-os {}", env!("CARGO_PKG_VERSION"));
+            println!("place-me {}", env!("CARGO_PKG_VERSION"));
             println!("environment:  {}", config.app_env.as_str());
             println!("bind:         {}", config.bind);
             println!("timezone:     {}", config.timezone);
@@ -378,11 +364,11 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
         Command::Verify => {
             let db_path = resolve_db_path(cli, &config);
             let db = service::Db::open(&db_path).await?;
-            let report = career_os_db::verify::verify(&db.pool, chrono::Utc::now()).await;
+            let report = place_me_db::verify::verify(&db.pool, chrono::Utc::now()).await;
 
             print!("{}", report.render());
 
-            // A non-zero exit so `career-os verify && deploy` does the right thing.
+            // A non-zero exit so `place-me verify && deploy` does the right thing.
             if !report.ok {
                 return Err(Error::Internal(format!(
                     "{} problem(s) found; see above",
@@ -399,7 +385,7 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
             // are mixed in. Seeding is idempotent, so this does not stop a
             // production database from being seeded by other means -- it stops the
             // documented command from doing it.
-            if config.app_env == career_os_core::config::Environment::Production {
+            if config.app_env == place_me_core::config::Environment::Production {
                 return Err(Error::Internal(
                     "seed-demo refuses to run with APP_ENV=production; it would mix demo rows into a live database"
                         .into(),
@@ -413,15 +399,6 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
                 .map_err(|e| Error::Internal(format!("seed-demo failed: {e}")))?;
             println!("{report}");
             Ok(())
-        }
-
-        Command::Bot => {
-            // The bot needs a runtime and the database, because `/deadlines` reads
-            // the same closing-soon rows the web screen shows.
-            let db_path = resolve_db_path(cli, &config);
-            let db = service::Db::open(&db_path).await?;
-            let tz: chrono_tz::Tz = config.timezone.parse().unwrap_or(chrono_tz::UTC);
-            crate::bot::run(db, tz).await.map_err(Error::Internal)
         }
 
         Command::Start { .. } | Command::Backup { .. } | Command::Restore { .. } => {
@@ -474,7 +451,7 @@ pub fn load_config() -> Result<Config, Error> {
 pub fn resolve_db_path(cli: &Cli, config: &Config) -> PathBuf {
     match &cli.db_path {
         Some(p) => p.clone(),
-        None => career_os_core::paths::database_path(config),
+        None => place_me_core::paths::database_path(config),
     }
 }
 
@@ -584,7 +561,7 @@ mod tests {
 
     #[test]
     fn help_and_version_need_no_io() {
-        // `career-os --help` must work even when the database is corrupt.
+        // `place-me --help` must work even when the database is corrupt.
         let got = Cli::parse(&args(&["--help"])).expect("parse");
         assert!(got.needs_no_io());
         assert_eq!(got.command, Command::Help);
@@ -640,11 +617,11 @@ mod tests {
         // "production" as development would let the check pass for the wrong reason.
         assert_eq!(
             config_with_env("production").app_env,
-            career_os_core::config::Environment::Production
+            place_me_core::config::Environment::Production
         );
         assert_eq!(
             config_with_env("development").app_env,
-            career_os_core::config::Environment::Development
+            place_me_core::config::Environment::Development
         );
     }
 }
