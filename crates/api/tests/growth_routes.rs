@@ -13,15 +13,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 fn temp_dir() -> PathBuf {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let dir = std::env::temp_dir().join(format!("career-os-growth-test-{stamp}"));
+    let dir = std::env::temp_dir().join(format!("place-me-growth-test-{stamp}"));
     std::fs::create_dir_all(&dir).expect("temp dir");
     dir
 }
@@ -31,7 +31,7 @@ async fn fresh() -> axum::Router {
         data_dir: Some(temp_dir()),
         ..Config::default()
     };
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     router(AppState::new(Arc::new(config), pool))
