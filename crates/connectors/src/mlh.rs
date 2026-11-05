@@ -17,10 +17,10 @@ use async_trait::async_trait;
 use chrono::{Datelike, Utc};
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, looks_remote, parse_date, pick};
 
@@ -68,7 +68,7 @@ impl Connector for MLHConnector {
             match fetch_page(ctx, &url).await {
                 Ok(raws) if !raws.is_empty() => return Ok(raws),
                 Ok(_) => {
-                    last_error = Some(career_os_core::error::Error::connector_transient(
+                    last_error = Some(place_me_core::error::Error::connector_transient(
                         "mlh",
                         format!("{url} embedded no upcoming events"),
                     ));
@@ -77,7 +77,7 @@ impl Connector for MLHConnector {
             }
         }
         Err(last_error.unwrap_or_else(|| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "mlh",
                 "no MLH season page could be read",
             )
@@ -88,7 +88,7 @@ impl Connector for MLHConnector {
         let payload = &raw.payload;
 
         let title = pick(payload, &["title", "name"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "hackathon has no title".into(),
                 field: Some("title".into()),
             }
@@ -116,7 +116,7 @@ impl Connector for MLHConnector {
                 url.to_string()
             }
         })
-        .ok_or_else(|| career_os_core::error::Error::Normalize {
+        .ok_or_else(|| place_me_core::error::Error::Normalize {
             reason: "hackathon has no url".into(),
             field: Some("url".into()),
         })?;
@@ -212,7 +212,7 @@ async fn fetch_page(ctx: &Ctx, url: &str) -> Result<Vec<RawItem>, ConnectorError
         .send()
         .await
         .map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "mlh",
                 format!("request to {url} failed: {e}"),
             )
@@ -224,7 +224,7 @@ async fn fetch_page(ctx: &Ctx, url: &str) -> Result<Vec<RawItem>, ConnectorError
     }
 
     let bytes = response.bytes().await.map_err(|e| {
-        career_os_core::error::Error::connector_transient("mlh", format!("reading {url}: {e}"))
+        place_me_core::error::Error::connector_transient("mlh", format!("reading {url}: {e}"))
     })?;
 
     // HTML is the expected shape here, so the generic "HTML where structured
@@ -232,7 +232,7 @@ async fn fetch_page(ctx: &Ctx, url: &str) -> Result<Vec<RawItem>, ConnectorError
     // has no `data-page` block and is reported by the parser below.
     let html = String::from_utf8_lossy(&bytes);
     let payload = extract_data_page(&html).ok_or_else(|| {
-        career_os_core::error::Error::connector_transient(
+        place_me_core::error::Error::connector_transient(
             "mlh",
             format!("{url} had no Inertia data-page JSON"),
         )
