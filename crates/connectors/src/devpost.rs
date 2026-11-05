@@ -11,10 +11,10 @@ use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, looks_like_error_page, looks_remote, parse_date, pick};
 use crate::robots::RobotsCache;
@@ -56,7 +56,7 @@ impl DevpostConnector {
     /// owns the single request.
     pub async fn fetch_page(&self, ctx: &Ctx, url: &str) -> Result<Vec<RawItem>, ConnectorError> {
         let body = ctx.http.get(url).send().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "devpost",
                 format!("request to {url} failed: {e}"),
             )
@@ -68,14 +68,14 @@ impl DevpostConnector {
         }
 
         let bytes = body.bytes().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "devpost",
                 format!("reading {url}: {e}"),
             )
         })?;
 
         if let Some(reason) = looks_like_error_page(&bytes) {
-            return Err(career_os_core::error::Error::connector_transient(
+            return Err(place_me_core::error::Error::connector_transient(
                 "devpost",
                 format!("upstream returned a bot-check page, not data: {reason}"),
             ));
@@ -83,7 +83,7 @@ impl DevpostConnector {
 
         let text = String::from_utf8_lossy(&bytes);
         let payload: Value = serde_json::from_str(&text).map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "devpost",
                 format!("response was not JSON: {e}"),
             )
@@ -120,7 +120,7 @@ impl Connector for DevpostConnector {
         // Paging is capped at a handful of pages: this is a polling connector, not a
         // crawler, and an uncapped loop would hammer a site that never asked us to.
         if !self.robots.allowed(ctx, LIST_URL).await {
-            return Err(career_os_core::error::Error::connector_permanent(
+            return Err(place_me_core::error::Error::connector_permanent(
                 "devpost",
                 format!("robots.txt disallows {LIST_URL}"),
             ));
@@ -144,7 +144,7 @@ impl Connector for DevpostConnector {
         let payload = &raw.payload;
 
         let title = pick(payload, &["title", "name"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "hackathon has no title".into(),
                 field: Some("title".into()),
             }
@@ -155,7 +155,7 @@ impl Connector for DevpostConnector {
             .to_string();
 
         let url = pick(payload, &["apply_url", "url", "hackathon_url"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "hackathon has no url".into(),
                 field: Some("url".into()),
             }
@@ -322,7 +322,7 @@ mod tests {
 
     #[test]
     fn a_real_row_normalizes_with_a_title_and_url() {
-        let c = DevpostConnector::new(career_os_core::ids::SourceId::new(), chrono_tz::UTC);
+        let c = DevpostConnector::new(place_me_core::ids::SourceId::new(), chrono_tz::UTC);
         let raw = entries_to_raw(&fixture());
         let n = c
             .normalize(raw.into_iter().next().expect("first row"))
@@ -345,7 +345,7 @@ mod tests {
     fn submission_dates_become_a_real_deadline() {
         // `submission_period_dates` is "Aug 31 - Oct 23, 2026". If this parses, the
         // item is not stranded in needs-date and closing-soon reminders can fire.
-        let c = DevpostConnector::new(career_os_core::ids::SourceId::new(), chrono_tz::UTC);
+        let c = DevpostConnector::new(place_me_core::ids::SourceId::new(), chrono_tz::UTC);
         let raw = entries_to_raw(&fixture());
         let parsed: Vec<_> = raw
             .into_iter()
