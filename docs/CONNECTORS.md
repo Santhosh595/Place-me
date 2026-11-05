@@ -31,7 +31,7 @@ there, but no HTTP surface exposes it yet.
 
 ## Adding one
 
-A connector implements `Connector` from `career_os_core::traits`:
+A connector implements `Connector` from `place_me_core::traits`:
 
 ```rust
 #[async_trait]
@@ -94,8 +94,8 @@ against it.
 ## Checking a connector works
 
 ```bash
-career-os doctor              # per-source health line, one row per connector
-career-os sync <source-name>  # run one source now
+place-me doctor              # per-source health line, one row per connector
+place-me sync <source-name>  # run one source now
 ```
 
 `doctor` prints `ok` or `FAIL` with item count and duration per source, and names
