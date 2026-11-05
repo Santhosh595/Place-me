@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-use career_os_core::agent::types::{redact, ProviderConfig};
+use place_me_core::agent::types::{redact, ProviderConfig};
 
 /// How long a model list request may take. Listing is a cheap GET, but a hosted
 /// provider can still be slow to answer it, so it gets its own ceiling rather
