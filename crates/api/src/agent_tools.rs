@@ -6,21 +6,20 @@
 
 use serde_json::{json, Value};
 
-use career_os_core::agent::doctor::{tail_log_file, LogLevel};
-use career_os_core::agent::memory::MemoryKind;
-use career_os_core::agent::privacy::redact_personal;
-use career_os_core::agent::tools::MAX_RESULT_BYTES;
-use career_os_core::content::{self, NewContentPost};
-use career_os_core::enums::{
+use place_me_core::agent::doctor::{tail_log_file, LogLevel};
+use place_me_core::agent::memory::MemoryKind;
+use place_me_core::agent::privacy::redact_personal;
+use place_me_core::agent::tools::MAX_RESULT_BYTES;
+use place_me_core::enums::{
     ApplicationStatus, Channel, JobState, OpportunityStatus, ReminderTargetType, SkillStatus,
 };
-use career_os_core::ids::{ApplicationId, MilestoneId, OpportunityId};
-use career_os_core::models::{
+use place_me_core::ids::{ApplicationId, MilestoneId, OpportunityId};
+use place_me_core::models::{
     ApplicationInput, ApplicationPatch, GoalInput, ReminderInput, SkillInput,
 };
-use career_os_core::paths::backend_log_path;
-use career_os_core::roadmap::{MilestoneStatus, MilestoneTag};
-use career_os_db::repo_roadmap::{MilestoneInput, MilestonePatch};
+use place_me_core::paths::backend_log_path;
+use place_me_core::roadmap::{MilestoneStatus, MilestoneTag};
+use place_me_db::repo_roadmap::{MilestoneInput, MilestonePatch};
 
 use crate::state::AppState;
 
@@ -31,7 +30,7 @@ fn err(error: impl std::fmt::Display) -> String {
 /// Whether the reader allows personal details in prompts. Defaults to `false`
 /// when the settings row cannot be read: a broken read must not widen access.
 async fn share_personal_details(state: &AppState) -> Result<bool, String> {
-    career_os_db::repo_agent::SqliteAgentRepo::new(state.pool.clone())
+    place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone())
         .settings()
         .await
         .map(|settings| settings.share_personal_details)
@@ -39,7 +38,7 @@ async fn share_personal_details(state: &AppState) -> Result<bool, String> {
 }
 
 async fn personal_literals(state: &AppState) -> Result<Vec<String>, String> {
-    let profile = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
+    let profile = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
         .get()
         .await
         .map_err(err)?;
@@ -69,7 +68,7 @@ const WEB_RESEARCH_BODY_CAP: usize = 8 * 1024 * 1024;
 const WEB_RESEARCH_EXCERPT_CHARS: usize = 420;
 
 async fn fetch_public_json(url: reqwest::Url) -> Result<Value, String> {
-    let client = career_os_trust::ssrf::client_builder()
+    let client = place_me_trust::ssrf::client_builder()
         .connect_timeout(std::time::Duration::from_secs(10))
         .timeout(std::time::Duration::from_secs(20))
         .redirect(reqwest::redirect::Policy::none())
@@ -78,7 +77,7 @@ async fn fetch_public_json(url: reqwest::Url) -> Result<Value, String> {
 
     let mut current = url;
     for _ in 0..3 {
-        career_os_trust::ssrf::check_url(&current)
+        place_me_trust::ssrf::check_url(&current)
             .await
             .map_err(|e| {
                 format!(
@@ -381,7 +380,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .unwrap_or(10)
                 .clamp(1, 20) as u32;
             let repo =
-                career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+                place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
             let rows = if query.trim().is_empty() {
                 repo.live(state.now(), 100).await.map_err(err)?
             } else {
@@ -482,110 +481,8 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 },
             })))
         }
-        "private_browser" => {
-            let action = args
-                .get("action")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
-            let run_id = args
-                .get("runId")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
-            if action == "status" {
-                let value = state
-                    .browser
-                    .call(&state.config, "GET", "/private/status", None)
-                    .await
-                    .map_err(err)?;
-                return Ok(bounded(value));
-            }
-            if action == "open" {
-                let site = args.get("site").and_then(Value::as_str).unwrap_or("");
-                let url = args.get("url").and_then(Value::as_str).unwrap_or("");
-                let value = state
-                    .browser
-                    .call(
-                        &state.config,
-                        "POST",
-                        "/private/runs",
-                        Some(json!({"site": site, "url": url, "agentAccess": true})),
-                    )
-                    .await
-                    .map_err(err)?;
-                return Ok(bounded(value));
-            }
-            if run_id.is_empty() {
-                return Err("that browser action needs a runId".to_string());
-            }
-            if action == "close" {
-                let value = state
-                    .browser
-                    .call(
-                        &state.config,
-                        "POST",
-                        &format!("/private/runs/{run_id}/close"),
-                        Some(json!({})),
-                    )
-                    .await
-                    .map_err(err)?;
-                return Ok(bounded(value));
-            }
-            if action == "read" {
-                let value = state
-                    .browser
-                    .call(
-                        &state.config,
-                        "POST",
-                        &format!("/private/runs/{run_id}/act"),
-                        Some(json!({"action": "read"})),
-                    )
-                    .await
-                    .map_err(err)?;
-                return Ok(bounded(value));
-            }
-            let body = json!({
-                "action": action,
-                "selector": args.get("selector"),
-                "text": args.get("text"),
-                "value": args.get("value"),
-                "key": args.get("key"),
-                "amount": args.get("amount"),
-                "reason": args.get("reason").and_then(Value::as_str).unwrap_or("agent requested"),
-                "url": args.get("url"),
-            });
-            let proposed = state
-                .browser
-                .call(
-                    &state.config,
-                    "POST",
-                    &format!("/private/runs/{run_id}/act"),
-                    Some(body),
-                )
-                .await
-                .map_err(err)?;
-            let Some(action_id) = proposed
-                .pointer("/pending/id")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-            else {
-                return Ok(bounded(proposed));
-            };
-            let approved = state
-                .browser
-                .call(
-                    &state.config,
-                    "POST",
-                    &format!("/private/runs/{run_id}/actions/{action_id}/approve"),
-                    Some(json!({"approve": true})),
-                )
-                .await
-                .map_err(err)?;
-            Ok(bounded(approved))
-        }
         "list_skills" => {
-            let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+            let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
                 .list()
                 .await
                 .map_err(err)?;
@@ -605,7 +502,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             Ok(bounded(json!({ "items": items, "count": items.len() })))
         }
         "list_goals" => {
-            let goals = career_os_db::repo_track::SqliteGoalRepo::new(state.pool.clone())
+            let goals = place_me_db::repo_track::SqliteGoalRepo::new(state.pool.clone())
                 .list()
                 .await
                 .map_err(err)?;
@@ -628,7 +525,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
         }
         "get_roadmap" => {
             let milestones =
-                career_os_db::repo_roadmap::SqliteMilestoneRepo::new(state.pool.clone())
+                place_me_db::repo_roadmap::SqliteMilestoneRepo::new(state.pool.clone())
                     .list()
                     .await
                     .map_err(err)?;
@@ -651,7 +548,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             Ok(bounded(json!({ "items": items, "count": items.len() })))
         }
         "list_applications" => {
-            let apps = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
+            let apps = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
                 .list()
                 .await
                 .map_err(err)?;
@@ -671,7 +568,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
         }
         "get_profile" => {
             let share = share_personal_details(state).await?;
-            let profile = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
+            let profile = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
                 .get()
                 .await
                 .map_err(err)?;
@@ -704,7 +601,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .clamp(1, 90) as i64;
             let today = state.today();
             let since = today - chrono::Duration::days(days);
-            let repo = career_os_db::repo_activity::SqliteActivityRepo::new(state.pool.clone());
+            let repo = place_me_db::repo_activity::SqliteActivityRepo::new(state.pool.clone());
             let rows = repo.list_since(since).await.map_err(err)?;
             let streak = repo.combined_streak(today).await.map_err(err)?;
             let items: Vec<Value> = rows
@@ -733,7 +630,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             })))
         }
         "list_reminders" => {
-            let rows = career_os_db::repo_ops::SqliteReminderRepo::new(state.pool.clone())
+            let rows = place_me_db::repo_ops::SqliteReminderRepo::new(state.pool.clone())
                 .list(false)
                 .await
                 .map_err(err)?;
@@ -765,7 +662,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .and_then(Value::as_u64)
                 .unwrap_or(12)
                 .clamp(1, 20) as u32;
-            let repo = career_os_db::repo_memory::SqliteMemoryRepo::new(state.pool.clone());
+            let repo = place_me_db::repo_memory::SqliteMemoryRepo::new(state.pool.clone());
             let rows = if query.is_empty() {
                 repo.list(limit).await.map_err(err)?
             } else {
@@ -810,7 +707,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .unwrap_or("")
                 .trim();
             let (memory, created) =
-                career_os_db::repo_memory::SqliteMemoryRepo::new(state.pool.clone())
+                place_me_db::repo_memory::SqliteMemoryRepo::new(state.pool.clone())
                     .create(kind, content, None, state.now())
                     .await
                     .map_err(err)?;
@@ -820,109 +717,6 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 "id": memory.id.to_string(),
                 "kind": memory.kind.as_str(),
                 "content": memory.content,
-            }))
-        }
-        "list_content_queue" => {
-            let limit = args
-                .get("limit")
-                .and_then(Value::as_u64)
-                .unwrap_or(50)
-                .clamp(1, 100) as i64;
-            let rows = career_os_db::repo_content::SqliteContentRepo::new(state.pool.clone())
-                .list_queue(limit)
-                .await
-                .map_err(err)?;
-            let items: Vec<Value> = rows
-                .into_iter()
-                .map(|post| {
-                    json!({
-                        "id": post.id,
-                        "platform": post.platform,
-                        "kind": post.kind,
-                        "title": post.title,
-                        "status": post.status,
-                        "scheduledFor": post.scheduled_for,
-                        "mediaKind": post.media_kind,
-                        "error": post.error,
-                    })
-                })
-                .collect();
-            Ok(bounded(json!({"items": items, "count": items.len()})))
-        }
-        "queue_content_post" => {
-            let platform = args
-                .get("platform")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
-            let kind = args
-                .get("kind")
-                .and_then(Value::as_str)
-                .unwrap_or("post")
-                .to_string();
-            let publish_now = args
-                .get("publishNow")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            let scheduled_for = if publish_now {
-                Some(career_os_core::dates::to_wire(state.now()))
-            } else {
-                args.get("scheduledFor")
-                    .and_then(Value::as_str)
-                    .filter(|value| !value.trim().is_empty())
-                    .map(|raw| {
-                        content::normalize_scheduled(raw)
-                            .map(|value| value.unwrap_or_default())
-                            .map_err(err)
-                    })
-                    .transpose()?
-            };
-            let post = career_os_db::repo_content::SqliteContentRepo::new(state.pool.clone())
-                .create_manual_post(
-                    &NewContentPost {
-                        platform,
-                        kind,
-                        title: args
-                            .get("title")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_string(),
-                        body: args
-                            .get("body")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_string(),
-                        media_note: args
-                            .get("mediaNote")
-                            .and_then(Value::as_str)
-                            .map(str::to_string),
-                        media_url: None,
-                        media_path: None,
-                        media_kind: None,
-                        media_name: None,
-                        link: args.get("link").and_then(Value::as_str).map(str::to_string),
-                        scheduled_for,
-                        status: "approved".to_string(),
-                    },
-                    &content::week_start(state.today()).to_string(),
-                    state.now(),
-                )
-                .await
-                .map_err(err)?;
-            Ok(json!({
-                "queued": true,
-                "id": post.id,
-                "platform": post.platform,
-                "title": post.title,
-                "status": post.status,
-                "scheduledFor": post.scheduled_for,
-                "detail": if publish_now {
-                    "queued for the next scheduler tick"
-                } else if post.scheduled_for.is_some() {
-                    "queued for its scheduled time"
-                } else {
-                    "queued without a schedule; it will not publish automatically"
-                },
             }))
         }
         "add_reminder" => {
@@ -944,7 +738,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .trim()
                 .to_string();
             due_at
-                .parse::<career_os_core::dates::Instant>()
+                .parse::<place_me_core::dates::Instant>()
                 .map_err(|_| "dueAt must be an ISO-8601 instant".to_string())?;
             let channel = args
                 .get("channel")
@@ -959,7 +753,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 channel.as_str()
             );
             let (reminder, created) =
-                career_os_db::repo_ops::SqliteReminderRepo::new(state.pool.clone())
+                place_me_db::repo_ops::SqliteReminderRepo::new(state.pool.clone())
                     .create_idempotent(
                         &ReminderInput {
                             target_type,
@@ -1012,7 +806,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
         "add_goal" => {
             let target = args.get("target").and_then(Value::as_f64).unwrap_or(0.0);
             let today = state.today();
-            let goal = career_os_db::repo_track::SqliteGoalRepo::new(state.pool.clone())
+            let goal = place_me_db::repo_track::SqliteGoalRepo::new(state.pool.clone())
                 .create(&GoalInput {
                     title: args
                         .get("title")
@@ -1044,35 +838,34 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .and_then(Value::as_str)
                 .and_then(MilestoneTag::parse)
                 .ok_or_else(|| "unknown milestone tag".to_string())?;
-            let milestone =
-                career_os_db::repo_roadmap::SqliteMilestoneRepo::new(state.pool.clone())
-                    .create(
-                        state.now(),
-                        MilestoneInput {
-                            title: args
-                                .get("title")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .to_string(),
-                            description: args
-                                .get("description")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .to_string(),
-                            tag,
-                            week_start: None,
-                            week_end: None,
-                            definition_of_done: args
-                                .get("definitionOfDone")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .to_string(),
-                            evidence_url: None,
-                            skill_id: None,
-                        },
-                    )
-                    .await
-                    .map_err(err)?;
+            let milestone = place_me_db::repo_roadmap::SqliteMilestoneRepo::new(state.pool.clone())
+                .create(
+                    state.now(),
+                    MilestoneInput {
+                        title: args
+                            .get("title")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        description: args
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        tag,
+                        week_start: None,
+                        week_end: None,
+                        definition_of_done: args
+                            .get("definitionOfDone")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        evidence_url: None,
+                        skill_id: None,
+                    },
+                )
+                .await
+                .map_err(err)?;
             Ok(json!({
                 "created": true,
                 "id": milestone.id.to_string(),
@@ -1087,7 +880,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .and_then(Value::as_str)
                 .and_then(MilestoneStatus::parse)
                 .ok_or_else(|| "unknown milestone status".to_string())?;
-            let updated = career_os_db::repo_roadmap::SqliteMilestoneRepo::new(state.pool.clone())
+            let updated = place_me_db::repo_roadmap::SqliteMilestoneRepo::new(state.pool.clone())
                 .patch(
                     state.now(),
                     id,
@@ -1112,7 +905,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .and_then(Value::as_str)
                 .and_then(SkillStatus::parse)
                 .unwrap_or(SkillStatus::ToLearn);
-            let skill = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+            let skill = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
                 .create(&SkillInput {
                     name: args
                         .get("name")
@@ -1138,7 +931,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             let raw = args.get("id").and_then(Value::as_str).unwrap_or("");
             let id = OpportunityId::parse(raw).map_err(|_| format!("unknown opportunity {raw}"))?;
             let repo =
-                career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+                place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
             // Saving is not a terminal action for a row the reader already
             // applied to or archived; overwriting that status would lose work.
             let before = repo.get_one(id).await.map_err(err)?;
@@ -1176,7 +969,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             let raw = args.get("id").and_then(Value::as_str).unwrap_or("");
             let id = OpportunityId::parse(raw).map_err(|_| format!("unknown opportunity {raw}"))?;
             let repo =
-                career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+                place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
             let before = repo.get_one(id).await.map_err(err)?;
             match before.status {
                 OpportunityStatus::Applied => {
@@ -1229,7 +1022,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 let id =
                     OpportunityId::parse(raw).map_err(|_| format!("unknown opportunity {raw}"))?;
                 let opportunity =
-                    career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone())
+                    place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone())
                         .get_one(id)
                         .await
                         .map_err(err)?;
@@ -1250,7 +1043,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .and_then(ApplicationStatus::parse)
                 .unwrap_or_default();
             let (app, created) =
-                career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
+                place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
                     .create(&ApplicationInput {
                         opportunity_id,
                         company,
@@ -1285,7 +1078,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .and_then(Value::as_str)
                 .and_then(ApplicationStatus::parse)
                 .ok_or_else(|| "unknown application status".to_string())?;
-            let updated = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
+            let updated = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone())
                 .patch(
                     id,
                     &ApplicationPatch {
@@ -1302,7 +1095,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             }))
         }
         "retry_failed_jobs" => {
-            let jobs = career_os_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
+            let jobs = place_me_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
             let failed = jobs
                 .list_by_states(&[JobState::Failed], 20)
                 .await
@@ -1312,7 +1105,7 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 let note = job
                     .last_error
                     .as_deref()
-                    .unwrap_or("retried by the Career Copilot");
+                    .unwrap_or("retried by the Place Me Copilot");
                 jobs.retry_later(job.id, state.now(), note)
                     .await
                     .map_err(err)?;
@@ -1410,64 +1203,5 @@ mod tests {
         let words = query_words("incident response");
         let out = excerpt(&text, &words, 120);
         assert!(out.contains("incident"));
-    }
-
-    async fn state() -> AppState {
-        AppState::new(
-            std::sync::Arc::new(career_os_core::config::Config::default()),
-            career_os_db::pool::open_in_memory()
-                .await
-                .expect("in-memory db"),
-        )
-    }
-
-    #[tokio::test]
-    async fn a_queued_content_post_is_approved_and_visible_in_the_queue() {
-        let state = state().await;
-        let args = career_os_core::agent::tools::validate(
-            "queue_content_post",
-            &json!({
-                "platform": "linkedin",
-                "kind": "post",
-                "title": "A measured update",
-                "body": "I shipped the queue and kept the last click.",
-                "publishNow": true
-            }),
-        )
-        .unwrap();
-        let queued = execute(&state, "queue_content_post", &args).await.unwrap();
-        assert_eq!(queued["queued"], true);
-        assert_eq!(queued["status"], "approved");
-        assert!(queued["scheduledFor"].is_string());
-
-        let listed = execute(&state, "list_content_queue", &json!({"limit": 10}))
-            .await
-            .unwrap();
-        let items = listed["items"].as_array().unwrap();
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0]["title"], "A measured update");
-        assert_eq!(items[0]["platform"], "linkedin");
-    }
-
-    #[tokio::test]
-    async fn an_unscheduled_content_post_does_not_pretend_it_will_publish() {
-        let state = state().await;
-        let args = career_os_core::agent::tools::validate(
-            "queue_content_post",
-            &json!({
-                "platform": "x",
-                "kind": "thread",
-                "title": "Three notes",
-                "body": "One.\n---\nTwo.\n---\nThree."
-            }),
-        )
-        .unwrap();
-        let queued = execute(&state, "queue_content_post", &args).await.unwrap();
-        assert_eq!(queued["status"], "approved");
-        assert!(queued["scheduledFor"].is_null());
-        assert_eq!(
-            queued["detail"],
-            "queued without a schedule; it will not publish automatically"
-        );
     }
 }
