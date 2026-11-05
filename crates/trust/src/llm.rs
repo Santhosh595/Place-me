@@ -26,8 +26,8 @@
 //!    dependency.
 //!
 //! Provider and model come from the environment so no deployment needs a code
-//! change: `CAREER_OS_LLM_BASE_URL`, `CAREER_OS_LLM_API_KEY`,
-//! `CAREER_OS_LLM_MODEL`. With no key set the layer is disabled and never opens a
+//! change: `PLACE_ME_LLM_BASE_URL`, `PLACE_ME_LLM_API_KEY`,
+//! `PLACE_ME_LLM_MODEL`. With no key set the layer is disabled and never opens a
 //! socket.
 
 use std::time::Duration;
@@ -101,15 +101,15 @@ impl LlmConfig {
     /// that points somewhere broken" are different states, and only the first should
     /// skip the network entirely.
     pub fn from_env() -> Option<Self> {
-        let api_key = std::env::var("CAREER_OS_LLM_API_KEY")
+        let api_key = std::env::var("PLACE_ME_LLM_API_KEY")
             .ok()
             .filter(|k| !k.trim().is_empty())?;
-        let base_url = std::env::var("CAREER_OS_LLM_BASE_URL")
+        let base_url = std::env::var("PLACE_ME_LLM_BASE_URL")
             .ok()
             .filter(|v| !v.trim().is_empty())
             // Local OpenAI-compatible servers are the common case here.
             .unwrap_or_else(|| "http://127.0.0.1:8317/v1".to_string());
-        let model = std::env::var("CAREER_OS_LLM_MODEL")
+        let model = std::env::var("PLACE_ME_LLM_MODEL")
             .ok()
             .filter(|v| !v.trim().is_empty())
             .unwrap_or_else(|| "gpt-4o-mini".to_string());
@@ -118,7 +118,7 @@ impl LlmConfig {
             api_key,
             model,
             timeout: Duration::from_secs(
-                std::env::var("CAREER_OS_LLM_TIMEOUT_SECS")
+                std::env::var("PLACE_ME_LLM_TIMEOUT_SECS")
                     .ok()
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(20),
