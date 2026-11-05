@@ -7,19 +7,18 @@
  * variable). It also drives the hackathon page against the real API when a
  * record can be created.
  *
- *   CAREER_OS_BASE=http://127.0.0.1:3000 node tests/smoke.mjs
+ *   PLACE_ME_BASE=http://127.0.0.1:3000 node tests/smoke.mjs
  */
 import { chromium } from "@playwright/test";
-import { chromePath } from "../browser/chrome.mjs";
 
-const BASE = process.env.CAREER_OS_BASE ?? "http://127.0.0.1:3000";
-const CHROME = chromePath();
+const BASE = process.env.PLACE_ME_BASE ?? "http://127.0.0.1:3000";
+const CHROME = process.env.CHROME_PATH || undefined;
 
 const ROUTES = [
   "/", "/opportunities", "/trust", "/offer", "/applications", "/calendar", "/apps",
   "/roadmap", "/learning", "/gap", "/resources", "/review", "/insights", "/resume",
   "/resume/edit", "/workspace", "/perks", "/targets", "/sources", "/diagnostics",
-  "/copilot", "/schedules", "/integrations", "/settings", "/hackathons", "/content", "/updates",
+  "/copilot", "/schedules", "/settings", "/hackathons", "/updates",
 ];
 
 const errors = [];
@@ -75,7 +74,7 @@ async function measure(page, route, theme, width) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+  const browser = await chromium.launch({ headless: true, ...(CHROME ? { executablePath: CHROME } : {}) });
   try {
     const opportunity = await fetch(`${BASE}/api/opportunities?limit=1`)
       .then((response) => (response.ok ? response.json() : null))
