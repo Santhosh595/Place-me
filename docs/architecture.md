@@ -2,7 +2,7 @@
 
 How a job posting becomes something the user can trust, store, query and act on.
 Everything below is server-side; the Next.js frontend in this repository consumes
-the same HTTP API, and the Telegram bot consumes it through the same crates.
+the same HTTP API as the command-line tools.
 
 ## The whole path
 
@@ -48,8 +48,7 @@ flowchart TD
 
     subgraph Clients["Clients"]
         UI["Next.js frontend<br/>localhost:3000"]
-        BOT["Telegram bot<br/>career-os bot"]
-        CLI["career-os CLI<br/>sync · verify · backup"]
+        CLI["place-me CLI<br/>sync · verify · backup"]
     end
 
     GH --> RB
@@ -79,7 +78,6 @@ flowchart TD
     TAPI --> UI
     ANZ --> UI
     SRC --> UI
-    UI --> BOT
     READ --> CLI
     SRC --> CLI
 ```
@@ -125,10 +123,10 @@ Three rejection shapes are deliberate: `413` oversize, `415` unsupported content
 
 ## Storage model
 
-One SQLite file, migrations applied at startup, `CAREER_OS_DATA_DIR` +
-`CAREER_OS_DB_FILE_NAME` for isolation. `CAREER_OS_DATABASE_URL` is silently
+One SQLite file, migrations applied at startup, `PLACE_ME_DATA_DIR` +
+`PLACE_ME_DB_FILE_NAME` for isolation. `PLACE_ME_DATABASE_URL` is silently
 ignored — a documented trap, since setting it changes nothing.
 
 Server owns every date and count computation. `daysLeft`, closing-soon windows
 and streak maths are computed once in the repository layer and served identically
-to the web UI, the CLI and the Telegram bot, so the three can never disagree.
+to the web UI and the CLI, so the two can never disagree.
