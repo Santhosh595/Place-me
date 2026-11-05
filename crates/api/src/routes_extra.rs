@@ -12,9 +12,9 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::enums::Channel;
-use career_os_core::ids::CompanyId;
-use career_os_core::models::{AuditEntry, Company, Delivery, Opportunity};
+use place_me_core::enums::Channel;
+use place_me_core::ids::CompanyId;
+use place_me_core::models::{AuditEntry, Company, Delivery, Opportunity};
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -90,11 +90,11 @@ pub struct ExportBundle {
     pub format_version: u32,
     pub exported_at: String,
     pub opportunities: Vec<Opportunity>,
-    pub applications: Vec<career_os_core::models::Application>,
-    pub goals: Vec<career_os_core::models::Goal>,
+    pub applications: Vec<place_me_core::models::Application>,
+    pub goals: Vec<place_me_core::models::Goal>,
     pub companies: Vec<Company>,
-    pub skills: Vec<career_os_core::models::Skill>,
-    pub resources: Vec<career_os_core::models::Resource>,
+    pub skills: Vec<place_me_core::models::Skill>,
+    pub resources: Vec<place_me_core::models::Resource>,
 }
 
 /// Bumped when the shape changes, so an old export is rejected rather than
@@ -107,14 +107,14 @@ pub async fn export(State(state): State<AppState>) -> ApiResult<Response> {
         .map_err(ApiError::from)?;
 
     let body = serde_json::to_vec_pretty(&bundle)
-        .map_err(|e| ApiError::from(career_os_core::error::Error::Internal(e.to_string())))?;
+        .map_err(|e| ApiError::from(place_me_core::error::Error::Internal(e.to_string())))?;
 
     Ok((
         [
             (header::CONTENT_TYPE, "application/json"),
             (
                 header::CONTENT_DISPOSITION,
-                "attachment; filename=\"career-os-export.json\"",
+                "attachment; filename=\"place-me-export.json\"",
             ),
         ],
         body,
@@ -156,7 +156,7 @@ pub async fn export_csv(
         }
     };
 
-    let filename = format!("attachment; filename=\"career-os-{table}.csv\"");
+    let filename = format!("attachment; filename=\"place-me-{table}.csv\"");
 
     // Both values are owned `String`s: `table` is interpolated, and mixing a
     // `&'static str` with a `String` in the same array does not typecheck.
@@ -177,7 +177,7 @@ pub async fn export_csv(
 /// `GET /calendar.ics` — deadlines and events as RFC 5545 (F-65).
 pub async fn calendar(State(state): State<AppState>) -> ApiResult<Response> {
     let opportunities =
-        career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone())
+        place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone())
             .with_deadlines(500)
             .await
             .map_err(ApiError::from)?;
@@ -212,7 +212,7 @@ pub async fn audit(
 ) -> ApiResult<Json<Vec<AuditEntry>>> {
     let limit = params.limit.unwrap_or(100).clamp(1, 500);
 
-    let entries = career_os_db::repo_ops::SqliteAuditRepo::new(state.pool.clone())
+    let entries = place_me_db::repo_ops::SqliteAuditRepo::new(state.pool.clone())
         .recent(limit)
         .await
         .map_err(ApiError::from)?;
@@ -224,7 +224,7 @@ pub async fn audit(
 
 /// `GET /companies` — target companies (F-63).
 pub async fn list_companies(State(state): State<AppState>) -> ApiResult<Json<Vec<Company>>> {
-    let companies = career_os_db::repo_track::SqliteCompanyRepo::new(state.pool.clone())
+    let companies = place_me_db::repo_track::SqliteCompanyRepo::new(state.pool.clone())
         .list()
         .await
         .map_err(ApiError::from)?;
@@ -239,9 +239,9 @@ pub async fn list_companies(State(state): State<AppState>) -> ApiResult<Json<Vec
 /// from a spreadsheet means.
 pub async fn create_company(
     State(state): State<AppState>,
-    crate::error::ValidJson(input): crate::error::ValidJson<career_os_core::models::CompanyInput>,
+    crate::error::ValidJson(input): crate::error::ValidJson<place_me_core::models::CompanyInput>,
 ) -> ApiResult<(axum::http::StatusCode, Json<Company>)> {
-    let repo = career_os_db::repo_track::SqliteCompanyRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteCompanyRepo::new(state.pool.clone());
 
     let existing = repo
         .find_by_name(&input.name)
@@ -272,12 +272,12 @@ pub async fn create_company(
 pub async fn update_company(
     State(state): State<AppState>,
     axum::extract::Path(id): axum::extract::Path<String>,
-    crate::error::ValidJson(patch): crate::error::ValidJson<career_os_core::models::CompanyPatch>,
+    crate::error::ValidJson(patch): crate::error::ValidJson<place_me_core::models::CompanyPatch>,
 ) -> ApiResult<Json<Company>> {
     let id = CompanyId::parse(&id)
         .map_err(|_| ApiError::not_found("company", &id, state.environment))?;
 
-    let repo = career_os_db::repo_track::SqliteCompanyRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteCompanyRepo::new(state.pool.clone());
     let mut company = repo.get(id).await.map_err(ApiError::from)?;
 
     // Applied field by field: `CompanyPatch` has every field optional, and `None`
@@ -313,7 +313,7 @@ pub async fn list_deliveries(
 ) -> ApiResult<Json<Vec<Delivery>>> {
     let limit = params.limit.unwrap_or(100).clamp(1, 500);
 
-    let deliveries = career_os_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone())
+    let deliveries = place_me_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone())
         .list(limit)
         .await
         .map_err(ApiError::from)?;
@@ -355,7 +355,7 @@ pub async fn notify_test(
     })?;
 
     let notify_config = state.config.notify.clone();
-    let notifier = career_os_notify::all_notifiers(&notify_config)
+    let notifier = place_me_notify::all_notifiers(&notify_config)
         .into_iter()
         .find(|n| n.channel() == channel)
         .ok_or_else(|| {
@@ -379,28 +379,28 @@ pub async fn notify_test(
         ));
     }
 
-    let digest = career_os_notify::Digest::new("test", "Career OS test")
+    let digest = place_me_notify::Digest::new("test", "Place Me test")
         .with_body("If you can read this, notifications are working.")
-        .with_items(vec![career_os_notify::DigestItem::new(
+        .with_items(vec![place_me_notify::DigestItem::new(
             "Endpoint",
             "delivered via the test-send endpoint",
         )]);
 
-    let ctx = career_os_notify::SendCtx {
+    let ctx = place_me_notify::SendCtx {
         http: state.http.clone(),
         config: notify_config.clone(),
         production: !state.environment.leaks_internals(),
     };
 
     let outcome = notifier.send(&ctx, &digest).await;
-    let repo = career_os_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone());
 
     if outcome.ok {
         repo.record(
             channel,
             "test",
             &outcome.payload_hash,
-            career_os_core::enums::DeliveryStatus::Sent,
+            place_me_core::enums::DeliveryStatus::Sent,
             None,
         )
         .await
@@ -423,7 +423,7 @@ pub async fn notify_test(
             channel,
             "test",
             &outcome.payload_hash,
-            career_os_core::enums::DeliveryStatus::Failed,
+            place_me_core::enums::DeliveryStatus::Failed,
             Some(&detail),
         )
         .await
@@ -454,17 +454,17 @@ pub struct RejectQuery {
 pub async fn list_rejects(
     State(state): State<AppState>,
     Query(params): Query<RejectQuery>,
-) -> ApiResult<Json<Vec<career_os_core::models::Reject>>> {
+) -> ApiResult<Json<Vec<place_me_core::models::Reject>>> {
     let limit = params.limit.unwrap_or(100).clamp(1, 500);
 
     let source = match params.source_id.as_deref() {
-        Some(id) => Some(career_os_core::ids::SourceId::parse(id).map_err(|_| {
+        Some(id) => Some(place_me_core::ids::SourceId::parse(id).map_err(|_| {
             ApiError::unprocessable("sourceId", "not a valid id", state.environment)
         })?),
         None => None,
     };
 
-    let rejects = career_os_db::repo_ops::SqliteRejectRepo::new(state.pool.clone())
+    let rejects = place_me_db::repo_ops::SqliteRejectRepo::new(state.pool.clone())
         .list(source, limit)
         .await
         .map_err(ApiError::from)?;
@@ -486,7 +486,7 @@ pub async fn list_jobs(
 ) -> ApiResult<Json<JobView>> {
     let limit = params.limit.unwrap_or(50).clamp(1, 200);
 
-    let repo = career_os_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
     let jobs = repo.list(limit).await.map_err(ApiError::from)?;
     let depth = repo.depth().await.map_err(ApiError::from)?;
 
@@ -555,7 +555,7 @@ mod tests {
             "table",
             "`opportunites` is not an exportable table; try opportunities, applications, \
              goals, companies, skills or resources",
-            career_os_core::config::Environment::Development,
+            place_me_core::config::Environment::Development,
         );
 
         let response = err.into_response();
@@ -663,11 +663,11 @@ pub async fn import_opportunities(
         return Err(ApiError::unprocessable("body", &reason, state.environment));
     }
 
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
         .list()
         .await
         .map_err(ApiError::from)?;
-    let profile = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
+    let profile = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
         .get()
         .await
         .map_err(ApiError::from)?;
@@ -676,7 +676,7 @@ pub async fn import_opportunities(
     // an imported row is attributable and its source trust is not confused with a
     // scraped one.
     let pipeline =
-        career_os_pipeline::Pipeline::new(&state.config, career_os_core::enums::SourceType::Import);
+        place_me_pipeline::Pipeline::new(&state.config, place_me_core::enums::SourceType::Import);
 
     let source_id = import_source_id(&state).await?;
     let outcome = pipeline
@@ -700,7 +700,7 @@ pub async fn import_opportunities(
         .await
         .map_err(|e| ApiError::unprocessable("body", e.to_string(), state.environment))?;
 
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let _ = repo
         .upsert_batch(&outcome.accepted)
         .await
@@ -711,7 +711,7 @@ pub async fn import_opportunities(
     // quarantined, and done after `upsert_batch` so the row has the id the verdict
     // will be attached to. `title` is folded in as message text because a title is
     // often the only text an imported row carries.
-    let trust = career_os_db::repo_trust::TrustRepo::new(state.pool.clone());
+    let trust = place_me_db::repo_trust::TrustRepo::new(state.pool.clone());
     let mut quarantined = 0usize;
     for opp in &outcome.accepted {
         let id = opp.id.to_string();
@@ -721,13 +721,13 @@ pub async fn import_opportunities(
             .and_then(|r| r.get("description").and_then(|d| d.as_str()))
             .unwrap_or("")
             .to_string();
-        match career_os_db::repo_trust::analyze_ingested(
+        match place_me_db::repo_trust::analyze_ingested(
             &trust,
-            &career_os_db::repo_trust::TrustNetwork {
+            &place_me_db::repo_trust::TrustNetwork {
                 cache: &state.trust_cache,
                 reputation: &state.trust_reputation,
             },
-            &career_os_db::repo_trust::IngestItem {
+            &place_me_db::repo_trust::IngestItem {
                 opportunity_id: &id,
                 url: &opp.url,
                 title: &opp.title,
@@ -780,12 +780,12 @@ pub struct ImportQuery {
 /// A source row is required because every opportunity carries a `source_id`, and
 /// inventing one per import would fragment the source list in the UI. Looked up by
 /// type rather than name so a user renaming it in the UI cannot break imports.
-async fn import_source_id(state: &AppState) -> ApiResult<career_os_core::ids::SourceId> {
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+async fn import_source_id(state: &AppState) -> ApiResult<place_me_core::ids::SourceId> {
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
     let all = sources.list().await.map_err(ApiError::from)?;
     if let Some(existing) = all
         .iter()
-        .find(|s| s.r#type == career_os_core::enums::SourceType::Import)
+        .find(|s| s.r#type == place_me_core::enums::SourceType::Import)
     {
         return Ok(existing.id);
     }
@@ -795,11 +795,11 @@ async fn import_source_id(state: &AppState) -> ApiResult<career_os_core::ids::So
     // whose whole purpose is to get data in without ceremony. It is created
     // *disabled* with no schedule, so it never appears in the sync queue and never
     // tries to fetch anything -- it exists only to own imported rows.
-    let id = career_os_core::ids::SourceId::new();
+    let id = place_me_core::ids::SourceId::new();
     sources
-        .upsert(&career_os_core::models::Source {
+        .upsert(&place_me_core::models::Source {
             id,
-            r#type: career_os_core::enums::SourceType::Import,
+            r#type: place_me_core::enums::SourceType::Import,
             name: "Manual import".to_string(),
             enabled: false,
             schedule: String::new(),
@@ -808,7 +808,7 @@ async fn import_source_id(state: &AppState) -> ApiResult<career_os_core::ids::So
             last_success_at: None,
             last_error: None,
             consecutive_failures: 0,
-            health: career_os_core::enums::SourceHealth::Disabled,
+            health: place_me_core::enums::SourceHealth::Disabled,
         })
         .await
         .map_err(ApiError::from)?;
