@@ -5,7 +5,7 @@
 //! filled in: a family with no rows contributes no candidate, which is why the
 //! mission can be empty and say so.
 //!
-//! The ordering itself lives in [`career_os_core::mission`], which is a pure
+//! The ordering itself lives in [`place_me_core::mission`], which is a pure
 //! function over candidates and a date. This module is the adapter: rows in,
 //! candidates out. Keeping them apart is what lets the selection rule be
 //! tested with a fixed date and no database at all.
@@ -15,9 +15,9 @@ use axum::Json;
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::enums::{ApplicationStatus, SkillStatus};
-use career_os_core::ids::OpportunityId;
-use career_os_core::mission::{
+use place_me_core::enums::{ApplicationStatus, SkillStatus};
+use place_me_core::ids::OpportunityId;
+use place_me_core::mission::{
     is_actionable_type, plan, Applicability, Candidate, Mission, TaskKind, TaskTarget,
     MINUTE_OPTIONS,
 };
@@ -59,7 +59,7 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
     // mission and that panel cannot disagree about what is closing. Asking it
     // for a generous limit and filtering to the horizon here keeps ONE
     // definition of "live" instead of a second one written here.
-    let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     for o in opps.live(state.now(), 200).await.map_err(ApiError::from)? {
         let Some(deadline) = o
             .deadline_at
@@ -83,11 +83,11 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
         // filter use — the one place it is defined — so "Open to you" here and
         // the Open-to-you tab cannot describe different sets of rows.
         let bucket =
-            career_os_core::location::bucket(o.country.as_deref(), o.remote, o.location.as_deref());
+            place_me_core::location::bucket(o.country.as_deref(), o.remote, o.location.as_deref());
         let open_to_you = matches!(
             bucket,
-            career_os_core::location::LocationBucket::India
-                | career_os_core::location::LocationBucket::Remote
+            place_me_core::location::LocationBucket::India
+                | place_me_core::location::LocationBucket::Remote
         );
         let actionable = is_actionable_type(&o.r#type) && open_to_you;
         out.push(Candidate {
@@ -130,13 +130,13 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
             .iter()
             .filter(|o| {
                 matches!(
-                    career_os_core::location::bucket(
+                    place_me_core::location::bucket(
                         o.country.as_deref(),
                         o.remote,
                         o.location.as_deref()
                     ),
-                    career_os_core::location::LocationBucket::India
-                        | career_os_core::location::LocationBucket::Remote
+                    place_me_core::location::LocationBucket::India
+                        | place_me_core::location::LocationBucket::Remote
                 )
             })
             .count();
@@ -159,7 +159,7 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
     }
 
     // --- 2. The next unfinished skill, in roadmap order --------------------
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
     let mut unfinished: Vec<(NaiveDate, String, Candidate)> = Vec::new();
     for s in skills.list().await.map_err(ApiError::from)? {
         if s.status == SkillStatus::Done {
@@ -201,7 +201,7 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
     }
 
     // --- 3. Applications whose next step is due ----------------------------
-    let apps = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let apps = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     for a in apps.list().await.map_err(ApiError::from)? {
         let Some(at) = a.next_step_at.as_deref().and_then(as_date) else {
             continue;
@@ -233,7 +233,7 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
     }
 
     // --- 4. A profile field the app needs and the reader has not filled ----
-    let profile_repo = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
+    let profile_repo = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
     let profile = profile_repo.get().await.map_err(ApiError::from)?;
     // Only fields the model actually has. A gap the profile cannot be filled
     // on is not a gap -- it is a task the reader can never finish.
@@ -343,7 +343,7 @@ fn guidance(target: &TaskTarget) -> (String, String, String) {
 }
 
 impl MissionTaskWire {
-    fn new(t: &career_os_core::mission::MissionTask, done: bool) -> Self {
+    fn new(t: &place_me_core::mission::MissionTask, done: bool) -> Self {
         let (why, action, href) = guidance(&t.target);
         Self {
             kind: t.kind,
@@ -430,7 +430,7 @@ pub async fn mission(
     // refs rather than asking per task, because the mission has at most a
     // handful of rows and the log is append-only.
     let done_refs: std::collections::HashSet<String> =
-        career_os_db::repo_events::SqliteEventRepo::new(state.pool.clone())
+        place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone())
             .list()
             .await
             .map_err(ApiError::from)?
@@ -481,7 +481,7 @@ pub async fn mission_task_done(
     Json(body): Json<DoneRequest>,
 ) -> ApiResult<Json<DoneBody>> {
     let task_kind = TaskKind::parse(&kind).ok_or_else(|| {
-        ApiError::from(career_os_core::error::Error::validation(
+        ApiError::from(place_me_core::error::Error::validation(
             "mission",
             "kind",
             "unknown mission task kind",
@@ -496,7 +496,7 @@ pub async fn mission_task_done(
             | (TaskKind::ReviewNew, TaskTarget::Opportunities(_))
     );
     if !target_matches_kind {
-        return Err(ApiError::from(career_os_core::error::Error::validation(
+        return Err(ApiError::from(place_me_core::error::Error::validation(
             "mission",
             "target",
             "target does not match the task kind",
@@ -505,7 +505,7 @@ pub async fn mission_task_done(
 
     let today = state.today();
     let ref_id = completion_ref(task_kind, &body.target, today);
-    let events = career_os_db::repo_events::SqliteEventRepo::new(state.pool.clone());
+    let events = place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone());
     let recorded = events
         .record_once_and_increment_activity(
             event_kind(task_kind),
