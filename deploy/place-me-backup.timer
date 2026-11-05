@@ -1,11 +1,11 @@
 [Unit]
-Description=Daily Career OS database backup
+Description=Daily Place Me database backup
 
 [Timer]
 OnCalendar=*-*-* 03:00:00
 RandomizedDelaySec=300
 Persistent=true
-Unit=career-os-backup.service
+Unit=place-me-backup.service
 
 [Install]
 WantedBy=timers.target
