@@ -1,10 +1,10 @@
 [package]
-name = "career-os-core"
+name = "place-me-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Domain types, traits and pure logic for Career OS. No I/O."
+description = "Domain types, traits and pure logic for Place Me. No I/O."
 
 [dependencies]
 thiserror.workspace = true
