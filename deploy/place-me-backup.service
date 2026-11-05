@@ -1,0 +1,19 @@
+[Unit]
+Description=Place Me database backup
+Documentation=https://github.com/Santhosh595/place-me
+After=place-me.service
+
+[Service]
+Type=oneshot
+User=career
+Group=career
+WorkingDirectory=/opt/place-me
+EnvironmentFile=/etc/place-me/place-me.env
+Environment=PLACE_ME_DATA_DIR=/var/lib/place-me
+ExecStart=/opt/place-me/target/release/place-me backup /var/backups/place-me
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/place-me
