@@ -531,7 +531,7 @@ export default function OpportunitiesPage() {
             title={noSources ? "No sources yet." : "No opportunities yet."}
             body={
               noSources
-                ? "Career OS has no connectors configured. Set up the public student feeds and fetch them now — no keys needed."
+                ? "Place Me has no connectors configured. Set up the public student feeds and fetch them now — no keys needed."
                 : noEnabled
                   ? "Every connector is switched off. Turn one on and sync, or set up the public feeds again."
                   : "The connectors have not reported anything yet. Sync now and this list fills as each source finishes."
