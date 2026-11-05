@@ -150,7 +150,7 @@ pub struct Secrets {
 }
 
 impl Secrets {
-    /// Names of every secret that is set, for `career-os doctor` and for the
+    /// Names of every secret that is set, for `place-me doctor` and for the
     /// `doctor` section of `/verify`. Values are never included.
     pub fn present(&self) -> Vec<&'static str> {
         let mut names = Vec::new();
@@ -359,7 +359,7 @@ impl Default for Config {
             app_env: Environment::Development,
             bind: SocketAddr::from(([127, 0, 0, 1], DEFAULT_PORT)),
             data_dir: None,
-            db_file_name: "career-os.db".to_string(),
+            db_file_name: "place-me.db".to_string(),
             timezone: DEFAULT_TIMEZONE.to_string(),
             db_pool_size: defaults::DB_POOL_SIZE,
             http_concurrency: defaults::HTTP_CONCURRENCY,
@@ -414,7 +414,7 @@ impl Config {
 
         let mut merged: BTreeMap<String, String> = BTreeMap::new();
 
-        if let Some(path) = std::env::var_os("CAREER_OS_CONFIG")
+        if let Some(path) = std::env::var_os("PLACE_ME_CONFIG")
             .map(PathBuf::from)
             .or_else(default_config_path)
         {
@@ -445,7 +445,7 @@ impl Config {
 
         // Environment always wins over the file.
         for (key, value) in std::env::vars() {
-            if key.starts_with("CAREER_OS_") || is_known_secret_key(&key) {
+            if key.starts_with("PLACE_ME_") || is_known_secret_key(&key) {
                 merged.insert(normalize_key(&key), value);
             }
         }
@@ -846,20 +846,20 @@ impl Config {
             .map_err(|_| Error::validation("config", "timezone", &self.timezone))
     }
 
-    /// Data directory: explicit config, else `CAREER_OS_DATA_DIR`, else the
+    /// Data directory: explicit config, else `PLACE_ME_DATA_DIR`, else the
     /// per-OS location from `directories` (PRD 5).
     pub fn resolve_data_dir(&self) -> Result<PathBuf> {
         if let Some(d) = &self.data_dir {
             return Ok(d.clone());
         }
-        if let Some(d) = std::env::var_os("CAREER_OS_DATA_DIR") {
+        if let Some(d) = std::env::var_os("PLACE_ME_DATA_DIR") {
             return Ok(PathBuf::from(d));
         }
-        directories::ProjectDirs::from("dev", "career-os", "career-os")
+        directories::ProjectDirs::from("dev", "place-me", "place-me")
             .map(|p| p.data_dir().to_path_buf())
             .ok_or_else(|| {
                 Error::Internal(
-                    "could not determine a data directory; set CAREER_OS_DATA_DIR".into(),
+                    "could not determine a data directory; set PLACE_ME_DATA_DIR".into(),
                 )
             })
     }
@@ -947,14 +947,14 @@ fn is_known_secret_key(key: &str) -> bool {
     )
 }
 
-/// `CAREER_OS_DB_POOL_SIZE` -> `db_pool_size`; `GITHUB_TOKEN` ->
+/// `PLACE_ME_DB_POOL_SIZE` -> `db_pool_size`; `GITHUB_TOKEN` ->
 /// `secrets.github_token`.
 fn normalize_key(key: &str) -> String {
-    if let Some(rest) = key.strip_prefix("CAREER_OS_") {
+    if let Some(rest) = key.strip_prefix("PLACE_ME_") {
         let lower = rest.to_ascii_lowercase();
 
         // Nested keys are addressed with `_` from the environment and `.` in the
-        // file: `CAREER_OS_RATE_LIMIT_BURST` addresses `rate_limit.burst`.
+        // file: `PLACE_ME_RATE_LIMIT_BURST` addresses `rate_limit.burst`.
         //
         // Only the longest known prefix is rewritten. Replacing every `_` with `.`
         // turned `rate_limit_burst` into `rate.limit.burst`, which matches nothing --
@@ -1020,7 +1020,7 @@ fn get_str(
 
 #[cfg(test)]
 mod tests {
-    /// `CAREER_OS_RATE_LIMIT_BURST` must address `rate_limit.burst`.
+    /// `PLACE_ME_RATE_LIMIT_BURST` must address `rate_limit.burst`.
     ///
     /// The bug this guards: `normalize_key` lowercased and stripped the prefix but
     /// left `_` alone, so the env key became `rate_limit_burst` while the lookup used
@@ -1031,15 +1031,15 @@ mod tests {
         use super::normalize_key;
 
         assert_eq!(
-            normalize_key("CAREER_OS_RATE_LIMIT_BURST"),
+            normalize_key("PLACE_ME_RATE_LIMIT_BURST"),
             "rate_limit.burst"
         );
         assert_eq!(
-            normalize_key("CAREER_OS_RATE_LIMIT_REQUESTS_PER_SECOND"),
+            normalize_key("PLACE_ME_RATE_LIMIT_REQUESTS_PER_SECOND"),
             "rate_limit.requests_per_second"
         );
         // A single-word key must not gain a trailing dot.
-        assert_eq!(normalize_key("CAREER_OS_TIMEZONE"), "timezone");
+        assert_eq!(normalize_key("PLACE_ME_TIMEZONE"), "timezone");
     }
 
     use super::*;
@@ -1104,7 +1104,7 @@ mod tests {
     //
     // A second instance needs to run its own backend against a copy of the
     // database while this instance stays up on the default port.
-    // `Config::load` already sweeps every `CAREER_OS_*` variable into the key
+    // `Config::load` already sweeps every `PLACE_ME_*` variable into the key
     // map, and `from_map` already
     // accepts `bind` and `port` -- so this worked already. What was untested is
     // the path from an actual environment variable to the resolved address, and
@@ -1112,12 +1112,12 @@ mod tests {
     // simply ignored and the default is used, which looks exactly like success.
     //
     // These tests go through `normalize_key` rather than `from_map` alone, because
-    // that is where a `CAREER_OS_` name becomes the key `from_map` looks up.
+    // that is where a `PLACE_ME_` name becomes the key `from_map` looks up.
     // ---------------------------------------------------------------------
 
     #[test]
     fn bind_env_var_normalizes_to_the_bind_key() {
-        assert_eq!(normalize_key("CAREER_OS_BIND"), "bind");
+        assert_eq!(normalize_key("PLACE_ME_BIND"), "bind");
         let c = Config::from_map(map(&[("bind", "127.0.0.1:4170")])).expect("valid");
         assert_eq!(c.bind.port(), 4170);
         assert_eq!(c.bind.ip().to_string(), "127.0.0.1");
@@ -1125,7 +1125,7 @@ mod tests {
 
     #[test]
     fn port_env_var_normalizes_and_keeps_loopback() {
-        assert_eq!(normalize_key("CAREER_OS_PORT"), "port");
+        assert_eq!(normalize_key("PLACE_ME_PORT"), "port");
         let c = Config::from_map(map(&[("port", "4171")])).expect("valid");
         assert_eq!(c.bind.port(), 4171);
         // A bare port must not silently widen the listen address to 0.0.0.0.
@@ -1143,8 +1143,8 @@ mod tests {
     fn a_bare_port_given_as_bind_still_stays_on_loopback() {
         // The unreachable-by-`port` arm, and the one that matters.
         //
-        // `CAREER_OS_PORT` is rewritten to `127.0.0.1:{p}` before parsing, so it
-        // never reaches the bare-port branch. Only `CAREER_OS_BIND=8080` does --
+        // `PLACE_ME_PORT` is rewritten to `127.0.0.1:{p}` before parsing, so it
+        // never reaches the bare-port branch. Only `PLACE_ME_BIND=8080` does --
         // a bare port handed to the *bind* key. That arm is the one a careless edit
         // turns into `0.0.0.0:8080`, and it had no test: mutating it to 0.0.0.0
         // left every suite green, twice, before this case was added.
@@ -1219,15 +1219,15 @@ mod tests {
 
     #[test]
     fn data_dir_env_var_isolates_the_database_file() {
-        assert_eq!(normalize_key("CAREER_OS_DATA_DIR"), "data_dir");
-        let cfg = Config::from_map(map(&[("data_dir", "/tmp/career-os-dev")])).expect("valid");
+        assert_eq!(normalize_key("PLACE_ME_DATA_DIR"), "data_dir");
+        let cfg = Config::from_map(map(&[("data_dir", "/tmp/place-me-dev")])).expect("valid");
         let path = crate::paths::database_path(&cfg);
         assert_eq!(
             path,
-            std::path::PathBuf::from("/tmp/career-os-dev/career-os.db")
+            std::path::PathBuf::from("/tmp/place-me-dev/place-me.db")
         );
         // And it must differ from the default location, which is the whole point.
-        assert_ne!(path, crate::paths::data_dir().join("career-os.db"));
+        assert_ne!(path, crate::paths::data_dir().join("place-me.db"));
     }
 
     #[test]
@@ -1235,13 +1235,13 @@ mod tests {
         // The exact combination a second instance needs.
         let cfg = Config::from_map(map(&[
             ("bind", "127.0.0.1:4782"),
-            ("data_dir", "/tmp/career-os-dev-copy"),
+            ("data_dir", "/tmp/place-me-dev-copy"),
         ]))
         .expect("valid");
         assert_eq!(cfg.bind.port(), 4782);
         assert_eq!(
             crate::paths::database_path(&cfg),
-            std::path::PathBuf::from("/tmp/career-os-dev-copy/career-os.db")
+            std::path::PathBuf::from("/tmp/place-me-dev-copy/place-me.db")
         );
     }
 
@@ -1251,7 +1251,7 @@ mod tests {
         let c = Config::from_map(BTreeMap::new()).expect("valid");
         assert_eq!(c.bind, Config::default().bind);
         assert_eq!(c.bind.port(), DEFAULT_PORT);
-        assert_eq!(c.db_file_name, "career-os.db");
+        assert_eq!(c.db_file_name, "place-me.db");
     }
 
     #[test]
@@ -1385,8 +1385,8 @@ mod tests {
 
     #[test]
     fn key_normalization_maps_env_names() {
-        assert_eq!(normalize_key("CAREER_OS_DB_POOL_SIZE"), "db_pool_size");
+        assert_eq!(normalize_key("PLACE_ME_DB_POOL_SIZE"), "db_pool_size");
         assert_eq!(normalize_key("GITHUB_TOKEN"), "secrets.github_token");
-        assert_eq!(normalize_key("CAREER_OS_TIMEZONE"), "timezone");
+        assert_eq!(normalize_key("PLACE_ME_TIMEZONE"), "timezone");
     }
 }
