@@ -6,7 +6,7 @@
 //! the wrong rules fire on the negatives would pass every individual test and
 //! still be useless.
 
-use career_os_trust::{rules, AnalyzeRequest, AnalyzeResponse, Verdict};
+use place_me_trust::{rules, AnalyzeRequest, AnalyzeResponse, Verdict};
 
 use super::{samples, Sample};
 
@@ -181,7 +181,7 @@ fn indian_magnitudes_expand_and_convert() {
     // untested, because the bare-number samples passed on the raw multiplier
     // alone -- 1 lakh parsed as 100,000 USD and busted the bar without ever
     // consulting the currency.
-    use career_os_trust::config::stipend;
+    use place_me_trust::config::stipend;
     let crore = stipend::to_usd(3.0 * 10_000_000.0, "INR");
     let lakh = stipend::to_usd(1.0 * 100_000.0, "INR");
     assert!(crore > stipend::PLAUSIBLE_MONTHLY_USD);
@@ -253,7 +253,7 @@ fn scores_are_capped_at_100() {
         known_companies: vec!["google".into()],
         ..Default::default()
     };
-    let resp = career_os_trust::score(&req);
+    let resp = place_me_trust::score(&req);
     assert!(resp.score <= 100, "score {} exceeded cap", resp.score);
     assert_eq!(resp.verdict, Verdict::Scam);
 }
@@ -268,7 +268,7 @@ fn score_of_clean_message_is_zero_and_safe() {
         known_companies: vec!["google".into()],
         ..Default::default()
     };
-    let resp = career_os_trust::score(&req);
+    let resp = place_me_trust::score(&req);
     assert_eq!(resp.score, 0);
     assert_eq!(resp.verdict, Verdict::Safe);
     assert!(resp.reasons.is_empty());
@@ -285,7 +285,7 @@ fn reasons_are_ordered_by_descending_weight() {
             .into(),
         ..Default::default()
     };
-    let resp = career_os_trust::score(&req);
+    let resp = place_me_trust::score(&req);
     assert!(resp.reasons.len() >= 2);
     for w in resp.reasons.windows(2) {
         assert!(
@@ -303,7 +303,7 @@ fn safe_is_reserved_for_input_with_no_reasons() {
     // whose only signal is 10 points of urgency must not be painted green while
     // the response also says "worth checking".
     for s in samples() {
-        let resp = career_os_trust::score(&s.request);
+        let resp = place_me_trust::score(&s.request);
         if resp.verdict == Verdict::Safe {
             assert!(
                 resp.reasons.is_empty(),
@@ -322,7 +322,7 @@ fn a_fired_rule_never_reports_safe() {
         company: Some("Acme Corp".into()),
         ..Default::default()
     };
-    let resp = career_os_trust::score(&req);
+    let resp = place_me_trust::score(&req);
     assert!(!resp.reasons.is_empty(), "urgency should have fired");
     assert_ne!(resp.verdict, Verdict::Safe);
     assert_eq!(resp.verdict, Verdict::Cautious);
@@ -334,7 +334,7 @@ fn the_whole_sample_set_classifies_correctly() {
     // combination lands on the right verdict for every labeled sample.
     let mut wrong = Vec::new();
     for s in samples() {
-        let resp = career_os_trust::score(&s.request);
+        let resp = place_me_trust::score(&s.request);
         let is_scam_like = resp.verdict.is_actionable();
         match (s.label, is_scam_like) {
             ("scam", false) => wrong.push(format!(
@@ -358,8 +358,8 @@ fn the_whole_sample_set_classifies_correctly() {
 #[test]
 fn scoring_is_deterministic() {
     let s = find("fee_registration");
-    let a: AnalyzeResponse = career_os_trust::score(&s.request);
-    let b = career_os_trust::score(&s.request);
+    let a: AnalyzeResponse = place_me_trust::score(&s.request);
+    let b = place_me_trust::score(&s.request);
     assert_eq!(a.score, b.score);
     assert_eq!(a.verdict, b.verdict);
     assert_eq!(a.reasons, b.reasons);
@@ -375,7 +375,7 @@ fn a_long_message_is_bounded_not_ignored() {
         message: msg,
         ..Default::default()
     };
-    let resp = career_os_trust::score(&req);
+    let resp = place_me_trust::score(&req);
     // The fee is past the scan budget, so it may be missed -- what must not happen
     // is a hang or a panic.
     assert!(resp.score <= 100);
