@@ -25,8 +25,8 @@ pub fn now_wire() -> String {
 /// Re-exported from core so there is exactly one definition of the format. The db
 /// crate compares these strings lexicographically in SQL, which is only correct
 /// because the width never varies.
-pub use career_os_core::dates::to_wire as wire_instant;
-pub use career_os_core::dates::to_wire_date as wire_date;
+pub use place_me_core::dates::to_wire as wire_instant;
+pub use place_me_core::dates::to_wire_date as wire_date;
 
 pub fn parse_instant(
     entity: &'static str,
