@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Career OS",
+  title: "Place Me",
   description: "Monochrome workspace for finding roles, growing skills, and shipping applications.",
 };
 
