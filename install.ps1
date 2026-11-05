@@ -1,85 +1,221 @@
-# install.ps1 — install Career OS on Windows and create a clickable app.
+# install.ps1 - one-line installer for Place Me on Windows.
 #
-# Run this from a clone:
-#   git clone https://github.com/Santhosh595/career-os.git $env:USERPROFILE\career-os
-#   cd $env:USERPROFILE\career-os
-#   powershell -ExecutionPolicy Bypass -File .\install.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/Santhosh595/place-me/main/install.ps1 | iex"
 #
-# It installs Node dependencies, builds both halves, and writes Career OS
-# shortcuts to the desktop and Start menu. It never seeds demo data.
+# It installs the missing toolchain with winget, clones or updates
+# %USERPROFILE%\place-me, builds both halves, creates shortcuts, starts the app,
+# and opens it.
 [CmdletBinding()]
 param(
-    [switch]$NoStart
+    [switch]$NoStart,
+    [switch]$NoOpen
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-Set-Location $Root
+$RepoUrl = if ($env:PLACE_ME_REPO_URL) { $env:PLACE_ME_REPO_URL } else { "https://github.com/Santhosh595/place-me.git" }
+$Branch = if ($env:PLACE_ME_BRANCH) { $env:PLACE_ME_BRANCH } else { "main" }
+$Root = if ($env:PLACE_ME_DIR) { $env:PLACE_ME_DIR } else { Join-Path $env:USERPROFILE "place-me" }
+$BackendPort = if ($env:PLACE_ME_PORT) { [int]$env:PLACE_ME_PORT } else { 4000 }
+$FrontendPort = if ($env:PORT) { [int]$env:PORT } else { 3000 }
+$BackendBind = "127.0.0.1:$BackendPort"
+$AppUrl = "http://127.0.0.1:$FrontendPort"
+$DataDir = if ($env:PLACE_ME_DATA_DIR) {
+    $env:PLACE_ME_DATA_DIR
+} else {
+    Join-Path $env:LOCALAPPDATA "PlaceMe\data"
+}
 
-function Require-Command([string]$Name, [string]$Message) {
-    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw $Message
+function Write-Step([string]$Message) {
+    Write-Host ""
+    Write-Host "==> $Message" -ForegroundColor Cyan
+}
+
+function Refresh-Path {
+    $machine = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    $user = [Environment]::GetEnvironmentVariable("Path", "User")
+    $env:Path = "$machine;$user;$env:USERPROFILE\.cargo\bin"
+}
+
+function Ensure-Winget {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        throw "winget is required. Install App Installer from the Microsoft Store, then rerun this command."
     }
 }
 
-Require-Command "git" "git is required. Install Git for Windows, then rerun."
-Require-Command "cargo" "Rust is required. Install it from https://rustup.rs, then rerun."
-Require-Command "node" "Node.js 20+ is required. Install it from https://nodejs.org, then rerun."
-Require-Command "npm" "npm is required. Install Node.js 20+ from https://nodejs.org, then rerun."
-
-$nodeMajor = [int](((node --version) -replace "^v", "").Split(".")[0])
-if ($nodeMajor -lt 20) {
-    throw "Node.js 20 or newer is required; found $(node --version)."
+function Install-WingetPackage([string]$Id) {
+    Ensure-Winget
+    Write-Step "Installing $Id"
+    & winget install --id $Id -e --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity
+    if ($LASTEXITCODE -ne 0) {
+        throw "winget could not install $Id (exit $LASTEXITCODE)."
+    }
+    Refresh-Path
 }
 
-$BackendPort = if ($env:CAREER_OS_PORT) { [int]$env:CAREER_OS_PORT } else { 4000 }
-$FrontendPort = if ($env:PORT) { [int]$env:PORT } else { 3000 }
-$DataDir = if ($env:CAREER_OS_DATA_DIR) {
-    $env:CAREER_OS_DATA_DIR
-} else {
-    Join-Path $env:LOCALAPPDATA "CareerOS\data"
+function Ensure-Git {
+    if (Get-Command git -ErrorAction SilentlyContinue) { return }
+    Install-WingetPackage "Git.Git"
+    $gitCmd = Join-Path $env:ProgramFiles "Git\cmd"
+    if (Test-Path (Join-Path $gitCmd "git.exe")) {
+        $env:Path = "$gitCmd;$env:Path"
+    }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        throw "git was installed but is not on PATH. Sign out and rerun, or add Git\cmd to PATH."
+    }
 }
-New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
-Write-Host "`n==> Installing frontend dependencies (npm ci)"
-npm ci
-if ($LASTEXITCODE -ne 0) { throw "npm ci failed." }
+function Ensure-Node {
+    $major = 0
+    if (Get-Command node -ErrorAction SilentlyContinue) {
+        $raw = (& node --version) -replace "^v", ""
+        $major = [int]($raw.Split(".")[0])
+    }
+    if ($major -lt 20) {
+        Install-WingetPackage "OpenJS.NodeJS.LTS"
+        $nodeDir = Join-Path $env:ProgramFiles "nodejs"
+        if (Test-Path (Join-Path $nodeDir "node.exe")) {
+            $env:Path = "$nodeDir;$env:Path"
+        }
+    }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
+        throw "Node.js 20+ was installed but is not on PATH. Sign out and rerun."
+    }
+    $raw = (& node --version) -replace "^v", ""
+    if ([int]($raw.Split(".")[0]) -lt 20) {
+        throw "Node.js 20 or newer is required; found $(& node --version)."
+    }
+}
 
-Write-Host "`n==> Building the backend (cargo build --release)"
-cargo build --release -p career-os-cli
-if ($LASTEXITCODE -ne 0) { throw "The backend build failed." }
+function Ensure-Rust {
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+        Install-WingetPackage "Rustlang.Rustup"
+        $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin"
+        if (Test-Path $cargoBin) {
+            $env:Path = "$cargoBin;$env:Path"
+        }
+    }
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+        throw "Rust was installed but cargo is not on PATH. Sign out and rerun."
+    }
+    $toolchains = & rustup toolchain list
+    if (-not ($toolchains | Select-String -SimpleMatch "stable-msvc")) {
+        & rustup toolchain install stable-msvc --profile minimal
+        if ($LASTEXITCODE -ne 0) { throw "rustup could not install the stable MSVC toolchain." }
+    }
+    $env:RUSTUP_TOOLCHAIN = "stable-msvc"
+}
 
-Write-Host "`n==> Building the frontend (npm run build)"
-$env:CAREER_OS_API_ORIGIN = "http://127.0.0.1:$BackendPort"
-npm run build
-if ($LASTEXITCODE -ne 0) { throw "The frontend build failed." }
+function Ensure-BuildTools {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    $installed = $null
+    if (Test-Path $vswhere) {
+        $installed = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    }
+    if ($installed) { return }
 
-$Launcher = Join-Path $Root "run.ps1"
-$Icon = Join-Path $Root "assets\career-os.ico"
-$PowerShell = (Get-Command powershell.exe).Source
+    Ensure-Winget
+    Write-Step "Installing Visual Studio Build Tools (C++ workload)"
+    $override = "--wait --quiet --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+    & winget install --id Microsoft.VisualStudio.2022.BuildTools -e --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity --override $override
+    if ($LASTEXITCODE -ne 0) {
+        throw "winget could not install Visual Studio Build Tools (exit $LASTEXITCODE)."
+    }
 
-function New-CareerShortcut([string]$Path) {
+    if (Test-Path $vswhere) {
+        $vsPath = & $vswhere -latest -products * -property installationPath
+        $installer = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vs_installer.exe"
+        if ($vsPath -and (Test-Path $installer)) {
+            Write-Step "Adding the C++ workload to the existing Build Tools install"
+            & $installer modify --installPath $vsPath --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --quiet --wait --norestart
+        }
+    }
+
+    $installed = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $installed) {
+        throw "Visual Studio C++ tools are still missing. Open Visual Studio Installer and add 'Desktop development with C++', then rerun."
+    }
+}
+
+function New-PlaceMeShortcut([string]$Path) {
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($Path)
-    $shortcut.TargetPath = $PowerShell
-    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Launcher`""
+    $shortcut.TargetPath = (Get-Command powershell.exe).Source
+    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Root\run.ps1`""
     $shortcut.WorkingDirectory = $Root
-    if (Test-Path $Icon) { $shortcut.IconLocation = $Icon }
-    $shortcut.Description = "Career OS — student career workspace"
+    $icon = Join-Path $Root "assets\place-me.ico"
+    if (Test-Path $icon) { $shortcut.IconLocation = $icon }
+    $shortcut.Description = "Place Me - student career workspace"
     $shortcut.Save()
 }
 
-$Desktop = [Environment]::GetFolderPath("Desktop")
-$StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
-New-CareerShortcut (Join-Path $Desktop "Career OS.lnk")
-New-CareerShortcut (Join-Path $StartMenu "Career OS.lnk")
+function Test-AppReady {
+    try {
+        $health = Invoke-WebRequest -UseBasicParsing -Uri "http://$BackendBind/health" -TimeoutSec 2
+        $front = Invoke-WebRequest -UseBasicParsing -Uri "$AppUrl/" -TimeoutSec 2
+        return ($health.StatusCode -ge 200 -and $health.StatusCode -lt 400 -and
+                $front.StatusCode -ge 200 -and $front.StatusCode -lt 400)
+    } catch {
+        return $false
+    }
+}
 
-Write-Host "`n  Career OS is installed."
-Write-Host "    app       http://127.0.0.1:$FrontendPort"
-Write-Host "    data      $DataDir"
-Write-Host "    shortcut  $Desktop\Career OS.lnk"
-Write-Host "    stop      powershell -ExecutionPolicy Bypass -File `"$Root\stop.ps1`""
+Ensure-Git
+Ensure-Node
+Ensure-BuildTools
+Ensure-Rust
 
-if (-not $NoStart) {
-    & $Launcher
+if (Test-Path (Join-Path $Root ".git")) {
+    Write-Step "Updating $Root"
+    & git -C $Root fetch --prune origin
+    & git -C $Root pull --ff-only
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not fast-forward $Root. Move local changes aside and rerun."
+    }
+} elseif (Test-Path $Root) {
+    throw "$Root exists but is not a git checkout. Move it aside or set PLACE_ME_DIR."
+} else {
+    Write-Step "Cloning Place Me into $Root"
+    & git clone --branch $Branch $RepoUrl $Root
+    if ($LASTEXITCODE -ne 0) { throw "git clone failed." }
+}
+
+Set-Location $Root
+New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+
+Write-Step "Installing frontend dependencies"
+& npm ci
+if ($LASTEXITCODE -ne 0) { throw "npm ci failed." }
+
+Write-Step "Building the backend"
+& cargo build --release -p place-me-cli
+if ($LASTEXITCODE -ne 0) { throw "The backend build failed." }
+
+Write-Step "Building the frontend"
+$env:PLACE_ME_API_ORIGIN = "http://$BackendBind"
+& npm run build
+if ($LASTEXITCODE -ne 0) { throw "The frontend build failed." }
+
+$desktop = [Environment]::GetFolderPath("Desktop")
+$startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+New-PlaceMeShortcut (Join-Path $desktop "Place Me.lnk")
+New-PlaceMeShortcut (Join-Path $startMenu "Place Me.lnk")
+
+if ($NoStart) {
+    Write-Host ""
+    Write-Host "Installed. Start it with: $Root\run.ps1"
+    exit 0
+}
+
+if (Test-AppReady) {
+    Write-Host ""
+    Write-Host "Place Me is already running at $AppUrl"
+    if (-not $NoOpen) { Start-Process $AppUrl }
+    exit 0
+}
+
+$runScript = Join-Path $Root "run.ps1"
+if ($NoOpen) {
+    & $runScript -NoOpen
+} else {
+    & $runScript
 }
