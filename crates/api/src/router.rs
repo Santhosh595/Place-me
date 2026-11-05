@@ -330,8 +330,6 @@ pub fn router(state: AppState) -> Router {
         .nest("/api/agent", crate::routes_copilot::routes())
         .nest("/agent", crate::routes_schedules::routes())
         .nest("/api/agent", crate::routes_schedules::routes())
-        .nest("/content", crate::routes_content::routes())
-        .nest("/api/content", crate::routes_content::routes())
         // --- optional whole-app password gate ---
         .route("/auth/status", get(crate::app_lock::status))
         .route("/auth/login", post(crate::app_lock::login))
@@ -341,41 +339,9 @@ pub fn router(state: AppState) -> Router {
             axum::routing::put(crate::app_lock::set_password),
         )
         .route("/auth/disable", post(crate::app_lock::disable))
-        .route(
-            "/integrations/gmail",
-            get(crate::routes_integrations::gmail).delete(crate::routes_integrations::disconnect),
-        )
-        .route(
-            "/integrations/gmail/connect",
-            post(crate::routes_integrations::connect),
-        )
-        .route(
-            "/integrations/gmail/credentials",
-            axum::routing::put(crate::routes_integrations::save_credentials)
-                .delete(crate::routes_integrations::remove_credentials),
-        )
-        .route(
-            "/integrations/gmail/callback",
-            get(crate::routes_integrations::callback),
-        )
-        .route(
-            "/integrations/gmail/messages",
-            get(crate::routes_integrations::messages),
-        )
         // --- update status (read-only; apply is opt-in) ---
         .merge(routes_updates::routes())
         .nest("/api", routes_updates::routes())
-        // --- browser application assistant ---
-        // Mounted twice like the agent routes: the frontend calls /api/browser,
-        // and the bare path keeps the documented contract reachable.
-        .nest("/browser", crate::routes_browser::routes())
-        .nest("/api/browser", crate::routes_browser::routes())
-        // --- private browser with explicit human approval ---
-        .nest("/private-browser", crate::routes_private_browser::routes())
-        .nest(
-            "/api/private-browser",
-            crate::routes_private_browser::routes(),
-        )
         // --- F-33 manual import ---
         // Registered before `.layer(cors_layer)` so the browser frontend on
         // :3000 can post a file to it, same as every other write route.
@@ -676,33 +642,6 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/auth/logout"),
     ("PUT", "/auth/password"),
     ("POST", "/auth/disable"),
-    ("GET", "/integrations/gmail"),
-    ("DELETE", "/integrations/gmail"),
-    ("POST", "/integrations/gmail/connect"),
-    ("GET", "/integrations/gmail/callback"),
-    ("GET", "/integrations/gmail/messages"),
-    ("PUT", "/integrations/gmail/credentials"),
-    ("DELETE", "/integrations/gmail/credentials"),
-    ("GET", "/content/channels"),
-    ("PATCH", "/content/channels/{platform}"),
-    ("GET", "/content/batches"),
-    ("POST", "/content/batches/generate"),
-    ("GET", "/content/batches/{id}"),
-    ("POST", "/content/batches/{id}/approve"),
-    ("GET", "/content/batches/{id}/export"),
-    ("POST", "/content/posts"),
-    ("GET", "/content/queue"),
-    ("POST", "/content/media"),
-    ("GET", "/content/media/{name}"),
-    ("PATCH", "/content/posts/{id}"),
-    ("POST", "/content/posts/{id}/publish"),
-    ("POST", "/content/posts/{id}/retry"),
-    ("POST", "/content/posts/{id}/mark-published"),
-    ("GET", "/content/schedules"),
-    ("POST", "/content/schedules"),
-    ("PATCH", "/content/schedules/{id}"),
-    ("DELETE", "/content/schedules/{id}"),
-    ("POST", "/content/schedules/{id}/run"),
     ("GET", "/agent/runs"),
     ("GET", "/agent/runs/{id}"),
     ("GET", "/agent/runs/{id}/steps"),
@@ -714,33 +653,6 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/agent/page"),
     ("GET", "/agent/copilot/context"),
     ("POST", "/agent/copilot/generate"),
-    ("GET", "/browser/sites"),
-    ("GET", "/browser/status"),
-    ("POST", "/browser/login/start"),
-    ("POST", "/browser/login/complete"),
-    ("POST", "/browser/disconnect"),
-    ("GET", "/browser/drafts"),
-    ("POST", "/browser/drafts"),
-    ("GET", "/browser/queue"),
-    ("POST", "/browser/queue"),
-    ("DELETE", "/browser/drafts/{id}"),
-    ("POST", "/browser/drafts/{id}/submit"),
-    ("GET", "/browser/screenshots/{name}"),
-    ("GET", "/private-browser/sites"),
-    ("GET", "/private-browser/status"),
-    ("GET", "/private-browser/audit"),
-    ("POST", "/private-browser/login/start"),
-    ("POST", "/private-browser/login/complete"),
-    ("POST", "/private-browser/disconnect"),
-    ("POST", "/private-browser/runs"),
-    ("GET", "/private-browser/runs/{id}"),
-    ("POST", "/private-browser/runs/{id}/act"),
-    ("POST", "/private-browser/runs/{id}/agent-access"),
-    (
-        "POST",
-        "/private-browser/runs/{id}/actions/{action_id}/approve",
-    ),
-    ("POST", "/private-browser/runs/{id}/close"),
     ("GET", "/updates/status"),
     ("POST", "/updates/check"),
     ("POST", "/updates/apply"),
@@ -749,7 +661,7 @@ pub const ROUTES: &[(&str, &str)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::config::Config;
+    use place_me_core::config::Config;
 
     #[tokio::test]
     async fn every_declared_route_is_registered() {
@@ -772,7 +684,7 @@ mod tests {
     async fn state() -> AppState {
         AppState::new(
             std::sync::Arc::new(Config::default()),
-            career_os_db::pool::open_in_memory()
+            place_me_db::pool::open_in_memory()
                 .await
                 .expect("in-memory db"),
         )
