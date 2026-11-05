@@ -201,7 +201,7 @@ impl TestDb {
         // supply-chain surface, and the collision risk here is nil because the
         // name carries the process id and a nanosecond timestamp.
         let dir = std::env::temp_dir().join(format!(
-            "career-os-test-{}-{}",
+            "place-me-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -211,7 +211,7 @@ impl TestDb {
         std::fs::create_dir_all(&dir)
             .map_err(|e| DbError::Io(format!("could not create {}: {e}", dir.display())))?;
 
-        let path = dir.join("career-os-test.db");
+        let path = dir.join("place-me-test.db");
         // Asserted before opening, not after: the point is to refuse to *address*
         // a real database, and a check that runs once the handle exists has
         // already lost the race.
@@ -241,10 +241,10 @@ impl Drop for TestDb {
             // the next run's "is this a fresh database" check would see a
             // half-existing directory.
             for suffix in ["-wal", "-shm", "-journal"] {
-                let sibling = dir.join(format!("career-os-test.db{suffix}"));
+                let sibling = dir.join(format!("place-me-test.db{suffix}"));
                 let _ = std::fs::remove_file(sibling);
             }
-            let _ = std::fs::remove_file(dir.join("career-os-test.db"));
+            let _ = std::fs::remove_file(dir.join("place-me-test.db"));
             let _ = std::fs::remove_dir_all(&dir);
         }
     }
@@ -255,11 +255,11 @@ impl Drop for TestDb {
 /// This is the belt to `TestDb`'s braces. `open_in_memory` and `TestDb::new`
 /// cannot reach a user's data, but a future test that hand-rolls a URL could, and
 /// the failure mode is silent: the suite passes while quietly rewriting the live
-/// database. `career-os-verify` calls this before doing anything destructive, so
+/// database. `place-me-verify` calls this before doing anything destructive, so
 /// the same guard covers the CLI path too.
 ///
 /// Returns the URL unchanged when it is safe. The check is on the resolved path,
-/// not the URL text, because `sqlite:career-os.db` and `sqlite:///abs/path` both
+/// not the URL text, because `sqlite:place-me.db` and `sqlite:///abs/path` both
 /// name the same file.
 pub fn assert_not_a_live_database(url: &str) -> Result<(), DbError> {
     let path = path_from_url(url)?;
@@ -274,9 +274,9 @@ pub fn assert_not_a_live_database(url: &str) -> Result<(), DbError> {
     // directory and file names rather than on exact paths, so a relocated install
     // is still caught.
     const RISKY: [&str; 4] = [
-        ".local/share/career-os",
-        "career-os.db",
-        "career-os/career-os",
+        ".local/share/place-me",
+        "place-me.db",
+        "place-me/place-me",
         "prod",
     ];
 
@@ -343,10 +343,10 @@ pub async fn backup(path: &Path) -> Result<PathBuf, DbError> {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| "career-os.db".into());
+        .unwrap_or_else(|| "place-me.db".into());
 
     // Second-resolution stamps collide. `open` takes a pre-migration backup and a
-    // user may run `career-os backup` in the same second -- which produced
+    // user may run `place-me backup` in the same second -- which produced
     // "output file already exists" and made the second command fail. Adding a
     // counter keeps both, rather than overwriting the first.
     let mut backup_path = path.to_path_buf();
@@ -394,7 +394,7 @@ pub async fn backup(path: &Path) -> Result<PathBuf, DbError> {
 }
 
 /// Whether every migration has been applied. Used by `GET /ready` (F-05) and by
-/// `career-os doctor`.
+/// `place-me doctor`.
 pub async fn migrations_current(pool: &SqlitePool) -> Result<bool, DbError> {
     let applied: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations")
         .fetch_one(pool)
@@ -429,16 +429,16 @@ mod backup_naming_tests {
 
     /// Two backups in the same second must not collide.
     ///
-    /// `open` takes a pre-migration backup and a user may run `career-os backup`
+    /// `open` takes a pre-migration backup and a user may run `place-me backup`
     /// in the same second. The names are timestamped to the second, so the second
     /// call used to fail with "output file already exists" and take the whole
     /// command down.
     #[tokio::test]
     async fn two_backups_in_the_same_second_get_distinct_names() {
-        let dir = std::env::temp_dir().join("career-os-backup-naming");
+        let dir = std::env::temp_dir().join("place-me-backup-naming");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
-        let db = dir.join("career-os.db");
+        let db = dir.join("place-me.db");
 
         let pool = open(&db.display().to_string(), 1).await.expect("open");
         sqlx::query("INSERT INTO skills (id, name, status, source, created_at, updated_at) VALUES ('s1','Rust','learning','manual','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z')")
@@ -462,10 +462,10 @@ mod backup_naming_tests {
     async fn the_database_file_is_readable_only_by_its_owner() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir = std::env::temp_dir().join(format!("career-os-perms-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("place-me-perms-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
-        let db = dir.join("career-os.db");
+        let db = dir.join("place-me.db");
 
         let pool = open(&db.display().to_string(), 1).await.expect("open");
         pool.close().await;
