@@ -19,7 +19,7 @@
 //! negative case stays quiet, and keeping them together makes that check hard to
 //! skip.
 
-use career_os_trust::AnalyzeRequest;
+use place_me_trust::AnalyzeRequest;
 
 /// One labeled sample.
 pub struct Sample {
