@@ -13,12 +13,12 @@ use axum::http::{header, StatusCode};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_core as core;
-use career_os_core::enums::*;
-use career_os_core::error::Error;
-use career_os_core::ids::*;
-use career_os_core::models::*;
-use career_os_core::preferences::{Preferences, PreferencesPatch};
+use place_me_core as core;
+use place_me_core::enums::*;
+use place_me_core::error::Error;
+use place_me_core::ids::*;
+use place_me_core::models::*;
+use place_me_core::preferences::{Preferences, PreferencesPatch};
 
 use crate::view::OpportunityView;
 
@@ -192,7 +192,7 @@ pub async fn list_perks(
     State(state): State<AppState>,
     Query(q): Query<PerkQuery>,
 ) -> ApiResult<Json<serde_json::Value>> {
-    let repo = career_os_db::repo_ops::SqlitePerkRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqlitePerkRepo::new(state.pool.clone());
     let limit = q.page_size(state.config.page_size, 200);
     let perks = repo
         .list(limit)
@@ -220,8 +220,8 @@ pub async fn list_perks(
 /// from N sources" is the same question as "how much of this came from where".
 pub async fn opportunity_counts(
     State(state): State<AppState>,
-) -> ApiResult<Json<career_os_db::repo_opportunity::FeedCounts>> {
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+) -> ApiResult<Json<place_me_db::repo_opportunity::FeedCounts>> {
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     repo.feed_counts(state.now())
         .await
         .map(Json)
@@ -234,7 +234,7 @@ pub async fn list_opportunities(
 ) -> ApiResult<Json<Page<OpportunityView>>> {
     let filter = q.to_filter()?;
     let limit = q.page_size(state.config.page_size, 200);
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
 
     // A search is served from the FTS index and is not paginated by cursor: bm25
     // ordering has no stable key to resume from, so a cursor into it would skip or
@@ -283,7 +283,7 @@ async fn attach_trust_summaries(
     let rows = query
         .fetch_all(&state.pool)
         .await
-        .map_err(|e| ApiError::from(career_os_db::DbError::Query(e.to_string())))?;
+        .map_err(|e| ApiError::from(place_me_db::DbError::Query(e.to_string())))?;
     for row in rows {
         use sqlx::Row;
         let id: String = row.get("id");
@@ -306,9 +306,9 @@ pub async fn get_opportunity(
 ) -> ApiResult<Json<OpportunityView>> {
     let id = OpportunityId::parse(&id)
         .map_err(|_| ApiError::not_found("opportunity", &id, state.environment))?;
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let row = repo.get_one(id).await.map_err(|e| match e {
-        career_os_db::error::DbError::NotFound { .. } => {
+        place_me_db::error::DbError::NotFound { .. } => {
             ApiError::not_found("opportunity", id, state.environment)
         }
         other => ApiError::from(other),
@@ -373,7 +373,7 @@ pub async fn patch_opportunity(
         Some(raw) => Some(parse_deadline(raw).map_err(ApiError::from)?),
     };
 
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let updated = repo
         .patch(id, status, score, deadline)
         .await
@@ -448,15 +448,15 @@ pub async fn score_breakdown(
     let id = OpportunityId::parse(&id)
         .map_err(|_| ApiError::not_found("opportunity", &id, state.environment))?;
 
-    let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let opp = opps
         .get_one(id)
         .await
         .map_err(|_| ApiError::not_found("opportunity", id, state.environment))?;
 
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
-    let profile = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let profile = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
 
     let all_skills = skills.list().await.map_err(ApiError::from)?;
     let p = profile.get().await.map_err(ApiError::from)?;
@@ -499,7 +499,7 @@ pub async fn needs_date(
     Query(q): Query<PaginationQuery>,
 ) -> ApiResult<Json<Page<OpportunityView>>> {
     let limit = q.page_size(state.config.page_size, 200);
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let page = repo
         .needs_date_page(limit, q.cursor.as_deref(), state.now())
         .await
@@ -526,7 +526,7 @@ pub struct CountBody {
 }
 
 pub async fn needs_date_count(State(state): State<AppState>) -> ApiResult<Json<CountBody>> {
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let count = repo.needs_date_count().await.map_err(ApiError::from)?;
     Ok(Json(CountBody { count }))
 }
@@ -536,7 +536,7 @@ pub async fn needs_date_count(State(state): State<AppState>) -> ApiResult<Json<C
 /// The count the dashboard badge needs, computed by the same predicate as
 /// `closing_soon()` so the number and the list cannot disagree.
 pub async fn closing_soon_count(State(state): State<AppState>) -> ApiResult<Json<CountBody>> {
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let clock = state.clock();
     let count = repo
         .closing_soon_count(clock.today(), state.config.closing_soon_days)
@@ -554,7 +554,7 @@ pub async fn closing_soon(
     State(state): State<AppState>,
     Query(params): Query<PaginationQuery>,
 ) -> ApiResult<Json<Page<OpportunityView>>> {
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let clock = state.clock();
     let today = clock.today();
 
@@ -628,7 +628,7 @@ pub struct HeatmapQuery {
 pub async fn heatmap(
     State(state): State<AppState>,
     Query(q): Query<HeatmapQuery>,
-) -> ApiResult<Json<career_os_db::repo_activity::Heatmap>> {
+) -> ApiResult<Json<place_me_db::repo_activity::Heatmap>> {
     let days = parse_range(&q.range).unwrap_or(365);
     let out = state
         .activity()
@@ -679,8 +679,8 @@ pub async fn progress_activity(
 
 /// `GET /progress/goals` (F-53).
 pub async fn list_goals(State(state): State<AppState>) -> ApiResult<Json<Vec<Goal>>> {
-    let goals = career_os_db::repo_track::SqliteGoalRepo::new(state.pool.clone());
-    let activity = career_os_db::repo_activity::SqliteActivityRepo::new(state.pool.clone());
+    let goals = place_me_db::repo_track::SqliteGoalRepo::new(state.pool.clone());
+    let activity = place_me_db::repo_activity::SqliteActivityRepo::new(state.pool.clone());
     let mut list = goals.list().await.map_err(ApiError::from)?;
     // Progress is recomputed on read so a goal never reports a stale percentage
     // after a sync.
@@ -696,7 +696,7 @@ pub async fn create_goal(
     State(state): State<AppState>,
     crate::error::ValidJson(input): crate::error::ValidJson<GoalInput>,
 ) -> ApiResult<(StatusCode, Json<Goal>)> {
-    let goals = career_os_db::repo_track::SqliteGoalRepo::new(state.pool.clone());
+    let goals = place_me_db::repo_track::SqliteGoalRepo::new(state.pool.clone());
     let goal = goals.create(&input).await.map_err(ApiError::from)?;
     Ok((StatusCode::CREATED, Json(goal)))
 }
@@ -707,7 +707,7 @@ pub async fn delete_goal(
     Path(id): Path<String>,
 ) -> ApiResult<StatusCode> {
     let id = GoalId::parse(&id).map_err(|_| ApiError::not_found("goal", &id, state.environment))?;
-    let goals = career_os_db::repo_track::SqliteGoalRepo::new(state.pool.clone());
+    let goals = place_me_db::repo_track::SqliteGoalRepo::new(state.pool.clone());
     goals.delete(id).await.map_err(ApiError::from)?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -716,7 +716,7 @@ pub async fn delete_goal(
 
 /// `GET /skills`
 pub async fn list_skills(State(state): State<AppState>) -> ApiResult<Json<Vec<Skill>>> {
-    let repo = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
     Ok(Json(repo.list().await.map_err(ApiError::from)?))
 }
 
@@ -725,15 +725,15 @@ pub async fn create_skill(
     State(state): State<AppState>,
     crate::error::ValidJson(input): crate::error::ValidJson<SkillInput>,
 ) -> ApiResult<(StatusCode, Json<Skill>)> {
-    let repo = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
     let skill = repo.create(&input).await.map_err(ApiError::from)?;
     // A skill created straight into `done` is its first completion, so the
     // event is recorded here too — otherwise the history would depend on
     // whether the user typed the status or toggled to it.
     if skill.completed_at.is_some() {
-        career_os_db::repo_events::SqliteEventRepo::new(state.pool.clone())
+        place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone())
             .record_once(
-                career_os_db::repo_events::SKILL_DONE,
+                place_me_db::repo_events::SKILL_DONE,
                 &skill.id.0.to_string(),
                 &format!("Completed {}.", skill.name),
             )
@@ -752,7 +752,7 @@ pub async fn patch_skill(
     let id =
         SkillId::parse(&id).map_err(|_| ApiError::not_found("skill", &id, state.environment))?;
 
-    let repo = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
     let mut skill = core::traits::SkillRepo::get(&repo, id)
         .await
         .map_err(ApiError::from)?;
@@ -770,38 +770,37 @@ pub async fn patch_skill(
     let previous_status = skill.status;
     if let Some(s) = patch.status {
         skill.status = s;
-        let transition = career_os_core::learning_rules::skill_transition(
+        let transition = place_me_core::learning_rules::skill_transition(
             previous_status,
             s,
             skill.completed_at.as_deref(),
-            &career_os_core::dates::to_wire(state.now()),
+            &place_me_core::dates::to_wire(state.now()),
         );
         if transition.completed_at.is_some() {
             skill.completed_at = transition.completed_at;
-        } else if previous_status != s
-            && previous_status == career_os_core::enums::SkillStatus::Done
+        } else if previous_status != s && previous_status == place_me_core::enums::SkillStatus::Done
         {
             // Leaving done clears the stamp.
             skill.completed_at = None;
         }
-        let events = career_os_db::repo_events::SqliteEventRepo::new(state.pool.clone());
+        let events = place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone());
         match transition.event {
-            Some(career_os_core::learning_rules::SkillEvent::Done) => {
+            Some(place_me_core::learning_rules::SkillEvent::Done) => {
                 events
                     .record_once(
-                        career_os_db::repo_events::SKILL_DONE,
+                        place_me_db::repo_events::SKILL_DONE,
                         &skill.id.0.to_string(),
                         &format!("Completed {}.", skill.name),
                     )
                     .await
                     .map_err(ApiError::from)?;
             }
-            Some(career_os_core::learning_rules::SkillEvent::Undone) => {
+            Some(place_me_core::learning_rules::SkillEvent::Undone) => {
                 events
                     .clear(
-                        career_os_db::repo_events::SKILL_DONE,
+                        place_me_db::repo_events::SKILL_DONE,
                         &skill.id.0.to_string(),
-                        career_os_db::repo_events::SKILL_UNDONE,
+                        place_me_db::repo_events::SKILL_UNDONE,
                         &format!("Un-marked {}.", skill.name),
                     )
                     .await
@@ -834,7 +833,7 @@ pub async fn delete_skill(
 ) -> ApiResult<StatusCode> {
     let id =
         SkillId::parse(&id).map_err(|_| ApiError::not_found("skill", &id, state.environment))?;
-    let repo = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
     core::traits::SkillRepo::delete(&repo, id)
         .await
         .map_err(ApiError::from)?;
@@ -850,12 +849,12 @@ pub struct GapQuery {
 pub async fn skill_gap(
     State(state): State<AppState>,
     Query(q): Query<GapQuery>,
-) -> ApiResult<Json<Vec<career_os_db::repo_learning::SkillGap>>> {
+) -> ApiResult<Json<Vec<place_me_db::repo_learning::SkillGap>>> {
     let limit = core::validate::page_limit(q.limit, 20, 200);
 
-    let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     let live = opps.live(state.now(), 500).await.map_err(ApiError::from)?;
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
 
     Ok(Json(
         skills
@@ -867,7 +866,7 @@ pub async fn skill_gap(
 
 /// `GET /skills/next` — the "what do I do next" panel (F-49).
 pub async fn next_learning_task(State(state): State<AppState>) -> ApiResult<Json<Option<Skill>>> {
-    let repo = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
     Ok(Json(
         repo.next_learning_task().await.map_err(ApiError::from)?,
     ))
@@ -875,10 +874,10 @@ pub async fn next_learning_task(State(state): State<AppState>) -> ApiResult<Json
 
 /// `GET /skills/suggestions` — candidates from the repo cache (F-46).
 pub async fn skill_suggestions(State(state): State<AppState>) -> ApiResult<Json<Vec<String>>> {
-    let activity = career_os_db::repo_activity::SqliteActivityRepo::new(state.pool.clone());
+    let activity = place_me_db::repo_activity::SqliteActivityRepo::new(state.pool.clone());
     let repos = activity.list_repos().await.map_err(ApiError::from)?;
     Ok(Json(
-        career_os_db::repo_learning::SqliteSkillRepo::suggestions_from_repos(&repos),
+        place_me_db::repo_learning::SqliteSkillRepo::suggestions_from_repos(&repos),
     ))
 }
 
@@ -886,7 +885,7 @@ pub async fn skill_suggestions(State(state): State<AppState>) -> ApiResult<Json<
 
 /// `GET /resources`
 pub async fn list_resources(State(state): State<AppState>) -> ApiResult<Json<Vec<Resource>>> {
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     Ok(Json(repo.list().await.map_err(ApiError::from)?))
 }
 
@@ -895,7 +894,7 @@ pub async fn create_resource(
     State(state): State<AppState>,
     crate::error::ValidJson(input): crate::error::ValidJson<ResourceInput>,
 ) -> ApiResult<(StatusCode, Json<Resource>)> {
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     let r = repo.create(&input).await.map_err(ApiError::from)?;
     Ok((StatusCode::CREATED, Json(r)))
 }
@@ -908,7 +907,7 @@ pub async fn patch_resource(
 ) -> ApiResult<Json<Resource>> {
     let id = ResourceId::parse(&id)
         .map_err(|_| ApiError::not_found("resource", &id, state.environment))?;
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     let mut r = repo.get(id).await.map_err(ApiError::from)?;
 
     if let Some(t) = patch.title.as_deref() {
@@ -940,7 +939,7 @@ pub async fn delete_resource(
 ) -> ApiResult<StatusCode> {
     let id = ResourceId::parse(&id)
         .map_err(|_| ApiError::not_found("resource", &id, state.environment))?;
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     repo.delete(id).await.map_err(ApiError::from)?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -952,7 +951,7 @@ pub async fn list_reminders(
     State(state): State<AppState>,
     Query(q): Query<ReminderQuery>,
 ) -> ApiResult<Json<Vec<Reminder>>> {
-    let repo = career_os_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
     Ok(Json(
         repo.list(q.include_terminal.unwrap_or(false))
             .await
@@ -981,7 +980,7 @@ pub async fn create_reminder(
         ))
     })?;
 
-    let repo = career_os_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
     let (r, created) = repo
         .create_idempotent(&input.into_reminder())
         .await
@@ -1014,7 +1013,7 @@ pub async fn patch_reminder(
     let id = ReminderId::parse(&id)
         .map_err(|_| ApiError::not_found("reminder", &id, state.environment))?;
 
-    let repo = career_os_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
     let mut r = repo.get(id).await.map_err(ApiError::from)?;
 
     if let Some(d) = patch.due_at {
@@ -1038,7 +1037,7 @@ pub async fn delete_reminder(
 ) -> ApiResult<StatusCode> {
     let id = ReminderId::parse(&id)
         .map_err(|_| ApiError::not_found("reminder", &id, state.environment))?;
-    let repo = career_os_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteReminderRepo::new(state.pool.clone());
     if repo.delete(id).await.map_err(ApiError::from)? {
         Ok(StatusCode::NO_CONTENT)
     } else {
@@ -1089,7 +1088,7 @@ pub async fn digest(
 /// Both the preview endpoint and the background sender call this, so what a
 /// reader sees on the page is what actually goes out.
 pub(crate) async fn build_digest(state: &AppState, kind: &str) -> ApiResult<DigestBody> {
-    let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
 
     let today = state.today();
     let closing = opps
@@ -1111,11 +1110,11 @@ pub(crate) async fn build_digest(state: &AppState, kind: &str) -> ApiResult<Dige
 
     let (title, items) = match kind {
         "weekly" => (
-            "Career OS — weekly review".to_string(),
+            "Place Me — weekly review".to_string(),
             live.iter().take(20).map(to_item).collect::<Vec<_>>(),
         ),
         "daily" => (
-            "Career OS — daily digest".to_string(),
+            "Place Me — daily digest".to_string(),
             closing.iter().map(to_item).collect::<Vec<_>>(),
         ),
         other => {
@@ -1162,13 +1161,13 @@ pub struct SourceBody {
 }
 
 pub async fn list_sources(State(state): State<AppState>) -> ApiResult<Json<Vec<SourceBody>>> {
-    let repo = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
     let sources = repo.list().await.map_err(ApiError::from)?;
     Ok(Json(
         sources
             .into_iter()
             .map(|source| SourceBody {
-                has_connector: career_os_connectors::is_implemented(source.r#type),
+                has_connector: place_me_connectors::is_implemented(source.r#type),
                 source,
             })
             .collect(),
@@ -1183,7 +1182,7 @@ pub async fn patch_source(
 ) -> ApiResult<Json<Source>> {
     let id =
         SourceId::parse(&id).map_err(|_| ApiError::not_found("source", &id, state.environment))?;
-    let repo = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
     Ok(Json(repo.patch(id, &patch).await.map_err(ApiError::from)?))
 }
 
@@ -1195,18 +1194,18 @@ pub async fn sync_source(
     let id =
         SourceId::parse(&id).map_err(|_| ApiError::not_found("source", &id, state.environment))?;
 
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
     // A 404 here is reported as such rather than enqueueing a job for a source that
     // does not exist.
     sources.get(id).await.map_err(ApiError::from)?;
 
-    let jobs = career_os_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
+    let jobs = place_me_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
     // Keyed by source: clicking "sync" twice returns the same pending job rather
     // than queueing the same work twice. The user gets one job id and one result.
     let job_id = jobs
         .enqueue_at_for(
             JobKind::Sync,
-            serde_json::to_value(career_os_jobs::JobPayload::manual(Some(id)))
+            serde_json::to_value(place_me_jobs::JobPayload::manual(Some(id)))
                 .unwrap_or(serde_json::Value::Null),
             state.now(),
             id.0.to_string(),
@@ -1232,7 +1231,7 @@ pub struct SyncAccepted {
 
 /// `GET /profile`
 pub async fn get_profile(State(state): State<AppState>) -> ApiResult<Json<Profile>> {
-    let repo = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
     Ok(Json(repo.get().await.map_err(ApiError::from)?))
 }
 
@@ -1241,7 +1240,7 @@ pub async fn patch_profile(
     State(state): State<AppState>,
     crate::error::ValidJson(patch): crate::error::ValidJson<ProfilePatch>,
 ) -> ApiResult<Json<Profile>> {
-    let repo = career_os_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone());
     Ok(Json(repo.patch(&patch).await.map_err(ApiError::from)?))
 }
 
@@ -1290,7 +1289,7 @@ pub struct PreferencesWithClock {
 pub async fn get_preferences(
     State(state): State<AppState>,
 ) -> ApiResult<Json<PreferencesWithClock>> {
-    let repo = career_os_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone());
     let prefs = repo.get().await.map_err(ApiError::from)?;
 
     let clock = state.clock();
@@ -1317,7 +1316,7 @@ pub async fn put_preferences(
     State(state): State<AppState>,
     crate::error::ValidJson(patch): crate::error::ValidJson<PreferencesPatch>,
 ) -> ApiResult<Json<Preferences>> {
-    let repo = career_os_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone());
     Ok(Json(repo.update(&patch).await.map_err(ApiError::from)?))
 }
 
@@ -1325,19 +1324,19 @@ pub async fn put_preferences(
 
 /// `GET /verify` — the PRD's self-check endpoint (F-67).
 ///
-/// The report type and the checks themselves live in `career_os_db::verify` so
-/// this endpoint and `career-os verify` cannot drift apart.
-pub use career_os_db::verify::{VerifyCounts, VerifyReport};
+/// The report type and the checks themselves live in `place_me_db::verify` so
+/// this endpoint and `place-me verify` cannot drift apart.
+pub use place_me_db::verify::{VerifyCounts, VerifyReport};
 
 /// `GET /verify` (F-68).
 ///
-/// Delegates to `career_os_db::verify` so the endpoint and `career-os verify`
+/// Delegates to `place_me_db::verify` so the endpoint and `place-me verify`
 /// cannot disagree. Two implementations of "is this database healthy" would
 /// eventually drift, and the CLI is what a user runs when the endpoint is not
 /// reachable.
 pub async fn verify(State(state): State<AppState>) -> ApiResult<Json<VerifyReport>> {
     Ok(Json(
-        career_os_db::verify::verify(&state.pool, state.now()).await,
+        place_me_db::verify::verify(&state.pool, state.now()).await,
     ))
 }
 
@@ -1348,9 +1347,9 @@ pub async fn verify(State(state): State<AppState>) -> ApiResult<Json<VerifyRepor
 /// Prometheus text format rather than JSON: that is what a scraper expects, and
 /// emitting JSON here would mean every deployment writes a converter.
 pub async fn metrics(State(state): State<AppState>) -> ApiResult<Response> {
-    let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
-    let jobs = career_os_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let jobs = place_me_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
 
     let total = opps.total().await.unwrap_or(0);
     let live = opps
@@ -1362,28 +1361,28 @@ pub async fn metrics(State(state): State<AppState>) -> ApiResult<Response> {
     let depth = jobs.depth().await.unwrap_or(0);
 
     let mut out = String::new();
-    out.push_str("# HELP career_os_opportunities_total Total stored opportunities.\n");
-    out.push_str("# TYPE career_os_opportunities_total gauge\n");
-    out.push_str(&format!("career_os_opportunities_total {total}\n"));
+    out.push_str("# HELP place_me_opportunities_total Total stored opportunities.\n");
+    out.push_str("# TYPE place_me_opportunities_total gauge\n");
+    out.push_str(&format!("place_me_opportunities_total {total}\n"));
 
-    out.push_str("# HELP career_os_opportunities_live Opportunities in the live feed.\n");
-    out.push_str("# TYPE career_os_opportunities_live gauge\n");
-    out.push_str(&format!("career_os_opportunities_live {live}\n"));
+    out.push_str("# HELP place_me_opportunities_live Opportunities in the live feed.\n");
+    out.push_str("# TYPE place_me_opportunities_live gauge\n");
+    out.push_str(&format!("place_me_opportunities_live {live}\n"));
 
-    out.push_str("# HELP career_os_needs_date_total Items awaiting a date.\n");
-    out.push_str("# TYPE career_os_needs_date_total gauge\n");
-    out.push_str(&format!("career_os_needs_date_total {needs_date}\n"));
+    out.push_str("# HELP place_me_needs_date_total Items awaiting a date.\n");
+    out.push_str("# TYPE place_me_needs_date_total gauge\n");
+    out.push_str(&format!("place_me_needs_date_total {needs_date}\n"));
 
-    out.push_str("# HELP career_os_job_queue_depth Jobs waiting to run.\n");
-    out.push_str("# TYPE career_os_job_queue_depth gauge\n");
-    out.push_str(&format!("career_os_job_queue_depth {depth}\n"));
+    out.push_str("# HELP place_me_job_queue_depth Jobs waiting to run.\n");
+    out.push_str("# TYPE place_me_job_queue_depth gauge\n");
+    out.push_str(&format!("place_me_job_queue_depth {depth}\n"));
 
     for (name, h) in sources.health().await.unwrap_or_default() {
         let label = h.as_str();
-        out.push_str("# HELP career_os_source_health Source health by name.\n");
-        out.push_str("# TYPE career_os_source_health gauge\n");
+        out.push_str("# HELP place_me_source_health Source health by name.\n");
+        out.push_str("# TYPE place_me_source_health gauge\n");
         out.push_str(&format!(
-            "career_os_source_health{{source=\"{name}\",health=\"{label}\"}} 1\n"
+            "place_me_source_health{{source=\"{name}\",health=\"{label}\"}} 1\n"
         ));
     }
 
@@ -1401,7 +1400,7 @@ pub async fn metrics(State(state): State<AppState>) -> ApiResult<Response> {
 pub async fn list_applications(
     State(state): State<AppState>,
 ) -> ApiResult<Json<Vec<crate::view::ApplicationView>>> {
-    let repo = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     let rows = repo.list().await.map_err(ApiError::from)?;
     // A4: same projection as opportunities, so an application carries a resolved
     // `company_name` rather than only the free text the user typed.
@@ -1416,7 +1415,7 @@ pub async fn create_application(
     State(state): State<AppState>,
     crate::error::ValidJson(input): crate::error::ValidJson<ApplicationInput>,
 ) -> ApiResult<(StatusCode, Json<crate::view::ApplicationView>)> {
-    let repo = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     let (app, created) = repo.create(&input).await.map_err(ApiError::from)?;
     Ok((
         if created {
@@ -1441,7 +1440,7 @@ pub async fn patch_application(
 ) -> ApiResult<Json<crate::view::ApplicationView>> {
     let id = ApplicationId::parse(&id)
         .map_err(|_| ApiError::not_found("application", &id, state.environment))?;
-    let repo = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     let app = repo.patch(id, &patch).await.map_err(ApiError::from)?;
     Ok(Json(crate::view::ApplicationView::from_row(
         &app,
@@ -1456,7 +1455,7 @@ pub async fn delete_application(
 ) -> ApiResult<StatusCode> {
     let id = ApplicationId::parse(&id)
         .map_err(|_| ApiError::not_found("application", &id, state.environment))?;
-    let repo = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     repo.delete(id).await.map_err(ApiError::from)?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -1480,11 +1479,11 @@ pub async fn application_history(
 ) -> ApiResult<Json<Vec<ApplicationHistoryEntry>>> {
     let id = ApplicationId::parse(&id)
         .map_err(|_| ApiError::not_found("application", &id, state.environment))?;
-    let repo = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     // A deleted row can still have events, but its page is gone. Opening the
     // history for it would be a 404 disguised as an empty timeline.
     repo.get(id).await.map_err(ApiError::from)?;
-    let events = career_os_db::repo_events::SqliteEventRepo::new(state.pool.clone())
+    let events = place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone())
         .list_for(&id.0.to_string(), 200)
         .await
         .map_err(ApiError::from)?;
@@ -1516,7 +1515,7 @@ pub async fn log_application_touchpoint(
 ) -> ApiResult<StatusCode> {
     let id = ApplicationId::parse(&id)
         .map_err(|_| ApiError::not_found("application", &id, state.environment))?;
-    let repo = career_os_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     repo.get(id).await.map_err(ApiError::from)?;
 
     let note = input.note.trim();
@@ -1536,9 +1535,9 @@ pub async fn log_application_touchpoint(
         ));
     }
 
-    career_os_db::repo_events::SqliteEventRepo::new(state.pool.clone())
+    place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone())
         .record(
-            career_os_db::repo_events::APPLICATION_NOTE,
+            place_me_db::repo_events::APPLICATION_NOTE,
             Some(&id.0.to_string()),
             note,
         )
