@@ -15,10 +15,10 @@ use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate};
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 /// Endpoint the web app itself uses. Requires the session cookie.
 const SUBMISSIONS_URL: &str = "https://leetcode.com/graphql";
@@ -198,13 +198,13 @@ impl Connector for LeetcodeConnector {
             // anything else.
             .header("Content-Type", "application/json")
             .header("Referer", "https://leetcode.com/")
-            .header("User-Agent", "career-os")
+            .header("User-Agent", "place-me")
             .header("Cookie", format!("LEETCODE_SESSION={session}"))
             .body(QUERY)
             .send()
             .await
             .map_err(|e| {
-                career_os_core::error::Error::connector_transient("leetcode", e.to_string())
+                place_me_core::error::Error::connector_transient("leetcode", e.to_string())
             })?;
 
         let status = resp.status();
@@ -216,10 +216,10 @@ impl Connector for LeetcodeConnector {
         }
 
         let body = resp.text().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient("leetcode", e.to_string())
+            place_me_core::error::Error::connector_transient("leetcode", e.to_string())
         })?;
         let json: Value = serde_json::from_str(&body).map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "leetcode",
                 format!("response was not JSON: {e}"),
             )
@@ -247,7 +247,7 @@ impl Connector for LeetcodeConnector {
     }
 
     fn normalize(&self, _raw: RawItem) -> Result<Normalized, NormalizeError> {
-        Err(career_os_core::error::Error::Normalize {
+        Err(place_me_core::error::Error::Normalize {
             reason: "leetcode produces solve batches, not opportunities".into(),
             field: Some("payload".into()),
         })
