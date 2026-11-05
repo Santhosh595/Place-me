@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# update.sh — back up, fast-forward, rebuild, and restart Career OS.
+# update.sh — back up, fast-forward, rebuild, and restart Place Me.
 #
 #   ./update.sh --check     report whether the checkout is behind (exit 10 = yes)
 #   ./update.sh             ask, then update
 #   ./update.sh --yes       update without asking
 #   ./update.sh --auto      quiet, non-interactive (for a timer)
 #
-# The database and every user-created record live in CAREER_OS_DATA_DIR and are
+# The database and every user-created record live in PLACE_ME_DATA_DIR and are
 # never replaced. Only tracked files are updated; a dirty checkout is refused.
 set -euo pipefail
 
@@ -42,14 +42,14 @@ elif [[ -f .env.example ]]; then
 fi
 unset PYTHONPATH || true
 
-DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
-PIDFILE="${CAREER_OS_PIDFILE:-${DATA_DIR}/run.pids}"
+DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
+PIDFILE="${PLACE_ME_PIDFILE:-${DATA_DIR}/run.pids}"
 SUPERVISOR_FILE="${DATA_DIR}/run.pid"
 LOG="${DATA_DIR}/update.log"
-BACKEND_PORT="${CAREER_OS_PORT:-4000}"
+BACKEND_PORT="${PLACE_ME_PORT:-4000}"
 FRONTEND_PORT="${PORT:-3000}"
 BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
-DB_PATH="${CAREER_OS_DB:-${DATA_DIR}/career-os.db}"
+DB_PATH="${PLACE_ME_DB:-${DATA_DIR}/place-me.db}"
 mkdir -p "$DATA_DIR"
 touch "$LOG"
 chmod 600 "$LOG" 2>/dev/null || true
@@ -93,7 +93,7 @@ log "Backing up the database"
 if [[ -f "$DB_PATH" ]]; then
   mkdir -p "${DATA_DIR}/backups"
   STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-  BACKUP="${DATA_DIR}/backups/career-os.db.${STAMP}.bak"
+  BACKUP="${DATA_DIR}/backups/place-me.db.${STAMP}.bak"
   if command -v sqlite3 >/dev/null; then
     sqlite3 "$DB_PATH" ".backup '${BACKUP}'"
   else
@@ -111,8 +111,8 @@ stop_pid() {
   local cmd
   cmd="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
   case "$cmd" in
-    *run.sh*|*career-os*|*next-server*|*next\ start*|*npm*start*) ;;
-    *) say "Skipping PID ${pid}; it is not a Career OS process."; return 0 ;;
+    *run.sh*|*place-me*|*next-server*|*next\ start*|*npm*start*) ;;
+    *) say "Skipping PID ${pid}; it is not a Place Me process."; return 0 ;;
   esac
   kill "$pid" 2>/dev/null || true
 }
@@ -145,13 +145,13 @@ if [[ ! -d node_modules ]] || ! git diff --quiet 'HEAD@{1}' HEAD -- package-lock
 fi
 
 log "Building the backend (cargo build --release)"
-cargo build --release -p career-os-cli
+cargo build --release -p place-me-cli
 
 log "Building the frontend (npm run build)"
-CAREER_OS_API_ORIGIN="http://${BACKEND_BIND}" npm run build
+PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" npm run build
 
 log "Starting the updated stack"
-CAREER_OS_SKIP_BUILD=1 nohup ./run.sh >> "$LOG" 2>&1 &
+PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >> "$LOG" 2>&1 &
 echo "$!" > "${DATA_DIR}/update-supervisor.pid"
 chmod 600 "${DATA_DIR}/update-supervisor.pid" 2>/dev/null || true
 
@@ -166,7 +166,7 @@ wait_for() {
 }
 
 if wait_for "http://${BACKEND_BIND}/health" backend && wait_for "http://127.0.0.1:${FRONTEND_PORT}/" frontend; then
-  printf '\nCareer OS updated to %s and running at http://127.0.0.1:%s\n' "$NEW_HEAD" "$FRONTEND_PORT"
+  printf '\nPlace Me updated to %s and running at http://127.0.0.1:%s\n' "$NEW_HEAD" "$FRONTEND_PORT"
   printf 'Log: %s\n' "$LOG"
 else
   printf '\nThe update built, but the stack did not come back. See %s\n' "$LOG" >&2
