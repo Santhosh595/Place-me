@@ -1,4 +1,4 @@
-//! `career-os seed-demo`: realistic demo data, and only here.
+//! `place-me seed-demo`: realistic demo data, and only here.
 //!
 //! The production database must stay empty (PRD §18), so demo rows are never
 //! created by `start` or `sync`. Everything this module writes is tagged
@@ -10,10 +10,10 @@
 //! produced it. A demo that contradicts itself teaches the user the wrong thing
 //! about how the app works.
 
-use career_os_core::dates::to_wire;
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::*;
+use place_me_core::dates::to_wire;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::*;
 
 use crate::service::Db;
 
@@ -117,13 +117,13 @@ pub fn demo_sources() -> [(&'static str, SourceType, &'static str, serde_json::V
 
 pub async fn seed(db: &Db) -> Result<SeedReport, String> {
     let now = chrono::Utc::now();
-    let opportunities = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(db.pool.clone());
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(db.pool.clone());
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(db.pool.clone());
-    let resources = career_os_db::repo_learning::SqliteResourceRepo::new(db.pool.clone());
-    let activity = career_os_db::repo_activity::SqliteActivityRepo::new(db.pool.clone());
-    let applications = career_os_db::repo_track::SqliteApplicationRepo::new(db.pool.clone());
-    let goals = career_os_db::repo_track::SqliteGoalRepo::new(db.pool.clone());
+    let opportunities = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(db.pool.clone());
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(db.pool.clone());
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(db.pool.clone());
+    let resources = place_me_db::repo_learning::SqliteResourceRepo::new(db.pool.clone());
+    let activity = place_me_db::repo_activity::SqliteActivityRepo::new(db.pool.clone());
+    let applications = place_me_db::repo_track::SqliteApplicationRepo::new(db.pool.clone());
+    let goals = place_me_db::repo_track::SqliteGoalRepo::new(db.pool.clone());
 
     let mut report = SeedReport::default();
 
@@ -409,7 +409,7 @@ fn demo_opportunities(source_id: SourceId, now: chrono::DateTime<chrono::Utc>) -
             vec!["Security"],
         ),
     ] {
-        let canonical = career_os_core::urls::canonicalize(url);
+        let canonical = place_me_core::urls::canonicalize(url);
         let mut item = base.clone();
         item.id = OpportunityId::new();
         item.r#type = kind;
@@ -424,7 +424,7 @@ fn demo_opportunities(source_id: SourceId, now: chrono::DateTime<chrono::Utc>) -
     }
 
     // One undated item, so the needs-a-date queue is populated and visible.
-    let canonical = career_os_core::urls::canonicalize("https://careers.example.com/undated-role");
+    let canonical = place_me_core::urls::canonicalize("https://careers.example.com/undated-role");
     let mut undated = base.clone();
     undated.id = OpportunityId::new();
     undated.title = "Research Intern (date TBC)".to_string();
@@ -479,7 +479,7 @@ impl std::fmt::Display for SeedReport {
 mod tests {
     use super::*;
     // `list` comes from the repository trait, not the inherent impl.
-    use career_os_core::traits::OpportunityRepo;
+    use place_me_core::traits::OpportunityRepo;
 
     async fn db() -> Db {
         Db::open_in_memory().await.expect("in-memory db")
@@ -523,7 +523,7 @@ mod tests {
         assert_eq!(report.goals, 1);
         assert!(report.activity > 0, "the heatmap needs activity");
 
-        let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
+        let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
             .list(
                 &OpportunityFilter {
                     // The default feed hides undated rows by design, so the count
@@ -545,7 +545,7 @@ mod tests {
         let d = db().await;
         seed(&d).await.expect("seed");
 
-        let sources = career_os_db::repo_ops::SqliteSourceRepo::new(d.pool.clone())
+        let sources = place_me_db::repo_ops::SqliteSourceRepo::new(d.pool.clone())
             .list()
             .await
             .expect("list");
@@ -562,7 +562,7 @@ mod tests {
         let d = db().await;
         seed(&d).await.expect("seed");
 
-        let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
+        let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
             .list(&OpportunityFilter::default(), 50, None)
             .await
             .expect("list");
@@ -590,7 +590,7 @@ mod tests {
         let d = db().await;
         seed(&d).await.expect("seed");
 
-        let undated = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
+        let undated = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
             .needs_date(50)
             .await
             .expect("needs_date");
@@ -607,7 +607,7 @@ mod tests {
 
         // The default feed hides undated rows by design, so ask for them; the
         // point here is that the total across both sets is unchanged.
-        let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
+        let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
             .list(
                 &OpportunityFilter {
                     include_needs_date: Some(true),
@@ -653,7 +653,7 @@ mod tests {
         assert_eq!(total_rows, 42, "the demo still writes its activity rows");
 
         // And nothing reports them.
-        let streaks = career_os_db::repo_activity::SqliteActivityRepo::new(d.pool.clone())
+        let streaks = place_me_db::repo_activity::SqliteActivityRepo::new(d.pool.clone())
             .streaks(None, chrono::Utc::now().date_naive())
             .await
             .expect("streaks");
@@ -663,7 +663,7 @@ mod tests {
             "demo activity must not produce a visible streak: {streaks:?}"
         );
 
-        let heatmap = career_os_db::repo_activity::SqliteActivityRepo::new(d.pool.clone())
+        let heatmap = place_me_db::repo_activity::SqliteActivityRepo::new(d.pool.clone())
             .heatmap(
                 chrono::Utc::now().date_naive() - chrono::Duration::days(30),
                 chrono::Utc::now().date_naive(),
@@ -683,13 +683,13 @@ mod tests {
         let d = db().await;
         seed(&d).await.expect("seed");
 
-        let opps = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
+        let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(d.pool.clone())
             .live(chrono::Utc::now(), 100)
             .await
             .expect("opportunities");
         assert!(!opps.is_empty(), "demo opportunities must remain visible");
 
-        let skills = career_os_db::repo_learning::SqliteSkillRepo::new(d.pool.clone())
+        let skills = place_me_db::repo_learning::SqliteSkillRepo::new(d.pool.clone())
             .list()
             .await
             .expect("skills");
@@ -698,7 +698,7 @@ mod tests {
         // The demo application is flagged, so it is absent from the human list --
         // but a tracker with no applications is the wrong first-run impression, so
         // this asserts the row exists and is flagged rather than that it is listed.
-        let apps = career_os_db::repo_track::SqliteApplicationRepo::new(d.pool.clone())
+        let apps = place_me_db::repo_track::SqliteApplicationRepo::new(d.pool.clone())
             .list_all_including_flagged()
             .await
             .expect("applications");
