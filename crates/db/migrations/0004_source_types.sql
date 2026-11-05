@@ -3,7 +3,7 @@
 -- The enum in `crates/core/src/enums.rs` grew `simplifyjobs`, `unstop`,
 -- `devfolio`, `devpost`, `mlh` and `internshala`, but this CHECK constraint
 -- still listed only the original eight. The result was a split brain: the Rust
--- enum parsed the new type fine, `career-os-connectors` built a connector for
+-- enum parsed the new type fine, `place-me-connectors` built a connector for
 -- it, and then the INSERT failed at the database. Enabling any of the six
 -- sources was impossible, so the connectors I shipped could not actually run.
 --
