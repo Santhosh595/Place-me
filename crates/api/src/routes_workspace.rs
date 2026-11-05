@@ -9,7 +9,7 @@ use crate::state::AppState;
 use crate::{ApiError, ApiResult};
 use axum::extract::{Multipart, Path, Query, State};
 use axum::Json;
-use career_os_db::repo_workspace::{
+use place_me_db::repo_workspace::{
     match_jd, Requirement, SqliteWorkspaceRepo, WorkspaceDoc, WorkspaceFolder,
 };
 use serde::{Deserialize, Serialize};
@@ -61,7 +61,7 @@ pub async fn list_folders(State(state): State<AppState>) -> ApiResult<Json<Vec<W
     // Idempotent on every read, and a no-op once the first folder exists. The
     // WHERE NOT EXISTS guard is what stops a deleted default reappearing.
     repo.ensure_builtins(&now).await.map_err(|e| {
-        ApiError::from(career_os_core::Error::validation(
+        ApiError::from(place_me_core::Error::validation(
             "workspace",
             "folders",
             e.to_string(),
@@ -76,14 +76,14 @@ pub async fn create_folder(
 ) -> ApiResult<Json<WorkspaceFolder>> {
     let name = body.name.as_deref().unwrap_or("").trim();
     if name.is_empty() {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "name",
             "a folder needs a name",
         )));
     }
     if name.len() > 80 {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "name",
             "keep a folder name under 80 characters",
@@ -96,7 +96,7 @@ pub async fn create_folder(
     // stored.
     let all = repo.list_folders().await.map_err(db_err)?;
     let made = all.into_iter().find(|f| f.id == id).ok_or_else(|| {
-        ApiError::from(career_os_core::Error::Internal(
+        ApiError::from(place_me_core::Error::Internal(
             "not found after insert".into(),
         ))
     })?;
@@ -110,7 +110,7 @@ pub async fn patch_folder(
 ) -> ApiResult<Json<WorkspaceFolder>> {
     let name = body.name.as_deref().unwrap_or("").trim().to_string();
     if name.is_empty() {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "name",
             "a folder needs a name",
@@ -122,7 +122,7 @@ pub async fn patch_folder(
     let made = all
         .into_iter()
         .find(|f| f.id == id)
-        .ok_or_else(|| ApiError::from(career_os_core::Error::Internal("not found".into())))?;
+        .ok_or_else(|| ApiError::from(place_me_core::Error::Internal("not found".into())))?;
     Ok(Json(made))
 }
 
@@ -136,7 +136,7 @@ pub async fn delete_folder(
     // are still there but unfindable -- which looks exactly like data loss.
     let n = repo.count_docs_in_folder(&id).await.map_err(db_err)?;
     if n > 0 {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "folder",
             format!("this folder still holds {n} document(s) -- move or delete them first"),
@@ -177,7 +177,7 @@ pub async fn patch_doc(
     let now = chrono::Utc::now().to_rfc3339();
     if let Some(t) = body.title.as_deref() {
         if t.trim().is_empty() {
-            return Err(ApiError::from(career_os_core::Error::validation(
+            return Err(ApiError::from(place_me_core::Error::validation(
                 "workspace",
                 "title",
                 "a document needs a title",
@@ -200,7 +200,7 @@ pub async fn patch_doc(
         .into_iter()
         .find(|d| d.id == id)
         .map(Json)
-        .ok_or_else(|| ApiError::from(career_os_core::Error::Internal("not found".into())))
+        .ok_or_else(|| ApiError::from(place_me_core::Error::Internal("not found".into())))
 }
 
 pub async fn delete_doc(
@@ -259,7 +259,7 @@ pub async fn upload_doc(
                 match field.bytes().await {
                     Ok(b) => bytes = b.to_vec(),
                     Err(e) => {
-                        return Err(ApiError::from(career_os_core::Error::validation(
+                        return Err(ApiError::from(place_me_core::Error::validation(
                             "workspace",
                             "file",
                             format!("could not read the upload: {e}"),
@@ -277,14 +277,14 @@ pub async fn upload_doc(
     }
 
     if bytes.is_empty() {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "file",
             "no file was attached",
         )));
     }
     if bytes.len() > MAX_UPLOAD_BYTES {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "file",
             format!(
@@ -319,14 +319,14 @@ pub async fn upload_doc(
 
     let dir = docs_dir(&state)?;
     tokio::fs::create_dir_all(&dir).await.map_err(|e| {
-        ApiError::from(career_os_core::Error::Internal(format!(
+        ApiError::from(place_me_core::Error::Internal(format!(
             "could not create the workspace directory: {e}"
         )))
     })?;
-    let id = career_os_db::repo_workspace::new_id();
+    let id = place_me_db::repo_workspace::new_id();
     let storage_path = dir.join(format!("{id}.{ext}"));
     tokio::fs::write(&storage_path, &bytes).await.map_err(|e| {
-        ApiError::from(career_os_core::Error::Internal(format!(
+        ApiError::from(place_me_core::Error::Internal(format!(
             "could not store the file: {e}"
         )))
     })?;
@@ -387,7 +387,7 @@ pub async fn match_posted_job(
     Json(body): Json<MatchRequest>,
 ) -> ApiResult<Json<Vec<Requirement>>> {
     if body.jd.trim().is_empty() {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "workspace",
             "jd",
             "paste a job description first",
@@ -398,6 +398,6 @@ pub async fn match_posted_job(
     Ok(Json(match_jd(&body.jd, &docs)))
 }
 
-fn db_err(e: career_os_db::error::DbError) -> ApiError {
-    ApiError::from(career_os_core::Error::from(e))
+fn db_err(e: place_me_db::error::DbError) -> ApiError {
+    ApiError::from(place_me_core::Error::from(e))
 }
