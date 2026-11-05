@@ -247,7 +247,7 @@ export default function UpdatesPage() {
                 ) : (
                   <p className="text-[10.5px] leading-relaxed text-ink-3">
                     In-app apply is off. Run the command above, or start with{" "}
-                    <code className="font-mono text-ink-2">CAREER_OS_SELF_UPDATE=1</code> to
+                    <code className="font-mono text-ink-2">PLACE_ME_SELF_UPDATE=1</code> to
                     enable the button.
                   </p>
                 )}
@@ -276,7 +276,7 @@ export default function UpdatesPage() {
       ) : null}
 
       <p className="max-w-[80ch] text-[11px] leading-relaxed text-ink-3">
-        Automatic updates are opt-in: set <code className="font-mono">CAREER_OS_AUTO_UPDATE=1</code>{" "}
+        Automatic updates are opt-in: set <code className="font-mono">PLACE_ME_AUTO_UPDATE=1</code>{" "}
         and run <code className="font-mono">scripts/auto-update.sh</code> from a timer. It checks
         first and applies only when the branch is behind. This page never updates without a click.
       </p>
