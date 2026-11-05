@@ -11,11 +11,11 @@ use chrono::{DateTime, Duration, Utc};
 use sqlx::Row;
 use sqlx::SqlitePool;
 
-use career_os_core as core;
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::*;
-use career_os_core::traits::{AuditRepo, JobRepo, ReminderRepo, SourceRepo};
+use place_me_core as core;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::*;
+use place_me_core::traits::{AuditRepo, JobRepo, ReminderRepo, SourceRepo};
 
 use crate::error::{DbError, Result};
 use crate::row::*;
@@ -617,11 +617,11 @@ fn map_job(row: &sqlx::sqlite::SqliteRow) -> Result<Job> {
         kind: decode("jobs", "kind", &string(row, "kind"), JobKind::parse)?,
         payload: json(row, "payload"),
         state: decode("jobs", "state", &string(row, "state"), JobState::parse)?,
-        run_at: career_os_core::dates::to_wire(instant(row, "jobs", "run_at")?),
+        run_at: place_me_core::dates::to_wire(instant(row, "jobs", "run_at")?),
         attempts: int(row, "attempts"),
         last_error: opt_string(row, "last_error"),
         locked_at: opt_instant(row, "jobs", "locked_at")?.map(wire_instant),
-        created_at: career_os_core::dates::to_wire(instant(row, "jobs", "created_at")?),
+        created_at: place_me_core::dates::to_wire(instant(row, "jobs", "created_at")?),
     })
 }
 
@@ -877,14 +877,14 @@ fn map_reminder(row: &sqlx::sqlite::SqliteRow) -> Result<Reminder> {
             ReminderTargetType::parse,
         )?,
         target_id: string(row, "target_id"),
-        due_at: career_os_core::dates::to_wire(instant(row, E, "due_at")?),
+        due_at: place_me_core::dates::to_wire(instant(row, E, "due_at")?),
         channel: decode(E, "channel", &string(row, "channel"), Channel::parse)?,
         status: decode(E, "status", &string(row, "status"), ReminderStatus::parse)?,
         attempts: int(row, "attempts"),
         last_error: opt_string(row, "last_error"),
         dedupe_key: string(row, "dedupe_key"),
-        created_at: career_os_core::dates::to_wire(instant(row, E, "created_at")?),
-        updated_at: career_os_core::dates::to_wire(instant(row, E, "updated_at")?),
+        created_at: place_me_core::dates::to_wire(instant(row, E, "created_at")?),
+        updated_at: place_me_core::dates::to_wire(instant(row, E, "updated_at")?),
     })
 }
 
@@ -946,7 +946,7 @@ impl SqliteAuditRepo {
             .map(|r| {
                 Ok(AuditEntry {
                     id: int(r, "id"),
-                    at: career_os_core::dates::to_wire(instant(r, "audit_log", "at")?),
+                    at: place_me_core::dates::to_wire(instant(r, "audit_log", "at")?),
                     actor: string(r, "actor"),
                     action: string(r, "action"),
                     entity: string(r, "entity"),
@@ -1066,7 +1066,7 @@ impl SqliteRejectRepo {
                     )?,
                     detail: opt_string(r, "detail"),
                     raw: json(r, "raw"),
-                    at: career_os_core::dates::to_wire(instant(r, "rejects", "at")?),
+                    at: place_me_core::dates::to_wire(instant(r, "rejects", "at")?),
                 })
             })
             .collect()
@@ -1802,7 +1802,7 @@ mod tests {
                 title: title.into(),
                 organizer: "Acme".into(),
                 url: url.into(),
-                canonical_url: career_os_core::urls::canonicalize(url),
+                canonical_url: place_me_core::urls::canonicalize(url),
                 deadline_at: deadline.map(str::to_string),
                 starts_at: None,
                 ends_at: None,
@@ -1862,7 +1862,7 @@ mod tests {
             .await
             .expect("create");
 
-        let back = career_os_core::traits::SkillRepo::get(&r, s.id)
+        let back = place_me_core::traits::SkillRepo::get(&r, s.id)
             .await
             .expect("get");
         assert_eq!(back.name, "Kubernetes");
