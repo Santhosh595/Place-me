@@ -11,7 +11,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use career_os_core::college::{
+use place_me_core::college::{
     clean, CollegeField, CollegeRecord, CollegeSubject, CollegeSubjectInput,
 };
 
@@ -329,11 +329,11 @@ impl SqliteCollegeRepo {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::college::{parse, ParsedField};
+    use place_me_core::college::{parse, ParsedField};
 
     async fn repo() -> SqliteCollegeRepo {
         let path =
-            std::env::temp_dir().join(format!("career-os-college-{}.db", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("place-me-college-{}.db", uuid::Uuid::new_v4()));
         let pool = crate::pool::open(path.to_str().unwrap(), 1).await.unwrap();
         SqliteCollegeRepo::new(pool)
     }
