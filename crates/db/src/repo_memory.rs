@@ -3,8 +3,8 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use career_os_core::agent::memory::{AgentMemory, MemoryKind};
-use career_os_core::ids::AgentMemoryId;
+use place_me_core::agent::memory::{AgentMemory, MemoryKind};
+use place_me_core::ids::AgentMemoryId;
 
 use crate::error::{DbError, Result};
 use crate::row::{decode, opt_string, string, wire_instant};
@@ -55,7 +55,7 @@ impl SqliteMemoryRepo {
         .bind(id.to_string())
         .fetch_optional(&self.pool)
         .await?
-        .ok_or_else(|| DbError::from(career_os_core::error::Error::not_found("memory", id)))?;
+        .ok_or_else(|| DbError::from(place_me_core::error::Error::not_found("memory", id)))?;
         map_memory(&row)
     }
 
@@ -77,7 +77,7 @@ impl SqliteMemoryRepo {
             ));
         }
         let count = content.chars().count();
-        if count > career_os_core::agent::memory::MAX_MEMORY_CHARS {
+        if count > place_me_core::agent::memory::MAX_MEMORY_CHARS {
             return Err(DbError::validation(
                 "memory",
                 "content",
@@ -85,7 +85,7 @@ impl SqliteMemoryRepo {
             ));
         }
 
-        if career_os_core::agent::memory::contains_secret(content) {
+        if place_me_core::agent::memory::contains_secret(content) {
             return Err(DbError::validation(
                 "memory",
                 "content",
@@ -210,7 +210,7 @@ mod tests {
     #[tokio::test]
     async fn content_is_bounded() {
         let repo = repo().await;
-        let long = "x".repeat(career_os_core::agent::memory::MAX_MEMORY_CHARS + 1);
+        let long = "x".repeat(place_me_core::agent::memory::MAX_MEMORY_CHARS + 1);
         let error = repo
             .create(MemoryKind::Fact, &long, None, Utc::now())
             .await
