@@ -1,4 +1,4 @@
-//! `career-os sync` and the job worker: connector → pipeline → database.
+//! `place-me sync` and the job worker: connector → pipeline → database.
 //!
 //! This is the seam that was missing. Every piece existed — connectors fetch,
 //! the pipeline normalises and scores, the repositories persist — but nothing
@@ -17,21 +17,21 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use career_os_core::traits::Connector;
 use futures::StreamExt;
+use place_me_core::traits::Connector;
 
-use career_os_core::config::Config;
-use career_os_core::enums::ActivitySource;
-use career_os_core::error::Error;
-use career_os_core::ids::SourceId;
-use career_os_core::models::{Opportunity, Profile, Skill};
+use place_me_core::config::Config;
+use place_me_core::enums::ActivitySource;
+use place_me_core::error::Error;
+use place_me_core::ids::SourceId;
+use place_me_core::models::{Opportunity, Profile, Skill};
 
-use career_os_connectors::ConnectorSpec;
-use career_os_db::repo_learning::SqliteProfileRepo;
-use career_os_db::repo_learning::SqliteSkillRepo;
-use career_os_db::repo_opportunity::SqliteOpportunityRepo;
-use career_os_db::repo_ops::SqliteRejectRepo;
-use career_os_db::repo_ops::SqliteSourceRepo;
+use place_me_connectors::ConnectorSpec;
+use place_me_db::repo_learning::SqliteProfileRepo;
+use place_me_db::repo_learning::SqliteSkillRepo;
+use place_me_db::repo_opportunity::SqliteOpportunityRepo;
+use place_me_db::repo_ops::SqliteRejectRepo;
+use place_me_db::repo_ops::SqliteSourceRepo;
 
 use crate::service::Db;
 
@@ -83,9 +83,9 @@ impl Failure {
     /// Display output. Inferring it from the message was tried first and is
     /// fragile: any connector that words its error differently silently changes
     /// the retry policy.
-    fn classify(err: &career_os_core::error::ConnectorError) -> Self {
+    fn classify(err: &place_me_core::error::ConnectorError) -> Self {
         match err {
-            career_os_core::error::Error::Connector {
+            place_me_core::error::Error::Connector {
                 permanent, reason, ..
             } => {
                 if *permanent {
@@ -98,7 +98,7 @@ impl Failure {
             }
             // An upstream that answered with an error status, or an I/O problem,
             // is worth another attempt.
-            career_os_core::error::Error::Upstream(_) | career_os_core::error::Error::Io(_) => {
+            place_me_core::error::Error::Upstream(_) | place_me_core::error::Error::Io(_) => {
                 Self::Transient
             }
             // A malformed payload will be malformed next time too.
@@ -141,7 +141,7 @@ fn http_client(config: &Config) -> Result<reqwest::Client, Error> {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(config.request_timeout_secs.max(1)))
         .connect_timeout(Duration::from_secs(10))
-        .user_agent(concat!("career-os/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("place-me/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| Error::Internal(format!("could not build the HTTP client: {e}")))
 }
@@ -171,7 +171,7 @@ pub async fn sync_source(
 
     // No connector for this type is a configuration fact, not a failure: it is
     // reported so `doctor` can list it, and the source is left alone.
-    let Some(connector) = career_os_connectors::build(&spec) else {
+    let Some(connector) = place_me_connectors::build(&spec) else {
         report.error = Some(format!(
             "no connector for source type `{}`",
             source.r#type.as_str()
@@ -180,12 +180,12 @@ pub async fn sync_source(
     };
 
     let timezone: chrono_tz::Tz = config.timezone.parse().unwrap_or(chrono_tz::UTC);
-    let ctx = career_os_core::traits::Ctx {
+    let ctx = place_me_core::traits::Ctx {
         timezone,
         http: http_client(config)?,
         config: source.config.clone(),
         source_id: source.id,
-        production: config.app_env == career_os_core::config::Environment::Production,
+        production: config.app_env == place_me_core::config::Environment::Production,
     };
 
     // --- fetch -------------------------------------------------------------
@@ -222,8 +222,8 @@ pub async fn sync_source(
     // every other row is measured by days-to-deadline.
     if matches!(
         source.r#type,
-        career_os_core::enums::SourceType::Resourify
-            | career_os_core::enums::SourceType::Studentperks
+        place_me_core::enums::SourceType::Resourify
+            | place_me_core::enums::SourceType::Studentperks
     ) {
         return record_perks(db, &source.id, connector.as_ref(), &raw, &mut report).await;
     }
@@ -258,7 +258,7 @@ pub async fn sync_source(
     // scoring just falls back to the skill overlap.
     let profile: Option<Profile> = profile_repo.get().await.ok();
 
-    let pipeline = career_os_pipeline::Pipeline::new(config, source.r#type);
+    let pipeline = place_me_pipeline::Pipeline::new(config, source.r#type);
     let lookup = Arc::new(OpportunityLookup {
         repo: opportunities.clone(),
     });
@@ -281,7 +281,7 @@ pub async fn sync_source(
 
     // --- persist -----------------------------------------------------------
     let rejects = SqliteRejectRepo::new(db.pool.clone());
-    career_os_pipeline::persist(&opportunities, &outcome, &rejects, source.id)
+    place_me_pipeline::persist(&opportunities, &outcome, &rejects, source.id)
         .await
         .map_err(|e| Error::Internal(format!("could not persist: {e}")))?;
 
@@ -323,10 +323,10 @@ pub async fn sync_source(
             .map(|opp| {
                 let pool = pool.clone();
                 async move {
-                    let trust = career_os_db::repo_trust::TrustRepo::new(pool.clone());
-                    let cache = career_os_trust::DomainCache::new();
-                    let reputation = career_os_trust::ReputationProviders::from_env();
-                    let net = career_os_db::repo_trust::TrustNetwork {
+                    let trust = place_me_db::repo_trust::TrustRepo::new(pool.clone());
+                    let cache = place_me_trust::DomainCache::new();
+                    let reputation = place_me_trust::ReputationProviders::from_env();
+                    let net = place_me_db::repo_trust::TrustNetwork {
                         cache: &cache,
                         reputation: &reputation,
                     };
@@ -339,10 +339,10 @@ pub async fn sync_source(
                         .to_string();
                     let outcome = tokio::time::timeout(
                         TRUST_ROW_TIMEOUT,
-                        career_os_db::repo_trust::analyze_ingested(
+                        place_me_db::repo_trust::analyze_ingested(
                             &trust,
                             &net,
-                            &career_os_db::repo_trust::IngestItem {
+                            &place_me_db::repo_trust::IngestItem {
                                 opportunity_id: &id,
                                 url: &opp.url,
                                 title: &opp.title,
@@ -422,7 +422,7 @@ const MIN_ITEMS_TO_JUDGE_ABSENCE: usize = 10;
 
 /// How long a row may go unseen before it is retired.
 fn stale_after_days() -> i64 {
-    std::env::var("CAREER_OS_STALE_ARCHIVE_DAYS")
+    std::env::var("PLACE_ME_STALE_ARCHIVE_DAYS")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(90)
@@ -437,10 +437,10 @@ async fn record_perks(
     db: &Db,
     source_id: &SourceId,
     connector: &dyn Connector,
-    raw: &[career_os_core::traits::RawItem],
+    raw: &[place_me_core::traits::RawItem],
     report: &mut SyncReport,
 ) -> Result<SyncReport, Error> {
-    let repo = career_os_db::repo_ops::SqlitePerkRepo::new(db.pool.clone());
+    let repo = place_me_db::repo_ops::SqlitePerkRepo::new(db.pool.clone());
     // The caller supplied the clock; re-read it rather than stamping a new one here.
     let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
 
@@ -454,7 +454,7 @@ async fn record_perks(
                 let source_url = payload["source_url"].as_str().unwrap_or("").to_string();
                 let source_id_str = source_id.0.to_string();
                 match repo
-                    .upsert(career_os_db::repo_ops::NewPerk {
+                    .upsert(place_me_db::repo_ops::NewPerk {
                         source_id: &source_id_str,
                         external_id: n.external_id.as_deref().unwrap_or(""),
                         title: &n.title,
@@ -489,8 +489,8 @@ async fn record_perks(
 }
 
 /// Which activity source a connector type feeds, if any.
-fn activity_source(t: career_os_core::enums::SourceType) -> Option<ActivitySource> {
-    use career_os_core::enums::SourceType as T;
+fn activity_source(t: place_me_core::enums::SourceType) -> Option<ActivitySource> {
+    use place_me_core::enums::SourceType as T;
     match t {
         T::Github => Some(ActivitySource::Github),
         T::Leetcode => Some(ActivitySource::Leetcode),
@@ -512,13 +512,13 @@ async fn record_activity(
     db: &Db,
     source_id: &SourceId,
     activity_source: ActivitySource,
-    raw: &[career_os_core::traits::RawItem],
+    raw: &[place_me_core::traits::RawItem],
     report: &mut SyncReport,
 ) -> std::result::Result<SyncReport, Error> {
     let mut written = 0usize;
     let mut unavailable = false;
     for item in raw {
-        let batch: career_os_connectors::github::ActivityBatch =
+        let batch: place_me_connectors::github::ActivityBatch =
             match serde_json::from_value(item.payload.clone()) {
                 Ok(b) => b,
                 Err(e) => {
@@ -532,7 +532,7 @@ async fn record_activity(
             unavailable = true;
             continue;
         }
-        let activity = career_os_db::repo_activity::SqliteActivityRepo::new(db.pool.clone());
+        let activity = place_me_db::repo_activity::SqliteActivityRepo::new(db.pool.clone());
         for day in batch.days {
             let date = match chrono::NaiveDate::parse_from_str(&day.date, "%Y-%m-%d") {
                 Ok(d) => d,
@@ -581,13 +581,13 @@ struct OpportunityLookup {
 }
 
 #[async_trait::async_trait]
-impl career_os_pipeline::Lookup for OpportunityLookup {
+impl place_me_pipeline::Lookup for OpportunityLookup {
     async fn find(
         &self,
-        opp: &career_os_core::models::Opportunity,
-    ) -> career_os_core::error::Result<Option<career_os_core::models::Opportunity>> {
+        opp: &place_me_core::models::Opportunity,
+    ) -> place_me_core::error::Result<Option<place_me_core::models::Opportunity>> {
         // `find_by_canonical_url` is on the repository trait, not the inherent impl.
-        career_os_core::traits::OpportunityRepo::find_by_canonical_url(
+        place_me_core::traits::OpportunityRepo::find_by_canonical_url(
             &self.repo,
             &opp.canonical_url,
         )
@@ -675,7 +675,7 @@ pub async fn sync(
                 return Err(Error::Internal(format!(
                     "no source named `{name}`. Known sources: {}",
                     if names.is_empty() {
-                        "(none -- run `career-os seed-demo` or add one)".to_string()
+                        "(none -- run `place-me seed-demo` or add one)".to_string()
                     } else {
                         names.join(", ")
                     }
@@ -703,10 +703,10 @@ pub async fn sync(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::enums::SourceHealth;
+    use place_me_core::enums::SourceHealth;
 
-    fn connector_error(reason: &str, permanent: bool) -> career_os_core::error::Error {
-        career_os_core::error::Error::Connector {
+    fn connector_error(reason: &str, permanent: bool) -> place_me_core::error::Error {
+        place_me_core::error::Error::Connector {
             connector: "test".into(),
             reason: reason.into(),
             permanent,
@@ -754,11 +754,11 @@ mod tests {
     #[test]
     fn an_upstream_error_status_is_transient() {
         assert_eq!(
-            Failure::classify(&career_os_core::error::Error::Upstream("500".into())),
+            Failure::classify(&place_me_core::error::Error::Upstream("500".into())),
             Failure::Transient
         );
         assert_eq!(
-            Failure::classify(&career_os_core::error::Error::Io("reset".into())),
+            Failure::classify(&place_me_core::error::Error::Io("reset".into())),
             Failure::Transient
         );
     }
@@ -797,9 +797,9 @@ mod tests {
         let sources = SqliteSourceRepo::new(d.pool.clone());
         let id = SourceId::new();
         sources
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id,
-                r#type: career_os_core::enums::SourceType::Studentperks,
+                r#type: place_me_core::enums::SourceType::Studentperks,
                 name: "Student perk catalogue".into(),
                 enabled: true,
                 schedule: "0 0 * * 1".into(),
@@ -813,15 +813,15 @@ mod tests {
             .await
             .expect("upsert");
 
-        let connector = career_os_connectors::studentperks::StudentPerksConnector::new(id);
-        let raw = career_os_connectors::studentperks::entries_to_raw();
+        let connector = place_me_connectors::studentperks::StudentPerksConnector::new(id);
+        let raw = place_me_connectors::studentperks::entries_to_raw();
         let mut report = SyncReport::default();
         let result = record_perks(&d, &id, &connector, &raw, &mut report)
             .await
             .expect("record perks");
         assert_eq!(result.accepted, 12);
 
-        let perks = career_os_db::repo_ops::SqlitePerkRepo::new(d.pool.clone())
+        let perks = place_me_db::repo_ops::SqlitePerkRepo::new(d.pool.clone())
             .list(50)
             .await
             .expect("list perks");
@@ -842,9 +842,9 @@ mod tests {
         let sources = SqliteSourceRepo::new(d.pool.clone());
         let id = SourceId::new();
         sources
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id,
-                r#type: career_os_core::enums::SourceType::Github,
+                r#type: place_me_core::enums::SourceType::Github,
                 name: "GitHub activity".into(),
                 enabled: true,
                 schedule: "0 9 * * *".into(),
@@ -858,17 +858,17 @@ mod tests {
             .await
             .expect("upsert");
 
-        let batch = career_os_connectors::github::ActivityBatch {
+        let batch = place_me_connectors::github::ActivityBatch {
             days: vec![
-                career_os_connectors::github::DayCount {
+                place_me_connectors::github::DayCount {
                     date: "2026-10-03".into(),
                     count: 4,
                 },
-                career_os_connectors::github::DayCount {
+                place_me_connectors::github::DayCount {
                     date: "2026-10-04".into(),
                     count: 2,
                 },
-                career_os_connectors::github::DayCount {
+                place_me_connectors::github::DayCount {
                     date: "2026-10-05".into(),
                     count: 7,
                 },
@@ -876,7 +876,7 @@ mod tests {
             scope: "public".into(),
             status: None,
         };
-        let raw = vec![career_os_core::traits::RawItem {
+        let raw = vec![place_me_core::traits::RawItem {
             external_id: Some("github:public".into()),
             payload: serde_json::to_value(batch).expect("serialize"),
         }];
@@ -921,9 +921,9 @@ mod tests {
         let sources = SqliteSourceRepo::new(d.pool.clone());
         let id = SourceId::new();
         sources
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id,
-                r#type: career_os_core::enums::SourceType::Github,
+                r#type: place_me_core::enums::SourceType::Github,
                 name: "GitHub activity".into(),
                 enabled: true,
                 schedule: "0 9 * * *".into(),
@@ -937,12 +937,12 @@ mod tests {
             .await
             .expect("upsert");
 
-        let batch = career_os_connectors::github::ActivityBatch {
+        let batch = place_me_connectors::github::ActivityBatch {
             days: vec![],
             scope: "public".into(),
             status: None,
         };
-        let raw = vec![career_os_core::traits::RawItem {
+        let raw = vec![place_me_core::traits::RawItem {
             external_id: Some("github:public".into()),
             payload: serde_json::to_value(batch).expect("serialize"),
         }];
@@ -977,9 +977,9 @@ mod tests {
         let d = Db::open_in_memory().await.expect("db");
         let sources = SqliteSourceRepo::new(d.pool.clone());
         sources
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id: SourceId::new(),
-                r#type: career_os_core::enums::SourceType::Import,
+                r#type: place_me_core::enums::SourceType::Import,
                 name: "manual import".into(),
                 enabled: true,
                 schedule: "0 9 * * *".into(),
@@ -1008,9 +1008,9 @@ mod tests {
         let sources = SqliteSourceRepo::new(d.pool.clone());
         let id = SourceId::new();
         sources
-            .upsert(&career_os_core::models::Source {
+            .upsert(&place_me_core::models::Source {
                 id,
-                r#type: career_os_core::enums::SourceType::Import,
+                r#type: place_me_core::enums::SourceType::Import,
                 name: "paused".into(),
                 enabled: false,
                 schedule: "0 9 * * *".into(),
