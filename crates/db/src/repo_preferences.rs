@@ -4,8 +4,8 @@
 //! rather than seeded by migration, so a fresh install and an install that was
 //! migrated from an older schema both take the same path.
 
-use career_os_core::dates::to_wire;
-use career_os_core::preferences::{
+use place_me_core::dates::to_wire;
+use place_me_core::preferences::{
     validate_patch, validate_theme_id, CustomTheme, DashboardView, Motion, Preferences,
     PreferencesPatch,
 };
@@ -13,7 +13,7 @@ use sqlx::sqlite::SqliteRow;
 
 use crate::error::{DbError, Result};
 use crate::row::{int, opt_string, string};
-use career_os_core::preferences::ColorMode;
+use place_me_core::preferences::ColorMode;
 
 /// The single profile's id, fixed so it is stable across installs and can be
 /// referenced in the contract without a lookup. Matches the migration default.
@@ -492,7 +492,7 @@ mod tests {
         let mut tokens = serde_json::Map::new();
         tokens.insert(
             "--blob".into(),
-            serde_json::json!("x".repeat(career_os_core::preferences::MAX_CUSTOM_THEME_BYTES)),
+            serde_json::json!("x".repeat(place_me_core::preferences::MAX_CUSTOM_THEME_BYTES)),
         );
         let err = r
             .update(&PreferencesPatch {
