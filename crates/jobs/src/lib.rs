@@ -18,14 +18,14 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use career_os_core::config::defaults;
-use career_os_core::enums::{JobKind, JobState, SourceType};
+use place_me_core::config::defaults;
+use place_me_core::enums::{JobKind, JobState, SourceType};
 
 // Re-exported: the runner matches on these and they are part of this crate's
 // interface, so callers should not have to import from `core` to name them.
-pub use career_os_core::enums::{JobKind as Kind, JobState as State};
-use career_os_core::error::Error;
-use career_os_core::ids::{ApplicationId, JobId, SourceId};
+pub use place_me_core::enums::{JobKind as Kind, JobState as State};
+use place_me_core::error::Error;
+use place_me_core::ids::{ApplicationId, JobId, SourceId};
 
 /// Retry policy (F-14).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -166,7 +166,7 @@ pub struct DueSource {
 /// still queued. A machine that was off for a day runs each source once, not once
 /// per missed slot. That is the real mechanism, and it is in `enqueue_due`.
 pub fn is_due(schedule: &str, last_run: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
-    let Some(expr) = career_os_core::cron::Cron::parse(schedule).ok() else {
+    let Some(expr) = place_me_core::cron::Cron::parse(schedule).ok() else {
         // An unparseable schedule must not fire every tick; `doctor` reports it.
         return false;
     };
@@ -200,7 +200,7 @@ pub fn overdue_by(
     last_run: Option<DateTime<Utc>>,
     now: DateTime<Utc>,
 ) -> Option<Duration> {
-    let expr = career_os_core::cron::Cron::parse(schedule).ok()?;
+    let expr = place_me_core::cron::Cron::parse(schedule).ok()?;
     let missed = expr.next_after(last_run?)?;
     // Only report once genuinely past due, so the log says nothing about a source
     // that is merely scheduled.
@@ -655,7 +655,7 @@ mod tests {
         // asserted here across a full day of probes, so a future edit to either
         // side that changes the meaning fails here.
         let sched = "0 */6 * * *";
-        let cron = career_os_core::cron::Cron::parse(sched).unwrap();
+        let cron = place_me_core::cron::Cron::parse(sched).unwrap();
         for last_hour in [0, 6, 7, 12, 18] {
             let last = at(2026, 10, 5, last_hour, 0);
             let next = cron.next_after(last);
