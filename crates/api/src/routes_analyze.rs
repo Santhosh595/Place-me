@@ -26,7 +26,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 
-use career_os_analyze::{Analyzer, Rejection};
+use place_me_analyze::{Analyzer, Rejection};
 use serde::Serialize;
 
 use crate::error::ApiError;
@@ -116,7 +116,7 @@ pub async fn analyze_offer(
     // an unknown field is ignored rather than rejected, so a client sending an
     // extra form field is not broken by it.
     while let Some(field) = multipart.next_field().await.map_err(|e| {
-        ApiError::from(career_os_core::error::Error::Validation {
+        ApiError::from(place_me_core::error::Error::Validation {
             entity: "upload",
             field: FILE_FIELD,
             reason: e.to_string(),
@@ -125,7 +125,7 @@ pub async fn analyze_offer(
         let name = field.name().unwrap_or_default().to_string();
         if name == FILE_FIELD {
             let data = field.bytes().await.map_err(|e| {
-                ApiError::from(career_os_core::error::Error::Validation {
+                ApiError::from(place_me_core::error::Error::Validation {
                     entity: "upload",
                     field: FILE_FIELD,
                     reason: e.to_string(),
