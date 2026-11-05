@@ -7,7 +7,7 @@
 //! Every case goes through the public `score()` entry point rather than calling
 //! `first_amount` directly, so the test covers the same path production uses.
 
-use career_os_trust::{score, AnalyzeRequest, Verdict};
+use place_me_trust::{score, AnalyzeRequest, Verdict};
 
 /// Score a bare message with no envelope, which is what a pasted text hits.
 fn verdict_of(message: &str) -> Verdict {
