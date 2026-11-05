@@ -4,11 +4,11 @@
 //! text, and the parts that matter -- escaping, line folding, UTC timestamps -- are
 //! exactly the parts a dependency would hide.
 
-use career_os_core::models::Opportunity;
 use chrono::{DateTime, NaiveDate, Utc};
+use place_me_core::models::Opportunity;
 
 /// The product identifier, per RFC 5545.
-pub const PRODID: &str = "-//Career OS//Deadlines//EN";
+pub const PRODID: &str = "-//Place Me//Deadlines//EN";
 
 /// Folds a line to 75 octets, continuing with a leading space.
 ///
@@ -114,7 +114,7 @@ pub fn build(opportunities: &[Opportunity], _tz: &chrono_tz::Tz) -> String {
         };
 
         // All-day events use `VALUE=DATE` and a bare date, not a timestamp.
-        let uid = format!("{}@career-os", o.id.0);
+        let uid = format!("{}@place-me", o.id.0);
         let summary = if o.title.trim().is_empty() {
             o.organizer.clone()
         } else {
@@ -153,8 +153,8 @@ pub fn build(opportunities: &[Opportunity], _tz: &chrono_tz::Tz) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::{OpportunityId, SourceId};
+    use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::{OpportunityId, SourceId};
 
     fn opp(title: &str, deadline: Option<&str>) -> Opportunity {
         Opportunity {
