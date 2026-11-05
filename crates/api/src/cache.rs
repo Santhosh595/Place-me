@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use career_os_core::models::{Opportunity, Resource, Skill};
+use place_me_core::models::{Opportunity, Resource, Skill};
 
 /// Upper bound on rows in a single export.
 ///
@@ -63,11 +63,11 @@ fn cache() -> &'static Mutex<Inner> {
 }
 
 /// Reads a cached value, or runs `build` and stores the result.
-pub async fn cached<T, F, Fut>(key: &str, build: F) -> Result<T, career_os_db::error::DbError>
+pub async fn cached<T, F, Fut>(key: &str, build: F) -> Result<T, place_me_db::error::DbError>
 where
     T: serde::Serialize + serde::de::DeserializeOwned,
     F: FnOnce() -> Fut,
-    Fut: std::future::Future<Output = Result<T, career_os_db::error::DbError>>,
+    Fut: std::future::Future<Output = Result<T, place_me_db::error::DbError>>,
 {
     // Checked outside the lock so a slow build does not block readers.
     {
@@ -150,14 +150,14 @@ pub fn stats() -> CacheStats {
 pub async fn export_all(
     pool: &sqlx::SqlitePool,
     now: chrono::DateTime<chrono::Utc>,
-) -> Result<super::routes_extra::ExportBundle, career_os_db::error::DbError> {
-    use career_os_db::repo_learning::{SqliteResourceRepo, SqliteSkillRepo};
-    use career_os_db::repo_opportunity::SqliteOpportunityRepo;
-    use career_os_db::repo_track::{SqliteApplicationRepo, SqliteCompanyRepo, SqliteGoalRepo};
+) -> Result<super::routes_extra::ExportBundle, place_me_db::error::DbError> {
+    use place_me_db::repo_learning::{SqliteResourceRepo, SqliteSkillRepo};
+    use place_me_db::repo_opportunity::SqliteOpportunityRepo;
+    use place_me_db::repo_track::{SqliteApplicationRepo, SqliteCompanyRepo, SqliteGoalRepo};
 
     Ok(super::routes_extra::ExportBundle {
         format_version: super::routes_extra::EXPORT_FORMAT_VERSION,
-        exported_at: career_os_core::dates::to_wire(now),
+        exported_at: place_me_core::dates::to_wire(now),
         // `all_real`, not `all`: an empty search term matches nothing (which is why
         // this is not routed through `search_page`), and `all` would include rows
         // flagged `is_seed`/`is_test` by an earlier test run. A QA row from a
@@ -189,9 +189,9 @@ pub async fn search_all(
     pool: &sqlx::SqlitePool,
     term: &str,
     limit: u32,
-) -> Result<Vec<super::routes_extra::SearchHit>, career_os_db::error::DbError> {
-    use career_os_db::repo_learning::{SqliteResourceRepo, SqliteSkillRepo};
-    use career_os_db::repo_opportunity::SqliteOpportunityRepo;
+) -> Result<Vec<super::routes_extra::SearchHit>, place_me_db::error::DbError> {
+    use place_me_db::repo_learning::{SqliteResourceRepo, SqliteSkillRepo};
+    use place_me_db::repo_opportunity::SqliteOpportunityRepo;
 
     // Each table gets its own budget so one kind cannot crowd the others out of the
     // result page entirely.
@@ -277,7 +277,7 @@ mod tests {
                 let counter = std::sync::Arc::clone(&counter);
                 async move {
                     counter.fetch_add(1, Ordering::SeqCst);
-                    Ok::<_, career_os_db::error::DbError>(7i64)
+                    Ok::<_, place_me_db::error::DbError>(7i64)
                 }
             })
             .await;
@@ -304,7 +304,7 @@ mod tests {
             let counter = std::sync::Arc::clone(&builds);
             let _ = cached(&k, || async move {
                 counter.fetch_add(1, Ordering::SeqCst);
-                Ok::<_, career_os_db::error::DbError>(1i64)
+                Ok::<_, place_me_db::error::DbError>(1i64)
             })
             .await;
             invalidate();
@@ -322,7 +322,7 @@ mod tests {
         // that only shows up after the process has been up for a week.
         for i in 0..(MAX_ENTRIES * 3) {
             let _ = cached(&key(&format!("bounded-{i}")), || async {
-                Ok::<_, career_os_db::error::DbError>(i)
+                Ok::<_, place_me_db::error::DbError>(i)
             })
             .await;
         }
@@ -351,14 +351,8 @@ mod tests {
         let _permit = SERIAL.acquire().await.expect("permit");
         invalidate();
 
-        let a = cached("a", || async {
-            Ok::<_, career_os_db::error::DbError>(1i64)
-        })
-        .await;
-        let b = cached("b", || async {
-            Ok::<_, career_os_db::error::DbError>(2i64)
-        })
-        .await;
+        let a = cached("a", || async { Ok::<_, place_me_db::error::DbError>(1i64) }).await;
+        let b = cached("b", || async { Ok::<_, place_me_db::error::DbError>(2i64) }).await;
 
         assert_eq!((a.unwrap(), b.unwrap()), (1, 2));
         invalidate();
@@ -373,7 +367,7 @@ mod tests {
 
         let k = key("bad");
         let _ = cached(&k, || async {
-            Err::<i64, _>(career_os_db::error::DbError::Config("nope".into()))
+            Err::<i64, _>(place_me_db::error::DbError::Config("nope".into()))
         })
         .await;
 
