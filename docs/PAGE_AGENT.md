@@ -75,7 +75,7 @@ decided; the wire contract does not need to move for that.
 ## Measured
 
 ```text
-cargo test -p career-os-api --test page_agent   3 passed
+cargo test -p place-me-api --test page_agent   3 passed
 npx tsc --noEmit                                passed
 npx eslint app components lib                   0 errors, 2 warnings
 npm run build                                   passed
