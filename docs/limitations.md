@@ -36,25 +36,6 @@ than silently returning empty text. Windows users must install both separately.
   `422`.
 - Upload size and extracted text are capped.
 
-## Gmail is read-only
-
-The integration requests a read-only scope and stores the token encrypted under
-the data directory. `GET /integrations/gmail/messages` lists recent message
-metadata (From, Subject, Date, snippet). It does not parse confirmations, change
-an application, or send mail.
-
-A live OAuth exchange and refresh against Google have not been run here because
-no client credentials are configured. The refresh and parsing paths are covered
-by fixture tests.
-
-## Content publishing is partially verified
-
-The composer, queue, media upload, scheduled publisher, failure recording and
-manual retry work locally. The real platform calls are not verified: no Dev.to,
-Hashnode, LinkedIn or X credentials are configured. LinkedIn and X publish text
-plus one image or one video; their live media flows are untested. Reddit,
-Hacker News, Devpost, Product Hunt and Medium are manual handoffs.
-
 ## Domain intelligence is shallow
 
 The analyzer can read DNS TXT records for DMARC/SPF, registration age and
@@ -84,18 +65,6 @@ Several connectors fetch live public data. Their limits are real:
 - robots.txt paths are respected, but a final legal review of every site's
   terms is incomplete.
 
-## Browser apply needs a desktop and is not a guaranteed submission
-
-The ATS form filler uses a visible Chrome window. It needs a desktop session and
-a logged-in profile. It prepares fields and stops at the submit step; a real
-submission was not tested because that would send a real application.
-
-- Only Greenhouse was exercised on a live open form. Ashby and Lever field
-  filling is partial, and Workday submit is intentionally disabled.
-- CAPTCHAs and site challenges are not solved. The worker refuses to continue.
-- Background preparation still needs the desktop session and a saved login.
-- A site redesign can break selectors until they are updated.
-
 ## Notifications are locally verified
 
 The scheduler, quiet hours, dedupe window and digest assembly were tested
@@ -117,8 +86,7 @@ End-to-end reminder delivery before a deadline is not proven.
   store the submitted text and URL, so those retain whatever the source
   contained.
 - The app makes no telemetry or analytics calls. Outbound requests are limited
-  to connectors, configured model providers, notification channels and the
-  private browser.
+  to connectors, configured model providers and notification channels.
 - Personal-detail redaction is pattern-based. It covers the stored profile name
   and college, emails, phone-like digit runs and LinkedIn/GitHub links. It does
   not guarantee every name, postal address, ID number, or detail inside an
