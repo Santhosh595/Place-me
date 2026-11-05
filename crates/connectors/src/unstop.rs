@@ -34,10 +34,10 @@ use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, get_json, looks_remote, parse_date, pick};
 
@@ -119,7 +119,7 @@ impl Connector for UnstopConnector {
         let payload = &raw.payload;
 
         let title = pick(payload, &["title", "name"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "hackathon has no title".into(),
                 field: Some("title".into()),
             }
@@ -140,7 +140,7 @@ impl Connector for UnstopConnector {
             &["seo_url", "public_url", "short_url", "apply_url", "url"],
         )
         .map(absolutise)
-        .ok_or_else(|| career_os_core::error::Error::Normalize {
+        .ok_or_else(|| place_me_core::error::Error::Normalize {
             reason: "hackathon has no url".into(),
             field: Some("url".into()),
         })?;
