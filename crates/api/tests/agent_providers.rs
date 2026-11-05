@@ -1,6 +1,6 @@
 //! Phase 1: the provider surface, end to end through the router.
 //!
-//! What matters here is not that a row round-trips -- `career-os-db` tests that --
+//! What matters here is not that a row round-trips -- `place-me-db` tests that --
 //! but the two promises the HTTP layer makes: a stored key is never handed back,
 //! and a provider that speaks the OpenAI wire format works without the app
 //! knowing anything about it beyond its base URL.
@@ -16,13 +16,13 @@ use http_body_util::BodyExt;
 use serde_json::json;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 async fn app() -> Router {
     let state = AppState::new(
         Arc::new(Config::default()),
-        career_os_db::pool::open_in_memory()
+        place_me_db::pool::open_in_memory()
             .await
             .expect("in-memory db"),
     );
