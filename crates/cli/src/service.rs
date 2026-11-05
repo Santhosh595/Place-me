@@ -1,4 +1,4 @@
-//! The service: everything `career-os` needs that is not argument parsing.
+//! The service: everything `place-me` needs that is not argument parsing.
 //!
 //! Each function here corresponds to a subcommand. The functions call into the
 //! library crates, which are individually tested; this module is the wiring, and
@@ -8,10 +8,10 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use career_os_core::config::Config;
-use career_os_core::error::Error;
-use career_os_core::paths;
-use career_os_db::pool;
+use place_me_core::config::Config;
+use place_me_core::error::Error;
+use place_me_core::paths;
+use place_me_db::pool;
 
 /// A database handle plus the resolved path, so commands can report what they
 /// touched.
@@ -60,18 +60,17 @@ impl Db {
 pub fn init_tracing() {
     use tracing_subscriber::{fmt, EnvFilter};
 
-    // `CAREER_OS_LOG` overrides the default. An unparseable value falls back to
+    // `PLACE_ME_LOG` overrides the default. An unparseable value falls back to
     // `info` rather than failing to start: bad logging config should not stop the
     // service from running.
-    let filter =
-        EnvFilter::try_from_env("CAREER_OS_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_env("PLACE_ME_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
 
     // `try_init` fails if a subscriber is already installed, which is the desired
     // outcome: the first one wins and the log format stays consistent.
     let _ = fmt().with_env_filter(filter).with_target(false).try_init();
 }
 
-/// Pick `career-os-YYYYMMDD-HHMMSS.db` inside `dir`, adding `-1`, `-2` on a
+/// Pick `place-me-YYYYMMDD-HHMMSS.db` inside `dir`, adding `-1`, `-2` on a
 /// same-second collision rather than overwriting an earlier backup.
 fn timestamped_backup_path(dir: &Path, now: chrono::DateTime<chrono::Utc>) -> PathBuf {
     let stamp = now.format("%Y%m%d-%H%M%S");
@@ -81,12 +80,12 @@ fn timestamped_backup_path(dir: &Path, now: chrono::DateTime<chrono::Utc>) -> Pa
         } else {
             format!("-{attempt}")
         };
-        let candidate = dir.join(format!("career-os-{stamp}{suffix}.db"));
+        let candidate = dir.join(format!("place-me-{stamp}{suffix}.db"));
         if !candidate.exists() {
             return candidate;
         }
     }
-    dir.join(format!("career-os-{stamp}-overflow.db"))
+    dir.join(format!("place-me-{stamp}-overflow.db"))
 }
 
 /// Copies the database to a timestamped backup and prints the path.
@@ -111,7 +110,7 @@ pub async fn backup(
 
     if let Some(parent) = target.parent() {
         if !parent.as_os_str().is_empty() {
-            career_os_core::paths::ensure_dir(parent)
+            place_me_core::paths::ensure_dir(parent)
                 .map_err(|e| Error::Internal(format!("could not create backup dir: {e}")))?;
         }
     }
@@ -211,7 +210,7 @@ pub async fn restore(db: Db, source: &Path, force: bool) -> Result<sqlx::SqliteP
 
     if !migrated {
         return Err(Error::Internal(format!(
-            "{} has no schema; it is not a Career OS backup",
+            "{} has no schema; it is not a Place Me backup",
             source.display()
         )));
     }
@@ -267,7 +266,7 @@ pub async fn start(config: Arc<Config>, db: Db, bind: Option<String>) -> Result<
 
     tracing::info!("background worker attached");
 
-    career_os_api::server::run_with_worker(config, db.pool, addr, worker)
+    place_me_api::server::run_with_worker(config, db.pool, addr, worker)
         .await
         .map_err(|e| Error::Internal(e.to_string()))
 }
@@ -277,9 +276,9 @@ mod tests {
     use super::*;
 
     fn temp_db_path(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("career-os-cli-test-{tag}"));
+        let dir = std::env::temp_dir().join(format!("place-me-cli-test-{tag}"));
         let _ = std::fs::remove_dir_all(&dir);
-        dir.join("career-os.db")
+        dir.join("place-me.db")
     }
 
     #[tokio::test]
@@ -333,7 +332,7 @@ mod tests {
             .expect("backup into directory");
         assert_eq!(target.parent(), Some(dir.as_path()), "{}", target.display());
         let name = target.file_name().expect("name").to_string_lossy();
-        assert!(name.starts_with("career-os-"), "{name}");
+        assert!(name.starts_with("place-me-"), "{name}");
         assert!(name.ends_with(".db"), "{name}");
         assert!(target.is_file());
         #[cfg(unix)]
