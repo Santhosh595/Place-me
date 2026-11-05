@@ -24,10 +24,10 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, get_bytes, looks_like_error_page, looks_remote, pick, pick_path};
 
@@ -46,7 +46,7 @@ impl RssConnector {
     fn feed_url(ctx: &Ctx) -> Result<String, ConnectorError> {
         match pick(&ctx.config, &["url", "feed", "feedUrl"]) {
             Some(u) => Ok(u.to_string()),
-            None => Err(career_os_core::error::Error::connector_permanent(
+            None => Err(place_me_core::error::Error::connector_permanent(
                 "rss",
                 "source config is missing a `url`",
             )),
@@ -84,13 +84,11 @@ pub struct Feed {
 pub fn parse_feed(body: &[u8]) -> Result<Feed, ConnectorError> {
     let text = String::from_utf8_lossy(body);
     if let Some(err) = looks_like_error_page(body) {
-        return Err(career_os_core::error::Error::connector_transient(
-            "rss", err,
-        ));
+        return Err(place_me_core::error::Error::connector_transient("rss", err));
     }
 
     let doc = roxmltree::Document::parse(&text).map_err(|e| {
-        career_os_core::error::Error::connector_permanent(
+        place_me_core::error::Error::connector_permanent(
             "rss",
             format!("feed is not valid XML: {e}"),
         )
@@ -290,7 +288,7 @@ impl Connector for RssConnector {
         let (entry, feed_title): (FeedEntry, Option<String>) = match raw.payload {
             serde_json::Value::Object(ref map) if map.contains_key("entry") => {
                 let entry = serde_json::from_value(map["entry"].clone()).map_err(|e| {
-                    career_os_core::error::Error::Normalize {
+                    place_me_core::error::Error::Normalize {
                         reason: format!("rss entry was not the expected shape: {e}"),
                         field: Some("payload".into()),
                     }
@@ -303,7 +301,7 @@ impl Connector for RssConnector {
             }
             other => {
                 let entry = serde_json::from_value(other).map_err(|e| {
-                    career_os_core::error::Error::Normalize {
+                    place_me_core::error::Error::Normalize {
                         reason: format!("rss entry was not the expected shape: {e}"),
                         field: Some("payload".into()),
                     }
@@ -315,7 +313,7 @@ impl Connector for RssConnector {
         let title = entry
             .title
             .clone()
-            .ok_or_else(|| career_os_core::error::Error::Normalize {
+            .ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "entry has no title".into(),
                 field: Some("title".into()),
             })?;
@@ -326,7 +324,7 @@ impl Connector for RssConnector {
         let url = entry
             .link
             .clone()
-            .ok_or_else(|| career_os_core::error::Error::Normalize {
+            .ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "entry has no link".into(),
                 field: Some("link".into()),
             })?;
@@ -409,7 +407,7 @@ pub fn parse_entry_dates(
     reference: DateTime<Utc>,
 ) -> Option<DateTime<Utc>> {
     announcement_date(entry).and_then(|raw| {
-        career_os_core::dates::parse_date(raw, tz, reference)
+        place_me_core::dates::parse_date(raw, tz, reference)
             .ok()
             .map(|p| p.at)
     })
