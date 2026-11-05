@@ -59,7 +59,7 @@ perf.data*
 *.db-wal
 *.db-shm
 /backups/
-career-os.db*
+place-me.db*
 
 # Generated artefacts
 openapi.json
