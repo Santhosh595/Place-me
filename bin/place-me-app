@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# career-os-app — open Career OS like a desktop app.
+# place-me-app — open Place Me like a desktop app.
 #
 # Starts the backend and frontend if they are not already running, waits for
 # both, then opens the UI in a Chrome app window (no address bar). If Chrome is
@@ -16,20 +16,20 @@ done
 ROOT="$(cd "$(dirname "$SOURCE")/.." && pwd)"
 cd "$ROOT"
 
-DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
+DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
 FRONTEND_PORT="${PORT:-3000}"
-BACKEND_PORT="${CAREER_OS_PORT:-4000}"
+BACKEND_PORT="${PLACE_ME_PORT:-4000}"
 LOG="${DATA_DIR}/run.log"
 URL="http://127.0.0.1:${FRONTEND_PORT}"
-APP_CLASS="${CAREER_OS_APP_CLASS:-CareerOS}"
-CHROME_PROFILE="${CAREER_OS_CHROME_PROFILE:-}"
+APP_CLASS="${PLACE_ME_APP_CLASS:-PlaceMe}"
+CHROME_PROFILE="${PLACE_ME_CHROME_PROFILE:-}"
 
 fail() {
-  printf 'Career OS could not start: %s\n' "$*" >&2
+  printf 'Place Me could not start: %s\n' "$*" >&2
   if command -v zenity >/dev/null 2>&1; then
-    zenity --error --title="Career OS" --text="$*" 2>/dev/null || true
+    zenity --error --title="Place Me" --text="$*" 2>/dev/null || true
   elif command -v notify-send >/dev/null 2>&1; then
-    notify-send "Career OS" "$*" 2>/dev/null || true
+    notify-send "Place Me" "$*" 2>/dev/null || true
   fi
   exit 1
 }
@@ -41,7 +41,7 @@ ready() {
 
 if ! ready; then
   mkdir -p "$DATA_DIR"
-  setsid -f env CAREER_OS_SKIP_BUILD=1 "$ROOT/run.sh" >>"$LOG" 2>&1 ||
+  setsid -f env PLACE_ME_SKIP_BUILD=1 "$ROOT/run.sh" >>"$LOG" 2>&1 ||
     fail "the background starter did not launch. See $LOG"
 fi
 

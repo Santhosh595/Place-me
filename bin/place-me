@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
-# career-os — the installed command wrapper.
+# place-me — the installed command wrapper.
 #
-#   career-os start      start the stack (foreground)
-#   career-os update     back up, pull, rebuild, restart
-#   career-os check      report whether an update is available
-#   career-os status     health and process state
-#   career-os stop       stop the processes this checkout started
-#   career-os open       open the local UI
-#   career-os version    print the checkout version and commit
+#   place-me start      start the stack (foreground)
+#   place-me update     back up, pull, rebuild, restart
+#   place-me check      report whether an update is available
+#   place-me status     health and process state
+#   place-me stop       stop the processes this checkout started
+#   place-me open       open the local UI
+#   place-me version    print the checkout version and commit
 set -euo pipefail
 
 SOURCE="${BASH_SOURCE[0]}"
@@ -20,11 +20,11 @@ done
 ROOT="$(cd "$(dirname "$SOURCE")/.." && pwd)"
 cd "$ROOT"
 
-DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
-PIDFILE="${CAREER_OS_PIDFILE:-${DATA_DIR}/run.pids}"
+DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
+PIDFILE="${PLACE_ME_PIDFILE:-${DATA_DIR}/run.pids}"
 SUPERVISOR_FILE="${DATA_DIR}/run.pid"
 FRONTEND_PORT="${PORT:-3000}"
-BACKEND_PORT="${CAREER_OS_PORT:-4000}"
+BACKEND_PORT="${PLACE_ME_PORT:-4000}"
 
 case "${1:-help}" in
   start)
@@ -61,7 +61,7 @@ case "${1:-help}" in
       local cmd
       cmd="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
       case "$cmd" in
-        *run.sh*|*career-os*|*next-server*|*next\ start*|*npm*start*) ;;
+        *run.sh*|*place-me*|*next-server*|*next\ start*|*npm*start*) ;;
         *) return 0 ;;
       esac
       kill "$pid" 2>/dev/null || true
@@ -82,7 +82,7 @@ case "${1:-help}" in
     fi
     ;;
   version)
-    printf 'career-os %s (%s)\n' \
+    printf 'place-me %s (%s)\n' \
       "$(git describe --tags --always 2>/dev/null || echo unknown)" \
       "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
     ;;
