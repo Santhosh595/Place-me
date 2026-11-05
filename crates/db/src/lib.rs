@@ -1,8 +1,8 @@
-//! Career OS database layer.
+//! Place Me database layer.
 //!
 //! Bundled SQLite with FTS5 and WAL, migrations embedded in the binary, and one
 //! repository per entity. Everything above this crate talks to the domain traits
-//! in `career-os-core`, never to SQL directly.
+//! in `place-me-core`, never to SQL directly.
 
 #![forbid(unsafe_code)]
 
@@ -12,7 +12,6 @@ pub mod repo_activity;
 pub mod repo_agent;
 pub mod repo_apps;
 pub mod repo_college;
-pub mod repo_content;
 pub mod repo_events;
 pub mod repo_growth;
 pub mod repo_hackathons;
