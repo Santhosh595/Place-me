@@ -418,9 +418,6 @@ export default function ApplicationsPage() {
           <ButtonLink href="/opportunities" variant="quiet">
             Browse opportunities
           </ButtonLink>
-          <ButtonLink href="/browser" variant="quiet">
-            Browser apply
-          </ButtonLink>
           <Button variant="primary" onClick={() => setAdding((open) => !open)}>
             <Plus size={12} weight="bold" aria-hidden />
             {adding ? "Close form" : "Track a role"}
