@@ -14,14 +14,14 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::Serialize;
 
-use career_os_core::hackathons::{
+use place_me_core::hackathons::{
     date_label, resume_entry, validate, Hackathon, HackathonInput, HackathonMode, HackathonStatus,
 };
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-type Repo = career_os_db::repo_hackathons::SqliteHackathonRepo;
+type Repo = place_me_db::repo_hackathons::SqliteHackathonRepo;
 
 fn repo(state: &AppState) -> Repo {
     Repo::new(state.pool.clone())
@@ -158,7 +158,7 @@ pub async fn delete(
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResumeCopy {
-    pub entry: career_os_core::profile_doc::Entry,
+    pub entry: place_me_core::profile_doc::Entry,
     pub resume_entry_id: String,
 }
 
