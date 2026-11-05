@@ -25,7 +25,7 @@ pub async fn run(state: AppState, mut shutdown: Receiver<()>) {
 }
 
 async fn tick(state: &AppState) -> Result<(), String> {
-    let repo = career_os_db::repo_schedule::SqliteScheduleRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_schedule::SqliteScheduleRepo::new(state.pool.clone());
     let due = repo
         .due(state.now(), MAX_PER_TICK)
         .await
@@ -35,7 +35,7 @@ async fn tick(state: &AppState) -> Result<(), String> {
         let Some(expected) = schedule.next_run_at.clone() else {
             continue;
         };
-        let next = career_os_core::schedule::next_run(&schedule.cron, now, state.timezone);
+        let next = place_me_core::schedule::next_run(&schedule.cron, now, state.timezone);
         let claimed = repo
             .claim(schedule.id, &expected, next, now)
             .await
