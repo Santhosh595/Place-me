@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# run.sh — start Career OS from a fresh clone, with one command.
+# run.sh — start Place Me from a fresh clone, with one command.
 #
 #   ./run.sh
 #
@@ -13,13 +13,13 @@
 #   5. starts the frontend on 127.0.0.1:3000
 #
 # No mocks. The frontend talks to the real backend through the Next rewrite in
-# next.config.ts, which proxies /api/* to CAREER_OS_API_ORIGIN.
+# next.config.ts, which proxies /api/* to PLACE_ME_API_ORIGIN.
 #
 # Configuration comes from the environment, optionally loaded from .env. Secrets
 # are read from the environment only and are never echoed.
 #
 # Ports:
-#   backend   127.0.0.1:4000   (must match CAREER_OS_API_ORIGIN / next.config.ts)
+#   backend   127.0.0.1:4000   (must match PLACE_ME_API_ORIGIN / next.config.ts)
 #   frontend  127.0.0.1:3000
 #
 # Ctrl-C stops both. If either dies, the other is stopped too, so a half-running
@@ -28,10 +28,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-BACKEND_PORT="${CAREER_OS_PORT:-4000}"
+BACKEND_PORT="${PLACE_ME_PORT:-4000}"
 BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
 FRONTEND_PORT="${PORT:-3000}"
-SKIP_BUILD="${CAREER_OS_SKIP_BUILD:-0}"
+SKIP_BUILD="${PLACE_ME_SKIP_BUILD:-0}"
 
 # `PYTHONPATH` is exported by some agent shells and breaks the Rust build's
 # proc-macro/linking step with a pydantic_core mismatch. Never inherit it.
@@ -60,14 +60,14 @@ fi
 # time is silently ignored and the frontend proxies to whatever origin was baked in
 # at build time. Measured: a build made without the variable, then started with
 # it pointing at :4001, still proxied to :4000.
-export CAREER_OS_API_ORIGIN="http://${BACKEND_BIND}"
+export PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}"
 # The shipped frontend has no mock transport. Keep any inherited switch off.
-unset NEXT_PUBLIC_CAREER_OS_MOCK || true
+unset NEXT_PUBLIC_PLACE_ME_MOCK || true
 
 # PID files are how `update.sh` stops exactly the processes this script started,
 # never a process it found by name. The data directory survives updates.
-DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
-PIDFILE="${CAREER_OS_PIDFILE:-${DATA_DIR}/run.pids}"
+DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
+PIDFILE="${PLACE_ME_PIDFILE:-${DATA_DIR}/run.pids}"
 SUPERVISOR_FILE="${DATA_DIR}/run.pid"
 mkdir -p "${DATA_DIR}"
 : > "${PIDFILE}"
@@ -105,7 +105,7 @@ require_free_port() {  # require_free_port <port> <label>
     printf '\n\033[31mFATAL: %s port %s is already in use.\033[0m\n' "${label}" "${port}" >&2
     ss -ltnp 2>/dev/null | grep -E "[:.]${port}[[:space:]]" >&2 || true
     printf 'Stop it first, or set %s to a free port.\n\n' \
-      "$( [ "${label}" = frontend ] && echo PORT || echo CAREER_OS_PORT )" >&2
+      "$( [ "${label}" = frontend ] && echo PORT || echo PLACE_ME_PORT )" >&2
     exit 1
   fi
 }
@@ -129,17 +129,17 @@ require_free_port "${FRONTEND_PORT}" frontend
 
 # ---------------------------------------------------------------- backend
 if [[ "${SKIP_BUILD}" == "1" ]]; then
-  [[ -x ./target/release/career-os ]] || die "CAREER_OS_SKIP_BUILD=1 but the release binary is missing"
+  [[ -x ./target/release/place-me ]] || die "PLACE_ME_SKIP_BUILD=1 but the release binary is missing"
   log "Using the existing backend build"
 else
   log "Building the backend (cargo build --release)"
-  cargo build --release -p career-os-cli
+  cargo build --release -p place-me-cli
 fi
 
 log "Starting the backend on ${BACKEND_BIND}"
-# --bind wins over CAREER_OS_PORT. There is no `migrate` subcommand on purpose:
+# --bind wins over PLACE_ME_PORT. There is no `migrate` subcommand on purpose:
 # Db::open creates and migrates the database file on first use.
-./target/release/career-os --bind "${BACKEND_BIND}" start &
+./target/release/place-me --bind "${BACKEND_BIND}" start &
 BACKEND_PID=$!
 PIDS+=("${BACKEND_PID}")
 record_pid "${BACKEND_PID}"
@@ -155,7 +155,7 @@ if [[ ! -d node_modules ]]; then
 fi
 
 if [[ "${SKIP_BUILD}" == "1" ]]; then
-  [[ -f .next/BUILD_ID ]] || die "CAREER_OS_SKIP_BUILD=1 but the frontend build is missing"
+  [[ -f .next/BUILD_ID ]] || die "PLACE_ME_SKIP_BUILD=1 but the frontend build is missing"
   log "Using the existing frontend build"
 else
   log "Building the frontend (npm run build)"
@@ -176,7 +176,7 @@ wait_for "http://127.0.0.1:${FRONTEND_PORT}/" "the frontend" 120 \
 
 cat <<EOF
 
-  Career OS is running.
+  Place Me is running.
 
     frontend   http://127.0.0.1:${FRONTEND_PORT}
     backend    http://${BACKEND_BIND}
