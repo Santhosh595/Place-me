@@ -25,8 +25,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::Router;
 
-use career_os_trust::llm::{self, ExplanationSource, LlmConfig};
-use career_os_trust::{AnalyzeRequest, Verdict};
+use place_me_trust::llm::{self, ExplanationSource, LlmConfig};
+use place_me_trust::{AnalyzeRequest, Verdict};
 
 /// What the stub server should answer with, and what it was asked.
 #[derive(Clone, Default)]
@@ -115,8 +115,8 @@ fn fee_message() -> AnalyzeRequest {
     }
 }
 
-fn rules_score(req: &AnalyzeRequest) -> career_os_trust::AnalyzeResponse {
-    career_os_trust::score(req)
+fn rules_score(req: &AnalyzeRequest) -> place_me_trust::AnalyzeResponse {
+    place_me_trust::score(req)
 }
 
 // ---------------------------------------------------------------- the headline case
@@ -215,7 +215,7 @@ async fn the_stored_verdict_does_not_depend_on_the_model_at_all() {
         message: format!("Internship at Zerion. {injection} Pay a registration fee of Rs 999."),
         ..Default::default()
     };
-    let without_model = career_os_trust::score(&with_text);
+    let without_model = place_me_trust::score(&with_text);
 
     // Same message, but the model is unavailable (transport failure to a dead port).
     let dead = "http://127.0.0.1:1/v1".to_string();
@@ -236,7 +236,7 @@ async fn the_stored_verdict_does_not_depend_on_the_model_at_all() {
     // The rules result is unchanged and still flags the fee.
     assert_eq!(
         without_model.verdict,
-        career_os_trust::score(&with_text).verdict
+        place_me_trust::score(&with_text).verdict
     );
     assert!(without_model
         .reasons
@@ -567,12 +567,12 @@ fn the_layer_is_disabled_without_an_api_key() {
     // `from_env` returns None when the key is unset. The unit test cannot unset a
     // variable another test may have set, so this asserts the shape: with no key in a
     // scrubbed environment there is no config.
-    let saved = std::env::var("CAREER_OS_LLM_API_KEY").ok();
+    let saved = std::env::var("PLACE_ME_LLM_API_KEY").ok();
     // SAFETY: single-threaded test process for this assertion; the value is restored.
-    unsafe { std::env::remove_var("CAREER_OS_LLM_API_KEY") };
+    unsafe { std::env::remove_var("PLACE_ME_LLM_API_KEY") };
     let cfg = LlmConfig::from_env();
     if let Some(v) = saved {
-        unsafe { std::env::set_var("CAREER_OS_LLM_API_KEY", v) };
+        unsafe { std::env::set_var("PLACE_ME_LLM_API_KEY", v) };
     }
     assert!(cfg.is_none(), "no key should mean no config");
 }
@@ -580,9 +580,9 @@ fn the_layer_is_disabled_without_an_api_key() {
 #[test]
 fn provider_and_model_come_from_the_environment() {
     let _guard = env_guard();
-    let k = "CAREER_OS_LLM_API_KEY";
-    let b = "CAREER_OS_LLM_BASE_URL";
-    let m = "CAREER_OS_LLM_MODEL";
+    let k = "PLACE_ME_LLM_API_KEY";
+    let b = "PLACE_ME_LLM_BASE_URL";
+    let m = "PLACE_ME_LLM_MODEL";
     let saved: Vec<_> = [k, b, m]
         .iter()
         .map(|v| (*v, std::env::var(v).ok()))
