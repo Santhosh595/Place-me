@@ -1,6 +1,6 @@
 //! Profile and resume routes.
 //!
-//! The profile is one document (see `career_os_core::profile_doc`) served whole
+//! The profile is one document (see `place_me_core::profile_doc`) served whole
 //! and saved whole. Partial updates over several endpoints would let the
 //! document exist in a state no resume ever produced and no test ever saw;
 //! sending the whole thing keeps one source of truth and makes saves atomic.
@@ -16,11 +16,11 @@ use axum::{
     response::{IntoResponse, Response},
     Json, Router,
 };
-use career_os_core::error::Error as CoreError;
-use career_os_core::profile_doc::ProfileDoc;
-use career_os_core::resume_doc::{build_resume, LearnedSkill, ResumeOptions};
-use career_os_core::resume_tailor;
-use career_os_core::resume_template::{check_ats_html, render_html, template_meta};
+use place_me_core::error::Error as CoreError;
+use place_me_core::profile_doc::ProfileDoc;
+use place_me_core::resume_doc::{build_resume, LearnedSkill, ResumeOptions};
+use place_me_core::resume_tailor;
+use place_me_core::resume_template::{check_ats_html, render_html, template_meta};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -29,12 +29,12 @@ use crate::state::AppState;
 
 pub(crate) fn profile_repo(
     state: &AppState,
-) -> Result<career_os_db::repo_profile::SqliteProfileRepo, ApiError> {
+) -> Result<place_me_db::repo_profile::SqliteProfileRepo, ApiError> {
     let dir = state
         .config
         .resolve_data_dir()
         .map_err(|e| ApiError::from(CoreError::Internal(format!("data directory: {e}"))))?;
-    Ok(career_os_db::repo_profile::SqliteProfileRepo::new(
+    Ok(place_me_db::repo_profile::SqliteProfileRepo::new(
         state.pool.clone(),
         &dir,
     ))
@@ -60,7 +60,7 @@ pub async fn put_profile(
     // The contact details are the only place free text can hold an email, so
     // this is the only place its shape is checked.
     if !doc.contact.email.is_empty()
-        && career_os_core::validate::is_email(&doc.contact.email).is_err()
+        && place_me_core::validate::is_email(&doc.contact.email).is_err()
     {
         return Err(ApiError::from(CoreError::validation(
             "profile",
@@ -75,7 +75,7 @@ pub async fn put_profile(
             "the about section is limited to 8000 characters",
         )));
     }
-    for name in career_os_core::profile_doc::SECTIONS {
+    for name in place_me_core::profile_doc::SECTIONS {
         for entry in doc.entries(name) {
             if entry.title.chars().count() > MAX_ENTRY_FIELD {
                 return Err(ApiError::from(CoreError::validation(
@@ -111,7 +111,7 @@ pub async fn delete_profile(State(state): State<AppState>) -> Result<Json<Value>
 async fn repo_upload(
     state: &AppState,
     id: &str,
-) -> Result<career_os_db::repo_profile::Upload, ApiError> {
+) -> Result<place_me_db::repo_profile::Upload, ApiError> {
     let repo = profile_repo(state)?;
     repo.get_upload(id)
         .await?
@@ -127,7 +127,7 @@ pub async fn upload_profile_file(
     let mut original = String::from("upload");
     let mut bytes: Option<Vec<u8>> = None;
     while let Some(field) = multipart.next_field().await.map_err(|e| {
-        ApiError::from(career_os_core::error::Error::Validation {
+        ApiError::from(place_me_core::error::Error::Validation {
             entity: "upload",
             field: FILE_FIELD,
             reason: e.to_string(),
@@ -154,7 +154,7 @@ pub async fn upload_profile_file(
         }
     }
     let Some(bytes) = bytes else {
-        return Err(ApiError::from(career_os_core::error::Error::Validation {
+        return Err(ApiError::from(place_me_core::error::Error::Validation {
             entity: "upload",
             field: FILE_FIELD,
             reason: "no file field in the request".to_string(),
@@ -242,12 +242,12 @@ pub async fn get_resume_json(
     // `SqliteSkillRepo` and `SqliteProfileRepo` live in `repo_learning` (the
     // former name of the learning module) -- the Phase 1 `profile` row and the
     // Phase 5 document are two different repos with two different shapes.
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
         .list()
         .await?;
     let learned: Vec<LearnedSkill> = skills
         .into_iter()
-        .filter(|s| s.status == career_os_core::enums::SkillStatus::Done)
+        .filter(|s| s.status == place_me_core::enums::SkillStatus::Done)
         .map(|s| LearnedSkill {
             name: s.name,
             completed_at: s.completed_at,
@@ -277,12 +277,12 @@ pub async fn tailor_resume(
     Json(input): Json<TailorInput>,
 ) -> Result<Json<Value>, ApiError> {
     let doc = profile_repo(&state)?.get().await?;
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
         .list()
         .await?;
     let learned: Vec<LearnedSkill> = skills
         .into_iter()
-        .filter(|s| s.status == career_os_core::enums::SkillStatus::Done)
+        .filter(|s| s.status == place_me_core::enums::SkillStatus::Done)
         .map(|s| LearnedSkill {
             name: s.name,
             completed_at: s.completed_at,
@@ -367,7 +367,7 @@ pub async fn list_resume_templates() -> Json<Value> {
     // `all_template_meta`, not the raw table: the table is `&[Template]` with a
     // `Copy` spec and no wire shape, so serialising it directly would ship the
     // layout internals to the picker and omit `atsSafe`.
-    Json(json!({ "templates": career_os_core::resume_template::all_template_meta() }))
+    Json(json!({ "templates": place_me_core::resume_template::all_template_meta() }))
 }
 
 /// Build the canonical document the same way the JSON route does, so the
@@ -375,7 +375,7 @@ pub async fn list_resume_templates() -> Json<Value> {
 async fn canonical(
     state: &AppState,
     q: ResumeQuery,
-) -> (ProfileDoc, career_os_core::resume_doc::ResumeDoc) {
+) -> (ProfileDoc, place_me_core::resume_doc::ResumeDoc) {
     let options = ResumeOptions {
         include_phone: q.phone,
         include_marks: q.marks,
@@ -386,13 +386,13 @@ async fn canonical(
         Err(_) => ProfileDoc::default(),
     };
     let learned: Vec<LearnedSkill> =
-        match career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+        match place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
             .list()
             .await
         {
             Ok(skills) => skills
                 .into_iter()
-                .filter(|s| s.status == career_os_core::enums::SkillStatus::Done)
+                .filter(|s| s.status == place_me_core::enums::SkillStatus::Done)
                 .map(|s| LearnedSkill {
                     name: s.name,
                     completed_at: s.completed_at,
@@ -434,7 +434,7 @@ pub async fn export_pdf(
     Query(q): Query<ResumeQuery>,
 ) -> axum::response::Response {
     let (_doc, resume) = canonical(&state, q).await;
-    match career_os_core::resume_export::to_pdf(&resume) {
+    match place_me_core::resume_export::to_pdf(&resume) {
         Ok(bytes) => export(bytes, "application/pdf", "resume.pdf"),
         Err(e) => ApiError::from(CoreError::Internal(e.to_string())).into_response(),
     }
@@ -445,7 +445,7 @@ pub async fn export_docx(
     Query(q): Query<ResumeQuery>,
 ) -> axum::response::Response {
     let (_doc, resume) = canonical(&state, q).await;
-    match career_os_core::resume_export::to_docx(&resume) {
+    match place_me_core::resume_export::to_docx(&resume) {
         Ok(bytes) => export(bytes, DOCX_MIME, "resume.docx"),
         Err(e) => ApiError::from(CoreError::Internal(e.to_string())).into_response(),
     }
@@ -460,7 +460,7 @@ pub async fn export_txt(
 ) -> axum::response::Response {
     let (_doc, resume) = canonical(&state, q).await;
     export(
-        career_os_core::resume_export::to_txt(&resume).into_bytes(),
+        place_me_core::resume_export::to_txt(&resume).into_bytes(),
         "text/plain; charset=utf-8",
         "resume.txt",
     )
