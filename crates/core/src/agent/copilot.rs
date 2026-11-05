@@ -1,4 +1,4 @@
-//! The Career Copilot: what it is allowed to see, and what shape its answer
+//! The Place Me Copilot: what it is allowed to see, and what shape its answer
 //! has to take.
 //!
 //! Two rules shape this module. The context is built from rows the reader
@@ -256,7 +256,7 @@ pub fn system_prompt(kind: CopilotKind, context: &CopilotContext, focus: Option<
         .map(|f| format!("\nThe reader asked you to focus on: {f}\n"))
         .unwrap_or_default();
     format!(
-        "You are the Career Copilot inside CAREER_OS, a student's career tracker.\n\
+        "You are the Place Me Copilot inside PLACE_ME, a student's career tracker.\n\
          Return ONLY one JSON object, with no prose, no markdown and no code fences.\n\
          The reader's data is below. Use only facts in it; never invent a company, \
          deadline, link or achievement. If the data is thin, say less.\n\
