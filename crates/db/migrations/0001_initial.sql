@@ -1,4 +1,4 @@
--- Career OS initial schema.
+-- Place Me initial schema.
 --
 -- Conventions
 --   * Columns are snake_case. JSON output is camelCase, mapped explicitly in
