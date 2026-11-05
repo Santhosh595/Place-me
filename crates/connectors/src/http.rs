@@ -6,7 +6,7 @@
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 
-use career_os_core::error::Error;
+use place_me_core::error::Error;
 
 // Maximum response body a connector will read, in bytes.
 //
@@ -30,7 +30,7 @@ pub const MAX_RESPONSE_BYTES: usize = 24 * 1024 * 1024;
 /// from user-editable configuration, so it must be checked at the point of use and
 /// not merely at configuration load.
 pub async fn get_json<T: DeserializeOwned>(
-    ctx: &career_os_core::traits::Ctx,
+    ctx: &place_me_core::traits::Ctx,
     url: &str,
 ) -> Result<T, Error> {
     let body = get_bytes(ctx, url).await?;
@@ -40,8 +40,8 @@ pub async fn get_json<T: DeserializeOwned>(
 }
 
 /// GETs `url` as bytes.
-pub async fn get_bytes(ctx: &career_os_core::traits::Ctx, url: &str) -> Result<Vec<u8>, Error> {
-    if career_os_core::urls::is_obviously_unsafe_url(url) {
+pub async fn get_bytes(ctx: &place_me_core::traits::Ctx, url: &str) -> Result<Vec<u8>, Error> {
+    if place_me_core::urls::is_obviously_unsafe_url(url) {
         // Permanent: retrying an address we refuse to contact cannot help.
         return Err(Error::connector_permanent(
             "http",
@@ -164,7 +164,7 @@ pub fn pick_path<'a>(obj: &'a serde_json::Value, path: &[&str]) -> Option<&'a st
 /// Returns `None` on anything unrecognised rather than erroring: one bad date in a
 /// feed should cost one item, not the batch.
 pub fn parse_date(raw: &str, tz: chrono_tz::Tz, reference: DateTime<Utc>) -> Option<DateTime<Utc>> {
-    career_os_core::dates::parse_date(raw, tz, reference)
+    place_me_core::dates::parse_date(raw, tz, reference)
         .ok()
         .map(|p| p.at)
 }
@@ -278,7 +278,7 @@ async fn http1_client() -> Result<reqwest::Client, reqwest::Error> {
         .timeout(FALLBACK_TIMEOUT)
         .connect_timeout(std::time::Duration::from_secs(10))
         .http1_only()
-        .user_agent(concat!("career-os/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("place-me/", env!("CARGO_PKG_VERSION")))
         .build()?;
     Ok(CLIENT.get_or_init(|| built).clone())
 }
