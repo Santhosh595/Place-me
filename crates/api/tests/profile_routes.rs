@@ -20,12 +20,12 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 struct Ctx {
     router: axum::Router,
-    repo: career_os_db::repo_profile::SqliteProfileRepo,
+    repo: place_me_db::repo_profile::SqliteProfileRepo,
 }
 
 async fn fresh_db() -> Ctx {
@@ -39,16 +39,16 @@ async fn fresh_db() -> Ctx {
         .unwrap()
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "career-os-profile-test-{}-{stamp}",
+        "place-me-profile-test-{}-{stamp}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
-    let repo = career_os_db::repo_profile::SqliteProfileRepo::new(pool, &dir);
+    let repo = place_me_db::repo_profile::SqliteProfileRepo::new(pool, &dir);
     Ctx {
         router: router(state),
         repo,
@@ -599,7 +599,7 @@ async fn the_template_list_carries_each_claim() {
     // a count pinned here would go stale the moment a template is added.
     assert_eq!(
         templates.len(),
-        career_os_core::resume_template::template_ids().len()
+        place_me_core::resume_template::template_ids().len()
     );
     assert!(
         templates.len() >= 10,
