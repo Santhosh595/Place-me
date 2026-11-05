@@ -1,6 +1,6 @@
 //! The traits that define the seams between crates.
 //!
-//! `career-os-connectors` depends on `core` and `db` but never on `api`. `api`
+//! `place-me-connectors` depends on `core` and `db` but never on `api`. `api`
 //! depends on everything. That direction is what lets a connector be added
 //! without touching a route handler (PRD 6).
 
@@ -175,7 +175,7 @@ pub struct Notification {
     pub kind: String,
 }
 
-/// Repository of opportunities. Implemented by `career-os-db`; consumed by
+/// Repository of opportunities. Implemented by `place-me-db`; consumed by
 /// `pipeline`, `api` and `jobs`.
 #[async_trait]
 pub trait OpportunityRepo: Send + Sync {
