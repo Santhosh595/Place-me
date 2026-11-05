@@ -44,7 +44,7 @@ export function AppLock({ onUnlocked }: { onUnlocked: () => void }) {
             <LockKey size={18} weight="bold" aria-hidden />
           </span>
           <div>
-            <p className="gutter">Career OS</p>
+            <p className="gutter">Place Me</p>
             <h1 className="text-[17px] tracking-[-0.02em] text-ink">This app is locked</h1>
           </div>
         </div>
