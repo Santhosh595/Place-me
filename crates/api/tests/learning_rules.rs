@@ -12,8 +12,8 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 struct Ctx {
     router: axum::Router,
@@ -21,7 +21,7 @@ struct Ctx {
 }
 
 async fn fresh_db() -> Ctx {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
