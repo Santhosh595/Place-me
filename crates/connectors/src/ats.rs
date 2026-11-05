@@ -12,10 +12,10 @@ use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::Value;
 
-use career_os_core::enums::{Ats, ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{Ats, ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, get_json, looks_remote, pick, pick_path};
 
@@ -296,7 +296,7 @@ impl Connector for AtsConnector {
     async fn fetch(&self, ctx: &Ctx) -> Result<Vec<RawItem>, ConnectorError> {
         let url = self.board_url();
         if url.is_empty() {
-            return Err(career_os_core::error::Error::connector_permanent(
+            return Err(place_me_core::error::Error::connector_permanent(
                 "ats",
                 format!(
                     "{} has no public board API; configure it as RSS instead",
@@ -331,7 +331,7 @@ impl Connector for AtsConnector {
 
         let payload: Value = get_json(ctx, &url).await?;
         let jobs = self.extract_jobs(&payload).ok_or_else(|| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "ats",
                 format!("{} board had no recognisable job array", self.ats.as_str()),
             )
@@ -349,7 +349,7 @@ impl Connector for AtsConnector {
     fn normalize(&self, raw: RawItem) -> Result<Normalized, NormalizeError> {
         let job = &raw.payload;
         let title = pick(job, &["title", "text", "name"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "job has no title".into(),
                 field: Some("title".into()),
             }
@@ -359,7 +359,7 @@ impl Connector for AtsConnector {
             self.ats,
             pick(job, &["absolute_url", "hostedUrl", "applyUrl"]),
         )
-        .ok_or_else(|| career_os_core::error::Error::Normalize {
+        .ok_or_else(|| place_me_core::error::Error::Normalize {
             reason: "job has no application URL".into(),
             field: Some("url".into()),
         })?;
