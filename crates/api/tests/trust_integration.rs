@@ -8,14 +8,14 @@
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use career_os_db::repo_trust::{extract_domain, TrustRepo};
+use place_me_db::repo_trust::{extract_domain, TrustRepo};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
 use std::sync::Arc;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 /// The state a test works against. Holds the pool so a test can seed rows directly.
 struct Ctx {
@@ -35,7 +35,7 @@ impl Ctx {
 /// quarantine flags, and a test that mutated the user's real database would be a
 /// data-loss bug in the test suite.
 async fn fresh_db() -> Ctx {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
@@ -70,13 +70,13 @@ fn from_loopback<B>(req: Request<B>) -> Request<B> {
 ///
 /// `ReputationProviders::none()` rather than `from_env()` so the suite cannot make
 /// a real API call, or change its result, depending on the developer's shell.
-fn net() -> career_os_db::repo_trust::TrustNetwork<'static> {
+fn net() -> place_me_db::repo_trust::TrustNetwork<'static> {
     use std::sync::OnceLock;
-    static CACHE: OnceLock<career_os_trust::DomainCache> = OnceLock::new();
-    static REPS: OnceLock<career_os_trust::ReputationProviders> = OnceLock::new();
-    career_os_db::repo_trust::TrustNetwork {
-        cache: CACHE.get_or_init(career_os_trust::DomainCache::new),
-        reputation: REPS.get_or_init(career_os_trust::ReputationProviders::none),
+    static CACHE: OnceLock<place_me_trust::DomainCache> = OnceLock::new();
+    static REPS: OnceLock<place_me_trust::ReputationProviders> = OnceLock::new();
+    place_me_db::repo_trust::TrustNetwork {
+        cache: CACHE.get_or_init(place_me_trust::DomainCache::new),
+        reputation: REPS.get_or_init(place_me_trust::ReputationProviders::none),
     }
 }
 
@@ -84,8 +84,8 @@ fn item<'a>(
     id: &'a str,
     url: &'a str,
     at: chrono::DateTime<chrono::Utc>,
-) -> career_os_db::repo_trust::IngestItem<'a> {
-    career_os_db::repo_trust::IngestItem {
+) -> place_me_db::repo_trust::IngestItem<'a> {
+    place_me_db::repo_trust::IngestItem {
         opportunity_id: id,
         url,
         title: "Intern",
@@ -143,7 +143,7 @@ async fn ingesting_an_opportunity_records_a_verdict() {
     .await;
     let repo = TrustRepo::new(c.pool.clone());
 
-    let v = career_os_db::repo_trust::analyze_ingested(
+    let v = place_me_db::repo_trust::analyze_ingested(
         &repo,
         &net(),
         &item(
@@ -190,7 +190,7 @@ async fn a_cautious_item_is_recorded_but_not_quarantined() {
     .await;
     let repo = TrustRepo::new(c.pool.clone());
 
-    let v = career_os_db::repo_trust::analyze_ingested(
+    let v = place_me_db::repo_trust::analyze_ingested(
         &repo,
         &net(),
         &item(
@@ -235,7 +235,7 @@ async fn a_blocklisted_domain_is_quarantined_even_with_no_network() {
         .await
         .unwrap();
 
-    let v = career_os_db::repo_trust::analyze_ingested(
+    let v = place_me_db::repo_trust::analyze_ingested(
         &repo,
         &net(),
         &item(
@@ -249,7 +249,7 @@ async fn a_blocklisted_domain_is_quarantined_even_with_no_network() {
 
     assert_eq!(
         v.verdict,
-        career_os_trust::Verdict::Scam,
+        place_me_trust::Verdict::Scam,
         "a blocklist hit is always scam"
     );
     assert!(v.quarantined, "and always quarantined");
@@ -353,7 +353,7 @@ async fn a_new_item_from_a_blocked_domain_is_auto_quarantined() {
     )
     .await;
 
-    let v = career_os_db::repo_trust::analyze_ingested(
+    let v = place_me_db::repo_trust::analyze_ingested(
         &repo,
         &net(),
         &item(
@@ -368,7 +368,7 @@ async fn a_new_item_from_a_blocked_domain_is_auto_quarantined() {
         v.quarantined,
         "a future item from a blocked domain must be auto-quarantined"
     );
-    assert_eq!(v.verdict, career_os_trust::Verdict::Scam);
+    assert_eq!(v.verdict, place_me_trust::Verdict::Scam);
 }
 
 // ------------------------------------------------------------------ release
@@ -385,15 +385,15 @@ async fn releasing_clears_the_quarantine_but_keeps_the_verdict() {
     )
     .await;
     let repo = TrustRepo::new(c.pool.clone());
-    repo.record(career_os_db::repo_trust::Analysis {
+    repo.record(place_me_db::repo_trust::Analysis {
         opportunity_id: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7",
         url: Some("https://example.net/job/7"),
         domain: None,
         score: 45,
-        verdict: career_os_trust::Verdict::Suspicious,
+        verdict: place_me_trust::Verdict::Suspicious,
         reasons: &[],
         explanation: "test",
-        source: career_os_trust::ExplanationSource::Rules,
+        source: place_me_trust::ExplanationSource::Rules,
         checked_at: c.now(),
     })
     .await
@@ -420,7 +420,7 @@ async fn releasing_clears_the_quarantine_but_keeps_the_verdict() {
     assert!(!state.quarantined, "release must clear the flag");
     assert_eq!(
         state.verdict,
-        career_os_trust::Verdict::Suspicious,
+        place_me_trust::Verdict::Suspicious,
         "release must not erase the verdict"
     );
     assert_eq!(state.score, 45, "release must not erase the score");
@@ -433,16 +433,16 @@ async fn quarantine_lists_worst_first_and_hides_released_items() {
     let c = fresh_db().await;
     let repo = TrustRepo::new(c.pool.clone());
     for (i, (score, verdict)) in [
-        (30i64, career_os_trust::Verdict::Suspicious),
-        (90, career_os_trust::Verdict::Scam),
-        (45, career_os_trust::Verdict::Suspicious),
+        (30i64, place_me_trust::Verdict::Suspicious),
+        (90, place_me_trust::Verdict::Scam),
+        (45, place_me_trust::Verdict::Suspicious),
     ]
     .iter()
     .enumerate()
     {
         let id = format!("bbbbbbbbbbbbbbbbbbbbbbbbbbbbb{i}");
         seed_opportunity(&c, &id, &format!("https://site{i}.test/job")).await;
-        repo.record(career_os_db::repo_trust::Analysis {
+        repo.record(place_me_db::repo_trust::Analysis {
             opportunity_id: &id,
             url: None,
             domain: None,
@@ -450,7 +450,7 @@ async fn quarantine_lists_worst_first_and_hides_released_items() {
             verdict: *verdict,
             reasons: &[],
             explanation: "x",
-            source: career_os_trust::ExplanationSource::Rules,
+            source: place_me_trust::ExplanationSource::Rules,
             checked_at: c.now(),
         })
         .await
@@ -482,15 +482,15 @@ async fn quarantine_hides_ids_the_user_never_asked_for_and_never_a_unicode_id() 
     let c = fresh_db().await;
     seed_opportunity(&c, "ccccccccccccccccccccccccccccccc8", "https://q.test/1").await;
     let repo = TrustRepo::new(c.pool.clone());
-    repo.record(career_os_db::repo_trust::Analysis {
+    repo.record(place_me_db::repo_trust::Analysis {
         opportunity_id: "ccccccccccccccccccccccccccccccc8",
         url: None,
         domain: None,
         score: 80,
-        verdict: career_os_trust::Verdict::Scam,
+        verdict: place_me_trust::Verdict::Scam,
         reasons: &[],
         explanation: "x",
-        source: career_os_trust::ExplanationSource::Rules,
+        source: place_me_trust::ExplanationSource::Rules,
         checked_at: c.now(),
     })
     .await
@@ -557,10 +557,10 @@ async fn the_recheck_skips_safe_rows_and_refreshes_others() {
     .await
     .unwrap();
 
-    let out = career_os_db::repo_trust::run_recheck(
+    let out = place_me_db::repo_trust::run_recheck(
         &repo,
         &net(),
-        &career_os_db::repo_trust::RecheckSweep {
+        &place_me_db::repo_trust::RecheckSweep {
             now: c.now(),
             max_age_days: 7,
             limit: 200,
@@ -618,10 +618,10 @@ async fn the_recheck_can_release_an_item_that_improved() {
     .await
     .unwrap();
 
-    let out = career_os_db::repo_trust::run_recheck(
+    let out = place_me_db::repo_trust::run_recheck(
         &repo,
         &net(),
-        &career_os_db::repo_trust::RecheckSweep {
+        &place_me_db::repo_trust::RecheckSweep {
             now: c.now(),
             max_age_days: 7,
             limit: 200,
