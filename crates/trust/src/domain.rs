@@ -154,7 +154,7 @@ fn build_client() -> Option<Client> {
         .timeout(Duration::from_secs(config::fetch::TOTAL_TIMEOUT_SECS))
         .connect_timeout(Duration::from_secs(config::fetch::CONNECT_TIMEOUT_SECS))
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(concat!("career-os-trust/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("place-me-trust/", env!("CARGO_PKG_VERSION")))
         .build()
         .ok()
 }
@@ -636,7 +636,7 @@ async fn walk(start: &str, client: &Client) -> Result<Walked, Blocked> {
             Duration::from_secs(config::fetch::CONNECT_TIMEOUT_SECS + 3),
             client
                 .request(method, current.clone())
-                .header(USER_AGENT, "career-os-trust")
+                .header(USER_AGENT, "place-me-trust")
                 .header(ACCEPT, "*/*")
                 .send(),
         )
