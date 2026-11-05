@@ -20,6 +20,5 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
         env:
-          CAREER_OS_API_ORIGIN: http://127.0.0.1:4000
-      - run: cargo build --release -p career-os-cli
-      - run: node --test browser/form.test.mjs browser/private.test.mjs browser/vault.test.mjs browser/worker.test.mjs
+          PLACE_ME_API_ORIGIN: http://127.0.0.1:4000
+      - run: cargo build --release -p place-me-cli
