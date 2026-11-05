@@ -1,6 +1,6 @@
 # HTTP API
 
-Every endpoint is served by one process, `career-os start`. The frontend in this
+Every endpoint is served by one process, `place-me start`. The frontend in this
 repository talks to it through the `/api/*` rewrite in `next.config.ts`, so the
 paths below are what the browser sees too.
 
@@ -37,8 +37,8 @@ is client-controlled and keying on it would let a caller reset their own limit b
 varying it.
 
 ```
-CAREER_OS_RATE_LIMIT_REQUESTS_PER_SECOND=50
-CAREER_OS_RATE_LIMIT_BURST=100
+PLACE_ME_RATE_LIMIT_REQUESTS_PER_SECOND=50
+PLACE_ME_RATE_LIMIT_BURST=100
 ```
 
 Setting the rate to `0` disables limiting.
@@ -103,7 +103,7 @@ session (or the normal loopback/API-key rule when the lock is off).
 | Method | Path | Notes |
 | --- | --- | --- |
 | `GET` | `/auth/status` | `{ enabled, authenticated }`. Safe while locked. |
-| `POST` | `/auth/login` | Body `{ password }`. Sets `career_os_session`, HttpOnly and SameSite=Strict, for 12 hours. |
+| `POST` | `/auth/login` | Body `{ password }`. Sets `place_me_session`, HttpOnly and SameSite=Strict, for 12 hours. |
 | `POST` | `/auth/logout` | Drops this browser's session; `204`. |
 | `PUT` | `/auth/password` | Body `{ currentPassword?, newPassword }`. Enables the lock or changes the password. Requires the current password once enabled. |
 | `POST` | `/auth/disable` | Body `{ password }`. Deletes the lock file and clears sessions. |
@@ -185,60 +185,6 @@ survives a later sync of the same source.
 Re-adding a company with a different case or spacing updates the same row: "Acme
 Corp", "acme corp" and "Acme   Corp" are one company.
 
-### Browser applications
-
-All of these need the normal API authentication. The worker is local and is
-started on first use.
-
-| Method | Path | Notes |
-| --- | --- | --- |
-| `GET` | `/browser/sites` | Supported ATS sites and whether submit is implemented. |
-| `GET` | `/browser/status` | Worker state, key source, draft list. Starts the worker if needed. |
-| `POST` | `/browser/login/start` | Opens a visible browser on an allowlisted HTTPS URL. |
-| `POST` | `/browser/login/complete` | Encrypts and saves the Playwright `storageState`. |
-| `POST` | `/browser/disconnect` | Deletes the saved session and closes its login window. |
-| `GET` | `/browser/drafts` | Open drafts, joined to their tracked applications. |
-| `POST` | `/browser/drafts` | Prepares a form; body `applicationId`, `site`, optional `url`, `includePhone`. |
-| `GET` | `/browser/queue` | Recent background-preparation jobs, newest first. |
-| `POST` | `/browser/queue` | Queues the same body as `/browser/drafts`; returns `202` with `jobId`. The job fills a draft but never submits. |
-| `DELETE` | `/browser/drafts/{id}` | Closes the browser and drops the draft. |
-| `POST` | `/browser/drafts/{id}/submit` | Body `applicationId`, `confirm: true`. Rechecks the live page before clicking. |
-| `GET` | `/browser/screenshots/{name}` | JPEG screenshot of a prepared or attempted page. |
-
-A submit response with `confirmed: false` is a normal refusal: `missing` lists
-the empty required fields, `reason` explains it, and the browser stays open.
-Only `confirmed: true` changes the application status to `applied`. Workday is
-returned as prepare-only and cannot be submitted. See
-`docs/BROWSER_APPLICATIONS.md` for the security model.
-
-### Private browser
-
-A separate visible-browser session for LinkedIn and X. It uses its own encrypted
-vault keys (`private-linkedin`, `private-x`), never the ATS sessions. All routes
-need the normal API authentication and start the worker on first use.
-
-| Method | Path | Notes |
-| --- | --- | --- |
-| `GET` | `/private-browser/sites` | The two supported sites, their host allowlists, and whether a session is saved. |
-| `GET` | `/private-browser/status` | Worker state, saved sessions, open runs and the recent audit tail. |
-| `POST` | `/private-browser/login/start` | Body `site`. Opens a visible browser at the site's sign-in page. |
-| `POST` | `/private-browser/login/complete` | Body `site`. Saves the encrypted Playwright `storageState` after the reader signs in. |
-| `POST` | `/private-browser/disconnect` | Body `site`. Deletes the saved session and closes its login window. |
-| `GET` | `/private-browser/runs` | Open runs, newest first. |
-| `POST` | `/private-browser/runs` | Body `site`, `url`, optional `agentAccess`. Opens a run from a saved session. |
-| `GET` | `/private-browser/runs/{id}` | Refreshes the live title, URL and screenshot for one run. |
-| `POST` | `/private-browser/runs/{id}/act` | Body `action`. `read` returns page text; mutating actions queue a pending action. |
-| `POST` | `/private-browser/runs/{id}/agent-access` | Body `agentAccess`. Turning it off also clears any pending action. |
-| `POST` | `/private-browser/runs/{id}/actions/{actionId}/approve` | Body `approve`. Executes exactly once, or rejects and clears. |
-| `POST` | `/private-browser/runs/{id}/close` | Closes the run. |
-| `GET` | `/private-browser/audit` | Recent audit lines; optional `limit`. |
-
-Allowed actions are `read`, `navigate`, `click`, `type`, `press`, `scroll` and
-`close`. Mutating actions need a reason and a target. Typing is refused into
-passwords, one-time codes, payment fields and other credential-shaped inputs.
-Only `https` URLs on the selected site's hosts are accepted. See
-`docs/PRIVATE_BROWSER.md` for the approval and data-handling model.
-
 ### Copilot sessions and memory
 
 | Method | Path | Notes |
@@ -282,101 +228,19 @@ the schedule records the refusal in `lastError` rather than pretending it ran.
 The scheduler tick runs inside the API process while the background worker is
 active.
 
-### Content Studio
-
-| Method | Path | Notes |
-| --- | --- | --- |
-| `GET` | `/content/channels` | Nine seeded channels with `mode`, `ready`, `enabled`, and the env names each one needs. |
-| `PATCH` | `/content/channels/{platform}` | Body `enabled`, optional `handle`, `notes`. |
-| `GET` | `/content/batches` | Recent batches with their posts. Takes `limit`. Manual posts live in a batch with `manual: true` and are hidden from the weekly list. |
-| `POST` | `/content/batches/generate` | Body `brief`, optional `days`, `platforms`. One provider call; returns `201`. |
-| `GET` | `/content/batches/{id}` | One batch and its posts. |
-| `POST` | `/content/batches/{id}/approve` | Approves the draft batch and its draft posts. |
-| `GET` | `/content/batches/{id}/export` | The batch as `text/markdown` for manual handoff. |
-| `GET` | `/content/queue` | Recent posts in `draft`, `approved`, `published`, `skipped` or `failed` state, with media and error fields. |
-| `POST` | `/content/posts` | Creates one manual post, approved by default. Body `platform`, `kind`, `title`, `body`, optional `link`, `mediaNote`, `scheduledFor`, `mediaUrl`, `mediaPath`, `mediaKind`, `mediaName`. |
-| `PATCH` | `/content/posts/{id}` | Body `title`, `body`, `mediaNote`, `link`, `scheduledFor`, `status`, media fields, and `clearMedia`. `published` is rejected here. |
-| `POST` | `/content/posts/{id}/retry` | Re-approves a `failed` post and clears its error. The scheduler retries on the next tick if it is due. |
-| `POST` | `/content/posts/{id}/publish` | Publishes an approved post through Dev.to, Hashnode, LinkedIn or X. |
-| `POST` | `/content/posts/{id}/mark-published` | Records a manual publish, optional `externalUrl`. |
-| `POST` | `/content/media` | Multipart `file` upload, optional `kind`. Returns `url`, `path`, `kind`, `name`. Images and videos up to 64 MB. |
-| `GET` | `/content/media/{name}` | Serves an uploaded media file. The UI receives `/api/content/media/{name}`. |
-| `GET` | `/content/schedules` | Saved generation schedules. |
-| `POST` | `/content/schedules` | Body `name`, `brief`, `cron`, optional `enabled`. |
-| `PATCH` | `/content/schedules/{id}` | Any create field; disabling clears the next run. |
-| `DELETE` | `/content/schedules/{id}` | `204`. |
-| `POST` | `/content/schedules/{id}/run` | Generates now through the normal path. |
-
-Generation reads the profile, skills, applications, hackathons, workspace
-document excerpts, and recent approved or published post titles. It has no
-tools and returns one JSON document. A batch is a draft until
-`/approve`; every post starts as `draft` and only an `approved` post can be
-published or marked published.
-
-Dev.to needs `DEVTO_API_KEY`. Hashnode needs `HASHNODE_TOKEN` and
-`HASHNODE_PUBLICATION_ID`. LinkedIn needs `LINKEDIN_ACCESS_TOKEN` and
-`LINKEDIN_AUTHOR_URN` (`urn:li:person:...` or `urn:li:organization:...`).
-X needs `X_ACCESS_TOKEN` with `tweet.write` and `media.write`. When a key is
-absent the publish call returns `409` with code `content_not_configured`.
-LinkedIn and X publish text plus one image or one video. LinkedIn accepts MP4
-through the versioned Videos API (`/rest/videos`) and Posts API (`/rest/posts`);
-set `LINKEDIN_API_VERSION` to override the default `202610`. X accepts MP4 or
-MOV through the v2 chunked media flow (`initialize` → `append` → `finalize` →
-status) before creating the post. Video processing waits up to five minutes;
-a timeout or processing failure is recorded on the post. Reddit, Hacker News,
-Devpost, Product Hunt and Medium return `409` with code
-`manual_publish_required` and the compose URL. Comments and replies are not
-generated or published.
-
-The content scheduler is separate from the Copilot scheduler. It claims one due
-schedule at a time, creates a draft batch, and records a refusal in `lastError`
-when no provider is configured. It never approves or publishes anything. A
-separate in-process ticker publishes `approved` posts whose `scheduled_for` has
-passed, at most two per tick; failures are stored on the post and do not retry
-automatically.
-
 ### Updates
 
 | Method | Path | Notes |
 | --- | --- | --- |
 | `GET` | `/updates/status` | Current commit, branch, dirty flag, upstream, behind/ahead, recent commits. Does not fetch. |
 | `POST` | `/updates/check` | Fetches the upstream first, then returns the same shape. |
-| `POST` | `/updates/apply` | Starts `update.sh --yes` detached. `409 self_update_disabled` unless the process has `CAREER_OS_SELF_UPDATE=1`. |
+| `POST` | `/updates/apply` | Starts `update.sh --yes` detached. `409 self_update_disabled` unless the process has `PLACE_ME_SELF_UPDATE=1`. |
 
 `GET /updates/status` reads the checkout with fixed `git` arguments; it never
 takes a path or command from the request. A non-git install returns
 `available: false` with an explanation rather than a 500. Automatic updates are
 off by default and are not applied by the API; the opt-in timer is
 `scripts/auto-update.sh`.
-
-### Integrations
-
-| Method | Path | Notes |
-| --- | --- | --- |
-| `GET` | `/integrations/gmail` | Status: `configured`, `connected`, `credentialSource` (`stored`, `environment` or `none`), `clientId`, `redirectUri`, scopes, env names, token expiry. Never returns a secret or token. |
-| `PUT` | `/integrations/gmail/credentials` | Body `clientId`, `clientSecret`, optional `redirectUri`. Saves an encrypted pair that overrides the environment. A blank secret keeps the saved secret. |
-| `DELETE` | `/integrations/gmail/credentials` | Removes the stored OAuth client pair. Does not remove the token. |
-| `POST` | `/integrations/gmail/connect` | Returns `authUrl` and a one-time `state`; `409 gmail_not_configured` without credentials. |
-| `GET` | `/integrations/gmail/callback` | Google's redirect target. Validates `state`, exchanges the code with PKCE, stores the token, redirects to `/integrations?gmail=connected`. |
-| `GET` | `/integrations/gmail/messages` | Recent message metadata as `{ messages, count }`. Optional `limit` (1–50, default 20) and `q` (Gmail search syntax). Refreshes an expiring access token first. `409 gmail_not_connected` or `401 gmail_reconnect_required` when it cannot. |
-| `DELETE` | `/integrations/gmail` | Removes the stored token, and the key when no credentials remain. Idempotent. |
-
-Gmail works with either a stored pair from `PUT /integrations/gmail/credentials`
-or `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; the stored pair wins and needs
-no restart. The optional `GOOGLE_REDIRECT_URI` defaults to
-`http://127.0.0.1:$CAREER_OS_PORT/integrations/gmail/callback`;
-`CAREER_OS_FRONTEND_URL` defaults to `http://127.0.0.1:$PORT`. A custom redirect
-must be an `http` loopback URL ending in `/integrations/gmail/callback`. The flow
-uses the read-only scope, `access_type=offline`, and PKCE S256. The client pair
-is sealed with AES-256-GCM in `gmail-credentials.bin`; tokens are sealed in
-`gmail-token.bin`; both use a `0600` `gmail-token.key` in the data directory.
-The callback is reachable without the API key because Google cannot send one;
-the unguessable state minted by the authenticated connect endpoint is required.
-`GET /integrations/gmail/messages` reads message headers and snippets; an access
-token within 60 seconds of expiry is refreshed with the stored refresh token and
-persisted. Parsing confirmations and changing applications are not implemented.
-The exchange and refresh are not measured against Google without OAuth
-credentials.
 
 ### Sources and jobs
 
@@ -425,12 +289,12 @@ not an incomplete one.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `GET` | `/verify` | Consistency report. Shares its implementation with `career-os verify`. |
+| `GET` | `/verify` | Consistency report. Shares its implementation with `place-me verify`. |
 
 ## Checking it works
 
 ```bash
-career-os start --bind 127.0.0.1:4000 &
+place-me start --bind 127.0.0.1:4000 &
 curl -s localhost:4000/health
 curl -s 'localhost:4000/opportunities?limit=5'
 curl -s localhost:4000/verify
