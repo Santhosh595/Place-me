@@ -4,9 +4,9 @@ use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 
-use career_os_core::error::Error;
-use career_os_core::ids::AgentScheduleId;
-use career_os_core::schedule::{self, AgentSchedule};
+use place_me_core::error::Error;
+use place_me_core::ids::AgentScheduleId;
+use place_me_core::schedule::{self, AgentSchedule};
 
 use crate::error::{ApiError, ApiResult, ValidJson};
 use crate::state::AppState;
@@ -34,13 +34,13 @@ pub fn background_prompt(schedule: &AgentSchedule) -> String {
     )
 }
 
-fn repo(state: &AppState) -> career_os_db::repo_schedule::SqliteScheduleRepo {
-    career_os_db::repo_schedule::SqliteScheduleRepo::new(state.pool.clone())
+fn repo(state: &AppState) -> place_me_db::repo_schedule::SqliteScheduleRepo {
+    place_me_db::repo_schedule::SqliteScheduleRepo::new(state.pool.clone())
 }
 
 fn parse_exclude(raw: Option<&[String]>, state: &AppState) -> ApiResult<Vec<String>> {
     let raw = raw.unwrap_or(&[]);
-    career_os_core::agent::tools::resolve_exclude(raw).map_err(|bad| {
+    place_me_core::agent::tools::resolve_exclude(raw).map_err(|bad| {
         ApiError::new(
             Error::validation(
                 "schedule",
