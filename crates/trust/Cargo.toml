@@ -1,5 +1,5 @@
 [package]
-name = "career-os-trust"
+name = "place-me-trust"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Deterministic scam detection for opportunities and messages."
 
 [dependencies]
-career-os-core = { workspace = true }
+place-me-core = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
