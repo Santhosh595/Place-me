@@ -18,10 +18,10 @@ use lettre::transport::smtp::client::{Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use serde::{Deserialize, Serialize};
 
-use career_os_core::config::NotifyConfig;
-use career_os_core::enums::Channel;
-use career_os_core::error::Error;
-use career_os_core::models::Reminder;
+use place_me_core::config::NotifyConfig;
+use place_me_core::enums::Channel;
+use place_me_core::error::Error;
+use place_me_core::models::Reminder;
 
 use chrono::{TimeZone, Timelike};
 
@@ -114,7 +114,7 @@ pub fn payload_hash(digest: &Digest) -> String {
 /// when two reminders share a due time.
 pub fn due_reminder_digest(reminder: &Reminder) -> Digest {
     let target = reminder.target_type.as_str().replace('_', " ");
-    Digest::new(format!("reminder:{}", reminder.id.0), "Career OS reminder").with_body(format!(
+    Digest::new(format!("reminder:{}", reminder.id.0), "Place Me reminder").with_body(format!(
         "Your {target} reminder is due.\n\nDue: {}\nReference: {}",
         reminder.due_at, reminder.target_id
     ))
@@ -229,7 +229,7 @@ pub fn daily_digest(
     due_reminders: Vec<DigestItem>,
     in_progress: Vec<DigestItem>,
 ) -> Digest {
-    let mut d = Digest::new("daily_digest", "Career OS — daily digest");
+    let mut d = Digest::new("daily_digest", "Place Me — daily digest");
 
     if !closing.is_empty() {
         d.body.push_str(&format!(
@@ -312,7 +312,7 @@ pub fn weekly_digest(
     goals: Vec<DigestItem>,
     streak: Option<&str>,
 ) -> Digest {
-    let mut d = Digest::new("weekly_digest", "Career OS — weekly review");
+    let mut d = Digest::new("weekly_digest", "Place Me — weekly review");
 
     if !week_summary.is_empty() {
         d.body.push_str(&format!(
@@ -610,7 +610,7 @@ impl EmailNotifier {
     /// Subject lines are stripped of newlines: a header injection here would let a
     /// digest title forge extra headers.
     pub fn build_message(&self, message: &Digest) -> String {
-        let from = self.from.as_deref().unwrap_or("career-os@localhost");
+        let from = self.from.as_deref().unwrap_or("place-me@localhost");
         let to = self.to.as_deref().unwrap_or(from);
         format!(
             "From: {from}\r\nTo: {to}\r\nSubject: {}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{}\r\n",
@@ -652,7 +652,7 @@ impl EmailNotifier {
         let from = self
             .from
             .as_deref()
-            .unwrap_or("career-os@localhost")
+            .unwrap_or("place-me@localhost")
             .parse::<Mailbox>()
             .map_err(|e| format!("smtp From address: {e}"))?;
         let to = self
@@ -1161,9 +1161,9 @@ mod tests {
 
     #[test]
     fn due_reminder_digest_names_the_target_and_due_time() {
-        use career_os_core::enums::ReminderTargetType;
-        use career_os_core::ids::ReminderId;
-        use career_os_core::models::Reminder;
+        use place_me_core::enums::ReminderTargetType;
+        use place_me_core::ids::ReminderId;
+        use place_me_core::models::Reminder;
 
         let r = Reminder {
             id: ReminderId::new(),
@@ -1171,7 +1171,7 @@ mod tests {
             target_id: "goal-1".into(),
             due_at: "2026-10-25T09:00:00Z".into(),
             channel: Channel::Email,
-            status: career_os_core::enums::ReminderStatus::Queued,
+            status: place_me_core::enums::ReminderStatus::Queued,
             attempts: 0,
             last_error: None,
             dedupe_key: "test".into(),
