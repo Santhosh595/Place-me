@@ -94,11 +94,11 @@ impl From<sqlx::migrate::MigrateError> for DbError {
 pub type Result<T> = std::result::Result<T, DbError>;
 /// Repositories return `core::Error` from trait methods and `DbError` from their
 /// own, so both directions must convert for `.map_err(DbError::from)` to compose.
-impl From<career_os_core::Error> for DbError {
-    fn from(e: career_os_core::Error) -> Self {
+impl From<place_me_core::Error> for DbError {
+    fn from(e: place_me_core::Error) -> Self {
         match e {
-            career_os_core::Error::NotFound { entity, id } => DbError::NotFound { entity, id },
-            career_os_core::Error::Validation {
+            place_me_core::Error::NotFound { entity, id } => DbError::NotFound { entity, id },
+            place_me_core::Error::Validation {
                 entity,
                 field,
                 reason,
@@ -109,7 +109,7 @@ impl From<career_os_core::Error> for DbError {
             },
             // A conflict is a client-visible state, not an internal fault, so it
             // keeps its own variant and becomes a 409 rather than a 500.
-            career_os_core::Error::Conflict(detail) => DbError::Conflict(detail),
+            place_me_core::Error::Conflict(detail) => DbError::Conflict(detail),
             other => DbError::Query(other.to_string()),
         }
     }
@@ -138,37 +138,37 @@ impl DbError {
     }
 }
 
-impl From<DbError> for career_os_core::Error {
+impl From<DbError> for place_me_core::Error {
     /// Maps a storage failure onto the domain error the traits speak.
     ///
     /// Internal detail (SQL text, paths) is preserved in the message for logs and
-    /// for the dev-mode error envelope, but `career-os-api` decides whether that
+    /// for the dev-mode error envelope, but `place-me-api` decides whether that
     /// reaches a client — in production it does not.
     fn from(e: DbError) -> Self {
         match e {
-            DbError::NotFound { entity, id } => career_os_core::Error::NotFound { entity, id },
+            DbError::NotFound { entity, id } => place_me_core::Error::NotFound { entity, id },
             // Preserved as a validation error so the status code survives the round
             // trip; collapsing it to `Internal` would turn every 422 into a 500.
             DbError::Validation {
                 entity,
                 field,
                 reason,
-            } => career_os_core::Error::Validation {
+            } => place_me_core::Error::Validation {
                 entity,
                 field,
                 reason,
             },
             // Same reasoning as `Validation` above: the 409 has to survive the
             // round trip or a duplicate becomes an internal error further up.
-            DbError::Conflict(detail) => career_os_core::Error::Conflict(detail),
-            DbError::Query(msg) => career_os_core::Error::Internal(msg),
-            DbError::Io(msg) => career_os_core::Error::Io(msg),
-            DbError::Config(msg) | DbError::Migrate(msg) => career_os_core::Error::Internal(msg),
+            DbError::Conflict(detail) => place_me_core::Error::Conflict(detail),
+            DbError::Query(msg) => place_me_core::Error::Internal(msg),
+            DbError::Io(msg) => place_me_core::Error::Io(msg),
+            DbError::Config(msg) | DbError::Migrate(msg) => place_me_core::Error::Internal(msg),
             DbError::Corrupt {
                 entity,
                 field,
                 value,
-            } => career_os_core::Error::Internal(format!(
+            } => place_me_core::Error::Internal(format!(
                 "corrupt value in {entity}.{field}: {value}"
             )),
         }
