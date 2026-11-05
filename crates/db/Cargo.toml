@@ -1,14 +1,14 @@
 [package]
-name = "career-os-db"
+name = "place-me-db"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "SQLite (bundled, FTS5, WAL) repositories and migrations for Career OS."
+description = "SQLite (bundled, FTS5, WAL) repositories and migrations for Place Me."
 
 [dependencies]
-career-os-core.workspace = true
-career-os-trust.workspace = true
+place-me-core.workspace = true
+place-me-trust.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true
