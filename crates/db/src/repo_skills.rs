@@ -9,7 +9,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use career_os_core::skills::Taxonomy;
+use place_me_core::skills::Taxonomy;
 
 use crate::error::{DbError, Result};
 use crate::row::{string, wire_instant};
@@ -73,7 +73,7 @@ impl SqliteCustomSkillRepo {
     ) -> Result<CustomSkill> {
         let name = canonical.trim().to_lowercase();
         if name.is_empty() {
-            return Err(DbError::from(career_os_core::error::Error::validation(
+            return Err(DbError::from(place_me_core::error::Error::validation(
                 "custom_skill",
                 "canonical",
                 "a custom skill needs a name",
@@ -101,7 +101,7 @@ impl SqliteCustomSkillRepo {
         .map_err(|e| {
             // The UNIQUE index is the real guard against a double-added skill.
             if e.to_string().contains("UNIQUE") {
-                DbError::from(career_os_core::error::Error::Conflict(format!(
+                DbError::from(place_me_core::error::Error::Conflict(format!(
                     "{name} is already in your custom skills"
                 )))
             } else {
@@ -161,9 +161,9 @@ pub fn merge_into_embedded(custom: &[CustomSkill]) -> Result<Taxonomy> {
         aliases: Vec<String>,
     }
 
-    let mut file: TaxonomyFile = serde_json::from_str(career_os_core::skills::SKILLS_JSON)
-        .map_err(|e| {
-            DbError::from(career_os_core::error::Error::Validation {
+    let mut file: TaxonomyFile =
+        serde_json::from_str(place_me_core::skills::SKILLS_JSON).map_err(|e| {
+            DbError::from(place_me_core::error::Error::Validation {
                 entity: "skills",
                 field: "data/skills.json",
                 reason: e.to_string(),
@@ -196,14 +196,14 @@ pub fn merge_into_embedded(custom: &[CustomSkill]) -> Result<Taxonomy> {
     }
 
     let json = serde_json::to_string(&file).map_err(|e| {
-        DbError::from(career_os_core::error::Error::Validation {
+        DbError::from(place_me_core::error::Error::Validation {
             entity: "skills",
             field: "custom skills",
             reason: e.to_string(),
         })
     })?;
     Taxonomy::parse(&json).map_err(|e| {
-        DbError::from(career_os_core::error::Error::Validation {
+        DbError::from(place_me_core::error::Error::Validation {
             entity: "skills",
             field: "custom skills",
             reason: e.to_string(),
