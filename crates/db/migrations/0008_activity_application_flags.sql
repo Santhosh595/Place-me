@@ -5,7 +5,7 @@
 -- the audit was a list of tables I remembered to check, and the two I forgot were
 -- exactly the two a person would notice in the UI:
 --
---   - `activity` held 42 rows from `career-os seed`. The counts were `(day % 3) + 1`
+--   - `activity` held 42 rows from `place-me seed`. The counts were `(day % 3) + 1`
 --     per source, which renders as a perfectly regular 3/2/1 bar pattern and a
 --     21-day streak, on a database where every connector was disabled and
 --     `last_success_at` was null. The dashboard was reporting the user's
