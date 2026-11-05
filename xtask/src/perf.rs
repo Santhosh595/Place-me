@@ -185,7 +185,7 @@ pub fn binary_size_mib(path: &Path) -> f64 {
 
 /// Runs the full suite and prints a report.
 pub fn run(root: &Path) -> std::io::Result<()> {
-    println!("Career OS build performance");
+    println!("Place Me build performance");
     println!("===========================");
     println!();
 
@@ -200,7 +200,7 @@ pub fn run(root: &Path) -> std::io::Result<()> {
     println!();
     println!("target/ size:          {:.0} MiB", target_size_mib(root));
 
-    let release = root.join("target/release/career-os");
+    let release = root.join("target/release/place-me");
     if release.exists() {
         println!(
             "release binary:        {:.1} MiB",
