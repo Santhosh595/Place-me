@@ -33,9 +33,9 @@
 //! dropped, so nothing a user bothered to type is lost, and missing required
 //! columns are reported per row instead of failing the whole file.
 
-use career_os_core::enums::OpportunityType;
-use career_os_core::traits::Normalized;
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+use place_me_core::enums::OpportunityType;
+use place_me_core::traits::Normalized;
 
 /// A row that could not be turned into an opportunity, with the reason.
 ///
@@ -517,9 +517,9 @@ pub fn import(body: &[u8], format: Format) -> (Vec<Normalized>, ImportReport) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::ids::SourceId;
     #[cfg(test)]
     use chrono::Timelike;
+    use place_me_core::ids::SourceId;
 
     fn titles(items: &[Normalized]) -> Vec<&str> {
         items.iter().map(|n| n.title.as_str()).collect()
@@ -737,7 +737,7 @@ mod tests {
     /// database grows a second quality tier.
     #[test]
     fn an_imported_row_survives_the_shared_pipeline_validation() {
-        use career_os_pipeline::materialize;
+        use place_me_pipeline::materialize;
         let (items, _) = parse(
             b"title,organizer,url\nSDE Intern,Acme,https://acme.test/1\n",
             Format::Csv,
@@ -750,7 +750,7 @@ mod tests {
 
     #[test]
     fn a_row_without_a_url_fails_pipeline_validation_the_same_way_a_scraped_one_does() {
-        use career_os_pipeline::materialize;
+        use place_me_pipeline::materialize;
         let (items, _) = parse(b"title,organizer\nSDE,Acme\n", Format::Csv);
         let err = materialize(&items[0], SourceId::new(), Utc::now())
             .expect_err("materialize rejects an empty url");
