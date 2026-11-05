@@ -1,35 +1,33 @@
 #!/usr/bin/env bash
 #
-# install.sh — install and start Career OS from a checkout.
+# install.sh - one-line installer for Place Me.
 #
-#   ./install.sh
+#   curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh | bash
 #
-# Clone it first if needed:
-#   git clone https://github.com/Santhosh595/career-os.git ~/career-os
-# What it does: installs Node dependencies, builds the Rust backend and the
-# Next.js frontend, then starts both. It never seeds demo data and never
-# deletes the data directory. When run outside a checkout it can clone to
-# CAREER_OS_DIR (default ~/career-os).
-#
-# Prerequisites: git, Rust (cargo), Node.js 20+ and npm. If one is missing this
-# script stops and prints the install command; it does not silently install
-# system packages.
-#
-# Options:
-#   --foreground     start in this terminal instead of detaching
-#   --no-start       install and build only
+# It installs the missing toolchain, clones or updates ~/place-me, builds both
+# halves, installs a desktop launcher, starts the app, and opens it.
 set -euo pipefail
 
-REPO_URL="${CAREER_OS_REPO_URL:-https://github.com/Santhosh595/career-os.git}"
-BRANCH="${CAREER_OS_BRANCH:-main}"
+REPO_URL="${PLACE_ME_REPO_URL:-https://github.com/Santhosh595/place-me.git}"
+BRANCH="${PLACE_ME_BRANCH:-main}"
+ROOT="${PLACE_ME_DIR:-$HOME/place-me}"
+TOOLCHAIN="${PLACE_ME_TOOLCHAIN_DIR:-$HOME/.local/share/place-me/toolchain}"
+DATA_DIR="${PLACE_ME_DATA_DIR:-$HOME/.local/share/place-me}"
+BACKEND_PORT="${PLACE_ME_PORT:-4000}"
+FRONTEND_PORT="${PORT:-3000}"
+BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
+APP_URL="http://127.0.0.1:${FRONTEND_PORT}"
 FOREGROUND=0
 NO_START=0
+NO_OPEN=0
+
 for arg in "$@"; do
   case "$arg" in
     --foreground) FOREGROUND=1 ;;
     --no-start) NO_START=1 ;;
+    --no-open) NO_OPEN=1 ;;
     -h|--help)
-      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      printf '%s\n' "Usage: install.sh [--foreground] [--no-start] [--no-open]"
       exit 0
       ;;
     *) printf 'unknown option: %s\n' "$arg" >&2; exit 2 ;;
@@ -37,118 +35,177 @@ for arg in "$@"; do
 done
 
 log() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
 die() { printf '\n\033[31mFATAL: %s\033[0m\n' "$*" >&2; exit 1; }
 
-need() {
-  command -v "$1" >/dev/null || die "$2"
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  else
+    die "root access is required to install $1, and sudo is not available"
+  fi
 }
 
-need git "git is required. Install it with your package manager, then rerun."
-need cargo "Rust is required. Install it with: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
-need npm "Node.js 20+ and npm are required. Install Node from https://nodejs.org or your package manager."
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' \
-  || die "Node.js 20+ is required (found $(node --version))."
+command -v curl >/dev/null 2>&1 || die "curl is required to bootstrap the installer"
 
-# If this script is running from a checkout, use it. Otherwise clone to
-# CAREER_OS_DIR (default ~/career-os).
-SCRIPT_DIR=""
-if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-fi
-if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/Cargo.toml" && -f "$SCRIPT_DIR/package.json" ]]; then
-  ROOT="$SCRIPT_DIR"
-  log "Using this checkout: $ROOT"
-else
-  ROOT="${CAREER_OS_DIR:-$HOME/career-os}"
-  if [[ -d "$ROOT/.git" ]]; then
-    log "Updating the existing checkout at $ROOT"
-    git -C "$ROOT" fetch --prune --quiet
-    git -C "$ROOT" pull --ff-only --quiet
-  elif [[ -e "$ROOT" ]]; then
-    die "$ROOT exists but is not a git checkout. Move it aside or set CAREER_OS_DIR."
+install_git() {
+  command -v git >/dev/null 2>&1 && return 0
+  log "Installing git"
+  if command -v apt-get >/dev/null 2>&1; then
+    as_root apt-get update -qq
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates
+  elif command -v dnf >/dev/null 2>&1; then
+    as_root dnf install -y git ca-certificates
+  elif command -v pacman >/dev/null 2>&1; then
+    as_root pacman -Sy --noconfirm git ca-certificates
+  elif command -v zypper >/dev/null 2>&1; then
+    as_root zypper --non-interactive install git ca-certificates
+  elif command -v apk >/dev/null 2>&1; then
+    as_root apk add --no-cache git ca-certificates
   else
-    log "Cloning Career OS into $ROOT"
-    git clone --branch "$BRANCH" "$REPO_URL" "$ROOT"
+    die "git is required but no supported package manager was found"
   fi
-fi
-cd "$ROOT"
-unset PYTHONPATH || true
+}
 
-DATA_DIR="${CAREER_OS_DATA_DIR:-${HOME}/.local/share/career-os}"
-BACKEND_PORT="${CAREER_OS_PORT:-4000}"
-FRONTEND_PORT="${PORT:-3000}"
-BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
-mkdir -p "$DATA_DIR"
-chmod 700 "$DATA_DIR" 2>/dev/null || true
+install_node() {
+  if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
+    local major
+    major="$(node -p 'process.versions.node.split(".")[0]')"
+    if [ "$major" -ge 20 ]; then return 0; fi
+  fi
+  log "Installing portable Node.js 22"
+  local arch suffix file sum base tmp
+  case "$(uname -m)" in
+    x86_64|amd64) arch="linux-x64" ;;
+    aarch64|arm64) arch="linux-arm64" ;;
+    *) die "unsupported CPU architecture: $(uname -m)" ;;
+  esac
+  suffix="linux-${arch#linux-}.tar.xz"
+  file="$(curl -fsSL "https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt" | awk -v s="$suffix" '$2 ~ s {print $2; exit}')"
+  [ -n "$file" ] || die "could not find a Node.js 22 build for $arch"
+  sum="$(curl -fsSL "https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt" | awk -v f="$file" '$2 == f {print $1; exit}')"
+  base="$TOOLCHAIN/node"
+  tmp="$(mktemp -d)"
+  curl -fsSL "https://nodejs.org/dist/latest-v22.x/$file" -o "$tmp/$file"
+  printf '%s  %s\n' "$sum" "$tmp/$file" | sha256sum -c - >/dev/null
+  tar -xJf "$tmp/$file" -C "$tmp"
+  rm -rf "$base"
+  mkdir -p "$TOOLCHAIN"
+  mv "$tmp/${file%.tar.xz}" "$base"
+  rm -rf "$tmp"
+  export PATH="$base/bin:$PATH"
+  hash -r
+}
 
-log "Installing frontend dependencies (npm ci)"
-npm ci
+install_rust() {
+  command -v cargo >/dev/null 2>&1 && return 0
+  log "Installing Rust"
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+  # shellcheck disable=SC1091
+  . "$HOME/.cargo/env"
+}
 
-log "Building the backend (cargo build --release)"
-cargo build --release -p career-os-cli
-
-log "Building the frontend (npm run build)"
-CAREER_OS_API_ORIGIN="http://${BACKEND_BIND}" npm run build
-
-# Make the wrapper available when ~/.local/bin is on PATH.
-BIN_DIR="${HOME}/.local/bin"
-mkdir -p "$BIN_DIR"
-ln -sf "$ROOT/bin/career-os" "$BIN_DIR/career-os"
-case ":${PATH}:" in
-  *":${BIN_DIR}:"*) ;;
-  *) printf '\nAdd %s to PATH to use `career-os` from anywhere.\n' "$BIN_DIR" ;;
-esac
-
-if [[ -n "${DISPLAY:-}" && -x "$ROOT/scripts/install-desktop.sh" ]]; then
-  log "Installing the desktop launcher"
-  "$ROOT/scripts/install-desktop.sh" >/dev/null
-fi
-
-if [[ "$NO_START" == "1" ]]; then
-  printf '\nInstalled and built. Start it with: %s/run.sh\n' "$ROOT"
-  exit 0
-fi
-
-if curl -fsS -o /dev/null --max-time 2 "http://${BACKEND_BIND}/health" 2>/dev/null; then
-  printf '\nCareer OS is already running at http://127.0.0.1:%s\n' "$FRONTEND_PORT"
-  exit 0
-fi
-
-if [[ "$FOREGROUND" == "1" || -t 0 ]]; then
-  log "Starting Career OS in this terminal"
-  exec ./run.sh
-fi
-
-log "Starting Career OS in the background"
-CAREER_OS_SKIP_BUILD=1 nohup ./run.sh >> "${DATA_DIR}/run.log" 2>&1 &
-echo "$!" > "${DATA_DIR}/install-supervisor.pid"
-chmod 600 "${DATA_DIR}/install-supervisor.pid" 2>/dev/null || true
+open_app() {
+  [ "$NO_OPEN" = "1" ] && return 0
+  [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  local chrome
+  for chrome in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
+    if command -v "$chrome" >/dev/null 2>&1; then
+      nohup "$chrome" --app="$APP_URL" >/dev/null 2>&1 &
+      return 0
+    fi
+  done
+  if command -v xdg-open >/dev/null 2>&1; then
+    nohup xdg-open "$APP_URL" >/dev/null 2>&1 &
+  fi
+}
 
 wait_for() {
   local url="$1" label="$2"
   for _ in $(seq 1 240); do
-    if curl -fsS -o /dev/null --max-time 2 "$url" 2>/dev/null; then return 0; fi
+    curl -fsS -o /dev/null --max-time 2 "$url" 2>/dev/null && return 0
     sleep 0.5
   done
-  printf '%s did not become ready at %s\n' "$label" "$url" >&2
+  warn "$label did not become ready at $url"
   return 1
 }
 
-if wait_for "http://${BACKEND_BIND}/health" backend && wait_for "http://127.0.0.1:${FRONTEND_PORT}/" frontend; then
+install_git
+install_node
+install_rust
+
+if [ -d "$ROOT/.git" ]; then
+  log "Updating $ROOT"
+  git -C "$ROOT" fetch --prune --quiet origin
+  git -C "$ROOT" pull --ff-only --quiet || die "could not fast-forward $ROOT; move local changes aside and rerun"
+elif [ -e "$ROOT" ]; then
+  die "$ROOT exists but is not a git checkout; move it aside or set PLACE_ME_DIR"
+else
+  log "Cloning Place Me into $ROOT"
+  git clone --branch "$BRANCH" "$REPO_URL" "$ROOT"
+fi
+
+cd "$ROOT"
+unset PYTHONPATH || true
+mkdir -p "$DATA_DIR"
+chmod 700 "$DATA_DIR" 2>/dev/null || true
+
+log "Installing frontend dependencies"
+npm ci
+
+log "Building the backend"
+cargo build --release -p place-me-cli
+
+log "Building the frontend"
+PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" npm run build
+
+mkdir -p "$HOME/.local/bin"
+ln -sf "$ROOT/bin/place-me" "$HOME/.local/bin/place-me"
+chmod +x "$ROOT/bin/place-me" "$ROOT/run.sh" "$ROOT/update.sh" 2>/dev/null || true
+
+if [ -n "${DISPLAY:-}" ] && [ -x "$ROOT/scripts/install-desktop.sh" ]; then
+  log "Installing the desktop launcher"
+  "$ROOT/scripts/install-desktop.sh" >/dev/null 2>&1 || warn "the desktop launcher could not be installed"
+fi
+
+if [ "$NO_START" = "1" ]; then
+  printf '\nInstalled. Start it with: %s/run.sh\n' "$ROOT"
+  exit 0
+fi
+
+if curl -fsS -o /dev/null --max-time 2 "http://${BACKEND_BIND}/health" 2>/dev/null; then
+  printf '\nPlace Me is already running at %s\n' "$APP_URL"
+  open_app
+  exit 0
+fi
+
+if [ "$FOREGROUND" = "1" ]; then
+  log "Starting Place Me in this terminal"
+  exec ./run.sh
+fi
+
+log "Starting Place Me"
+PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >>"${DATA_DIR}/run.log" 2>&1 &
+printf '%s\n' "$!" >"${DATA_DIR}/install-supervisor.pid"
+chmod 600 "${DATA_DIR}/install-supervisor.pid" 2>/dev/null || true
+
+if wait_for "http://${BACKEND_BIND}/health" backend && wait_for "${APP_URL}/" frontend; then
   cat <<EOF
 
-  Career OS is installed and running.
+  Place Me is installed and running.
 
-    app       http://127.0.0.1:${FRONTEND_PORT}
+    app       ${APP_URL}
     data      ${DATA_DIR}
     logs      ${DATA_DIR}/run.log
-    command   career-os status | career-os update | career-os stop
+    command   place-me status | place-me update | place-me stop
 
-  The first run starts empty. Everything you create stays in the data directory
-  and is preserved by updates.
+  The first run starts empty. Everything you create stays in the data directory.
 
 EOF
+  open_app
 else
-  printf '\nThe build finished but the stack did not start. See %s/run.log\n' "$DATA_DIR" >&2
+  printf '\nThe build finished but the app did not start. See %s/run.log\n' "$DATA_DIR" >&2
   exit 1
 fi
