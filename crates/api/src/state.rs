@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use axum::extract::FromRef;
 
-use career_os_core::config::{Config, Environment};
+use place_me_core::config::{Config, Environment};
 
 /// What the API needs to serve a request.
 #[derive(Clone)]
@@ -38,11 +38,9 @@ pub struct AppState {
     ///
     /// On the state rather than in a global so the 24h TTL is per server instance
     /// and tests get a clean cache without a reset.
-    pub trust_cache: career_os_trust::DomainCache,
+    pub trust_cache: place_me_trust::DomainCache,
     /// Optional third-party reputation lookups, resolved once at boot from the env.
-    pub trust_reputation: career_os_trust::ReputationProviders,
-    /// The loopback browser worker for approved application form filling.
-    pub browser: crate::browser::BrowserBridge,
+    pub trust_reputation: place_me_trust::ReputationProviders,
     /// Where this install keeps its files. `None` in unit tests that never touch
     /// the disk; the server always sets it.
     pub data_dir: Option<PathBuf>,
@@ -61,9 +59,8 @@ impl AppState {
             timezone,
             runner_attached: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             limiters: std::sync::Arc::new(crate::middleware::new_limiters()),
-            trust_cache: career_os_trust::DomainCache::new(),
-            trust_reputation: career_os_trust::ReputationProviders::from_env(),
-            browser: crate::browser::BrowserBridge::shared(),
+            trust_cache: place_me_trust::DomainCache::new(),
+            trust_reputation: place_me_trust::ReputationProviders::from_env(),
             data_dir: None,
             lock: Arc::new(std::sync::Mutex::new(crate::app_lock::AppLock::default())),
             http: reqwest::Client::builder()
@@ -118,13 +115,13 @@ impl AppState {
     /// constructor is deliberately the only way to build one.
     pub fn activity(&self) -> crate::activity_query::ActivityQuery {
         crate::activity_query::ActivityQuery::new(
-            career_os_db::repo_activity::SqliteActivityRepo::new(self.pool.clone()),
+            place_me_db::repo_activity::SqliteActivityRepo::new(self.pool.clone()),
             self.today(),
         )
     }
 
-    pub fn clock(&self) -> career_os_core::clock::ReferenceClock {
-        career_os_core::clock::ReferenceClock::from_env(self.timezone)
+    pub fn clock(&self) -> place_me_core::clock::ReferenceClock {
+        place_me_core::clock::ReferenceClock::from_env(self.timezone)
     }
 }
 
@@ -182,7 +179,7 @@ pub async fn health(
     // instance, rather than a 200 that sends traffic to a broken backend.
     if !ok {
         return Err(
-            crate::error::ApiError::from(career_os_core::error::Error::Internal(
+            crate::error::ApiError::from(place_me_core::error::Error::Internal(
                 "database is unreachable".into(),
             ))
             .with_status(axum::http::StatusCode::SERVICE_UNAVAILABLE),
