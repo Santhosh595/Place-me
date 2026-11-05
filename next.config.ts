@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const API_ORIGIN = process.env.CAREER_OS_API_ORIGIN ?? "http://127.0.0.1:4000";
+const API_ORIGIN = process.env.PLACE_ME_API_ORIGIN ?? "http://127.0.0.1:4000";
 
 /**
  * One catch-all proxy instead of a hand-listed table.
