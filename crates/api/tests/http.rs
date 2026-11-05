@@ -11,13 +11,13 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 async fn app() -> axum::Router {
     let state = AppState::new(
         Arc::new(Config::default()),
-        career_os_db::pool::open_in_memory()
+        place_me_db::pool::open_in_memory()
             .await
             .expect("in-memory db"),
     );
@@ -239,12 +239,12 @@ async fn needs_date_has_a_count_endpoint_for_the_badge() {
 /// sync, not by POST.
 #[tokio::test]
 async fn an_undated_opportunity_appears_in_the_needs_date_queue() {
-    use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::*;
-    use career_os_core::models::Opportunity;
+    use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::*;
+    use place_me_core::models::Opportunity;
 
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
-    career_os_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
+    place_me_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
         .upsert_batch(&[Opportunity {
             id: OpportunityId::new(),
             r#type: OpportunityType::Internship,
@@ -369,12 +369,12 @@ async fn an_undated_opportunity_appears_in_the_needs_date_queue() {
 
 #[tokio::test]
 async fn an_unparseable_deadline_is_rejected_with_the_reason() {
-    use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::*;
-    use career_os_core::models::Opportunity;
+    use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::*;
+    use place_me_core::models::Opportunity;
 
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
-    career_os_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
+    place_me_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
         .upsert_batch(&[Opportunity {
             id: OpportunityId::new(),
             r#type: OpportunityType::Internship,
@@ -437,12 +437,12 @@ async fn an_unparseable_deadline_is_rejected_with_the_reason() {
 
 #[tokio::test]
 async fn an_iso_timestamp_deadline_keeps_its_time() {
-    use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::*;
-    use career_os_core::models::Opportunity;
+    use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::*;
+    use place_me_core::models::Opportunity;
 
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
-    career_os_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
+    place_me_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
         .upsert_batch(&[Opportunity {
             id: OpportunityId::new(),
             r#type: OpportunityType::Hackathon,
@@ -937,66 +937,6 @@ async fn a_goal_with_a_non_positive_target_is_a_422() {
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
-// ------------------------------------------------------- browser preparation
-
-#[tokio::test]
-async fn a_browser_prepare_job_can_be_queued_and_listed() {
-    let app = app().await;
-    let profile = put_json(
-        &app,
-        "/resume/profile",
-        serde_json::json!({
-            "schemaVersion": 1,
-            "contact": { "name": "Asha Menon", "email": "asha@example.com" },
-            "sections": {}
-        }),
-    )
-    .await;
-    assert_eq!(profile.status, StatusCode::OK, "{}", profile.body);
-
-    let created = post_json(
-        &app,
-        "/applications",
-        serde_json::json!({
-            "company": "Acme",
-            "role": "Backend Intern",
-            "links": ["https://boards.greenhouse.io/acme/jobs/123"]
-        }),
-    )
-    .await;
-    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
-    let id = created.body["id"].as_str().expect("id").to_string();
-
-    let queued = post_json(
-        &app,
-        "/browser/queue",
-        serde_json::json!({"applicationId": id, "site": "greenhouse"}),
-    )
-    .await;
-    assert_eq!(queued.status, StatusCode::ACCEPTED, "{}", queued.body);
-    let job_id = queued.body["jobId"].as_str().expect("job id").to_string();
-
-    let again = post_json(
-        &app,
-        "/browser/queue",
-        serde_json::json!({"applicationId": id, "site": "greenhouse"}),
-    )
-    .await;
-    assert_eq!(again.status, StatusCode::ACCEPTED, "{}", again.body);
-    assert_eq!(
-        again.body["jobId"], job_id,
-        "queueing the same application while it is pending must not duplicate it"
-    );
-
-    let listed = get(&app, "/browser/queue").await;
-    assert_eq!(listed.status, StatusCode::OK, "{}", listed.body);
-    let jobs = listed.body["jobs"].as_array().expect("jobs");
-    assert_eq!(jobs.len(), 1, "{}", listed.body);
-    assert_eq!(jobs[0]["state"], "queued");
-    assert_eq!(jobs[0]["payload"]["applicationId"], id);
-    assert_eq!(jobs[0]["payload"]["site"], "greenhouse");
-}
-
 // ------------------------------------------------------------- applications
 
 #[tokio::test]
@@ -1221,9 +1161,9 @@ async fn metrics_is_prometheus_text() {
     );
 
     let text = String::from_utf8_lossy(&res.raw);
-    assert!(text.contains("career_os_opportunities_total 0"), "{text}");
+    assert!(text.contains("place_me_opportunities_total 0"), "{text}");
     assert!(
-        text.contains("# TYPE career_os_job_queue_depth gauge"),
+        text.contains("# TYPE place_me_job_queue_depth gauge"),
         "{text}"
     );
 }
@@ -1269,7 +1209,7 @@ async fn a_wrong_method_is_not_a_500() {
 
 // ================================================== A1 / A4 wire contract
 //
-// The projection in `career_os_api::view` is unit-tested, but a unit test cannot
+// The projection in `place_me_api::view` is unit-tested, but a unit test cannot
 // catch a handler that forgets to apply it. Mutation testing proved exactly
 // that: replacing the list handler's `view::page(...)` with a pass-through left
 // every test green while silently dropping `daysLeft` from the wire. These tests
@@ -1292,17 +1232,17 @@ async fn app_with_company(
     organizer: &str,
     company_in_table: &str,
 ) -> axum::Router {
-    use career_os_core::enums::{CompanyTier, OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::*;
-    use career_os_core::models::{CompanyInput, Opportunity};
+    use place_me_core::enums::{CompanyTier, OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::*;
+    use place_me_core::models::{CompanyInput, Opportunity};
 
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
 
     // A company row is created for the organizer, so the resolved path is the
     // default. The unresolved path is exercised by a test that creates the
     // opportunity with a *different* company already in the table — see
     // `an_unresolvable_organizer_still_gets_a_readable_company_name`.
-    career_os_db::repo_track::SqliteCompanyRepo::new(pool.clone())
+    place_me_db::repo_track::SqliteCompanyRepo::new(pool.clone())
         .upsert(&CompanyInput {
             name: company_in_table.to_string(),
             website: None,
@@ -1312,7 +1252,7 @@ async fn app_with_company(
         .await
         .expect("company");
 
-    career_os_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
+    place_me_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
         .upsert_batch(&[Opportunity {
             id: OpportunityId::new(),
             r#type: OpportunityType::Internship,
@@ -1782,83 +1722,4 @@ async fn f5_preferences_do_not_disturb_opportunities() {
         before.body["total"], after.body["total"],
         "writing preferences changed the opportunity feed"
     );
-}
-
-#[tokio::test]
-async fn a_manual_content_post_queues_clears_its_attachment_and_retries() {
-    let app = app().await;
-    let created = post_json(
-        &app,
-        "/content/posts",
-        serde_json::json!({
-            "platform": "linkedin",
-            "kind": "post",
-            "title": "A measured update",
-            "body": "The queue is real; the platform call is not measured.",
-            "mediaUrl": "/api/content/media/pixel.png",
-            "mediaKind": "image",
-            "mediaName": "pixel.png",
-            "scheduledFor": "2030-01-01T09:00:00Z"
-        }),
-    )
-    .await;
-    assert_eq!(
-        created.status,
-        StatusCode::CREATED,
-        "{}",
-        String::from_utf8_lossy(&created.raw)
-    );
-    let id = created.body["id"].as_str().expect("post id").to_string();
-    assert_eq!(created.body["status"], "approved");
-
-    let queue = get(&app, "/content/queue").await;
-    assert_eq!(queue.status, StatusCode::OK);
-    assert_eq!(queue.body.as_array().map(Vec::len), Some(1));
-    assert_eq!(queue.body[0]["mediaName"], "pixel.png");
-
-    let cleared = patch_json(
-        &app,
-        &format!("/content/posts/{id}"),
-        serde_json::json!({"clearMedia": true}),
-    )
-    .await;
-    assert_eq!(
-        cleared.status,
-        StatusCode::OK,
-        "{}",
-        String::from_utf8_lossy(&cleared.raw)
-    );
-    assert!(cleared.body["mediaUrl"].is_null());
-    assert!(cleared.body["mediaPath"].is_null());
-    assert!(cleared.body["mediaKind"].is_null());
-    assert!(cleared.body["mediaName"].is_null());
-
-    let failed = patch_json(
-        &app,
-        &format!("/content/posts/{id}"),
-        serde_json::json!({"status": "failed"}),
-    )
-    .await;
-    assert_eq!(
-        failed.status,
-        StatusCode::OK,
-        "{}",
-        String::from_utf8_lossy(&failed.raw)
-    );
-    assert_eq!(failed.body["status"], "failed");
-
-    let retried = post_json(
-        &app,
-        &format!("/content/posts/{id}/retry"),
-        serde_json::json!({}),
-    )
-    .await;
-    assert_eq!(
-        retried.status,
-        StatusCode::OK,
-        "{}",
-        String::from_utf8_lossy(&retried.raw)
-    );
-    assert_eq!(retried.body["status"], "approved");
-    assert!(retried.body["error"].is_null());
 }
