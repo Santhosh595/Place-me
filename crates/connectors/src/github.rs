@@ -18,10 +18,10 @@ use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 const API: &str = "https://api.github.com";
 
@@ -71,7 +71,7 @@ impl GithubConnector {
     fn headers(ctx: &Ctx) -> Vec<(&'static str, String)> {
         let mut h = vec![
             ("Accept", "application/vnd.github+json".to_string()),
-            ("User-Agent", "career-os".to_string()),
+            ("User-Agent", "place-me".to_string()),
             ("X-GitHub-Api-Version", "2022-11-28".to_string()),
         ];
         if let Some(t) = Self::token(ctx) {
@@ -88,7 +88,7 @@ impl GithubConnector {
         }
 
         let resp = req.send().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient("github", e.to_string())
+            place_me_core::error::Error::connector_transient("github", e.to_string())
         })?;
         let status = resp.status();
         if !status.is_success() {
@@ -96,10 +96,10 @@ impl GithubConnector {
         }
 
         let body = resp.text().await.map_err(|e| {
-            career_os_core::error::Error::connector_transient("github", e.to_string())
+            place_me_core::error::Error::connector_transient("github", e.to_string())
         })?;
         serde_json::from_str(&body).map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "github",
                 format!("events payload was not a JSON array: {e}"),
             )
@@ -252,7 +252,7 @@ impl Connector for GithubConnector {
             events = Self::events_for(ctx, &url).await?;
             scope = "public";
         } else {
-            return Err(career_os_core::error::Error::connector_permanent(
+            return Err(place_me_core::error::Error::connector_permanent(
                 "github",
                 "source config needs a `username`, or a token for /user/events",
             ));
@@ -273,7 +273,7 @@ impl Connector for GithubConnector {
     fn normalize(&self, raw: RawItem) -> Result<Normalized, NormalizeError> {
         // An activity connector has no opportunities to normalize. The batch is
         // already the final shape; the job runner reads `days` directly.
-        Err(career_os_core::error::Error::Normalize {
+        Err(place_me_core::error::Error::Normalize {
             reason: format!(
                 "github produces activity batches, not opportunities (scope {:?})",
                 raw.external_id
