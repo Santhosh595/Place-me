@@ -15,21 +15,21 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use career_os_core as core;
-use career_os_core::config::{Config, ScoringConfig};
-use career_os_core::dedupe;
-use career_os_core::enums::*;
-use career_os_core::error::{NormalizeError, Result as CoreResult};
-use career_os_core::ids::*;
-use career_os_core::models::*;
-use career_os_core::skills::Taxonomy;
-use career_os_core::traits::UpsertSink;
+use place_me_core as core;
+use place_me_core::config::{Config, ScoringConfig};
+use place_me_core::dedupe;
+use place_me_core::enums::*;
+use place_me_core::error::{NormalizeError, Result as CoreResult};
+use place_me_core::ids::*;
+use place_me_core::models::*;
+use place_me_core::skills::Taxonomy;
+use place_me_core::traits::UpsertSink;
 
 // `RejectSink` is declared in `core` so the `db` crate can implement it without
 // depending on `pipeline`. Re-exported here because `persist` takes it, and
 // callers import the sink traits from this module.
-pub use career_os_core::traits::RejectSink;
-use career_os_core::validate;
+pub use place_me_core::traits::RejectSink;
+use place_me_core::validate;
 
 /// A batch outcome, one entry per input item.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -668,8 +668,8 @@ mod url_scrub_tests {
 
     fn opp_with_raw(raw: &str) -> Opportunity {
         Opportunity {
-            id: career_os_core::ids::OpportunityId::new(),
-            r#type: career_os_core::enums::OpportunityType::Internship,
+            id: place_me_core::ids::OpportunityId::new(),
+            r#type: place_me_core::enums::OpportunityType::Internship,
             title: "Mechatronics Intern".into(),
             organizer: "Physical Intelligence".into(),
             url: "https://jobs.ashbyhq.com/x".into(),
@@ -682,11 +682,11 @@ mod url_scrub_tests {
             prize: None,
             eligibility: None,
             skills: Vec::new(),
-            source_id: career_os_core::ids::SourceId::new(),
+            source_id: place_me_core::ids::SourceId::new(),
             external_id: None,
-            status: career_os_core::enums::OpportunityStatus::Active,
+            status: place_me_core::enums::OpportunityStatus::Active,
             relevance_score: None,
-            verified: career_os_core::enums::Verified::Unverified,
+            verified: place_me_core::enums::Verified::Unverified,
             first_seen_at: "2026-01-01T00:00:00Z".into(),
             posted_at: None,
             country: None,
