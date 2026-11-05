@@ -72,7 +72,7 @@ pub async fn require_api_key(
         return problem(
             StatusCode::UNAUTHORIZED,
             "app_locked",
-            "Career OS is locked. Enter the password to continue.",
+            "Place Me is locked. Enter the password to continue.",
         );
     }
 
@@ -94,14 +94,9 @@ pub async fn require_api_key(
 
 /// Paths served without a token.
 ///
-/// Liveness, readiness, and the OAuth callback. The callback is safe to expose:
-/// it only succeeds with the unguessable state minted by the authenticated
-/// connect endpoint, and it stores a token rather than revealing one.
+/// Liveness, readiness, and the app-lock status used by the shell before login.
 fn is_public_path(path: &str) -> bool {
-    matches!(
-        path,
-        "/health" | "/ready" | "/integrations/gmail/callback" | "/auth/status" | "/auth/login"
-    )
+    matches!(path, "/health" | "/ready" | "/auth/status" | "/auth/login")
 }
 
 /// Compares two byte slices without an early exit.
@@ -306,10 +301,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_oauth_callback_is_public_but_the_connect_api_is_not() {
-        assert!(is_public_path("/integrations/gmail/callback"));
-        assert!(!is_public_path("/integrations/gmail"));
-        assert!(!is_public_path("/integrations/gmail/connect"));
+    fn health_and_the_login_shell_are_public() {
+        assert!(is_public_path("/health"));
+        assert!(is_public_path("/ready"));
+        assert!(is_public_path("/auth/status"));
+        assert!(is_public_path("/auth/login"));
+        assert!(!is_public_path("/applications"));
     }
 
     fn host_request(host: Option<&str>) -> Request {
