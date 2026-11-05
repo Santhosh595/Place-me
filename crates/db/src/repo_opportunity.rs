@@ -14,11 +14,11 @@ use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use sqlx::{Row, SqlitePool};
 
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::{Opportunity, OpportunityFilter, Page};
-use career_os_core::traits::OpportunityRepo;
-use career_os_core::urls::canonicalize;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::{Opportunity, OpportunityFilter, Page};
+use place_me_core::traits::OpportunityRepo;
+use place_me_core::urls::canonicalize;
 
 use crate::error::{DbError, Result};
 use crate::row::*;
@@ -77,8 +77,8 @@ fn map_opportunity(row: &sqlx::sqlite::SqliteRow) -> Result<Opportunity> {
         status,
         relevance_score: opt_real(row, "relevance_score"),
         verified,
-        first_seen_at: career_os_core::dates::to_wire(instant(row, E, "first_seen_at")?),
-        last_seen_at: career_os_core::dates::to_wire(instant(row, E, "last_seen_at")?),
+        first_seen_at: place_me_core::dates::to_wire(instant(row, E, "first_seen_at")?),
+        last_seen_at: place_me_core::dates::to_wire(instant(row, E, "last_seen_at")?),
         posted_at: opt_string(row, "posted_at"),
         country: opt_string(row, "country"),
         raw: raw_json,
@@ -346,7 +346,7 @@ impl SqliteOpportunityRepo {
         self.archive_for_disabled_sources(now).await?;
 
         let bucket_expr =
-            career_os_core::location::bucket_predicate_sql("remote", "country", "location");
+            place_me_core::location::bucket_predicate_sql("remote", "country", "location");
         // `REAL_ONLY` excludes seed and test fixtures; it does NOT filter by
         // status. The counts therefore need the feed's own status predicate as
         // well, or an archived row is counted and the tabs over-report. This was
@@ -408,12 +408,12 @@ impl SqliteOpportunityRepo {
         // building when someone adds a course is a bad trade for saving six
         // local queries.
         let mut by_course: Vec<(String, i64)> = Vec::new();
-        for p in career_os_core::courses::COURSE_PRESETS {
+        for p in place_me_core::courses::COURSE_PRESETS {
             let sql = format!(
                 "SELECT COUNT(*) FROM ({prefix}) WHERE {real} AND {m}",
-                prefix = career_os_core::courses::haystack_select_prefix("title", "skills"),
+                prefix = place_me_core::courses::haystack_select_prefix("title", "skills"),
                 real = real,
-                m = career_os_core::courses::matches_hay_sql(p),
+                m = place_me_core::courses::matches_hay_sql(p),
             );
             match sqlx::query_as::<_, (i64,)>(&sql)
                 .fetch_one(&self.pool)
@@ -970,7 +970,7 @@ impl SqliteOpportunityRepo {
     ///
     /// The one deliberate exception to the flag filter, and the split is
     /// deliberate: a backup that silently drops rows is not a backup. This is
-    /// used by `career-os backup` and by nothing the user sees.
+    /// used by `place-me backup` and by nothing the user sees.
     ///
     /// It is **not** what the JSON/CSV export and the calendar use -- those are
     /// views of the user's data that they hand to a recruiter or a calendar
@@ -1176,7 +1176,7 @@ pub fn canonical_for(opp: &Opportunity) -> String {
     }
 }
 
-use career_os_core as core;
+use place_me_core as core;
 
 #[async_trait]
 impl OpportunityRepo for SqliteOpportunityRepo {
@@ -1268,7 +1268,7 @@ impl OpportunityRepo for SqliteOpportunityRepo {
             // tab's number and the rows under it cannot disagree.
             where_parts.push(format!(
                 "{} = '{}'",
-                career_os_core::location::bucket_predicate_sql("remote", "country", "location"),
+                place_me_core::location::bucket_predicate_sql("remote", "country", "location"),
                 bucket.as_str()
             ));
         }
@@ -1590,7 +1590,7 @@ pub struct FeedCounts {
     pub international: i64,
     pub by_type: Vec<(String, u32)>,
     pub by_source: Vec<(String, u32)>,
-    /// Per course preset, from the same sweep. See `career_os_core::courses`
+    /// Per course preset, from the same sweep. See `place_me_core::courses`
     /// for why these used to be counted in the browser and what that cost.
     pub by_course: Vec<(String, u32)>,
     /// `MAX(last_success_at)` across ENABLED sources. Null until one succeeds.
@@ -1703,14 +1703,14 @@ mod tests {
         // an artifact of a rule that never matches anything.
         seed(&pool, "C developer", &[]).await;
 
-        let probe = career_os_core::courses::CoursePreset {
+        let probe = place_me_core::courses::CoursePreset {
             id: "probe",
             label: "Probe",
             terms: &["c"],
         };
         let sql = format!(
             "SELECT COUNT(*) FROM opportunities WHERE {}",
-            career_os_core::courses::matches_sql(&probe, "title", "skills")
+            place_me_core::courses::matches_sql(&probe, "title", "skills")
         );
         let (n,): (i64,) = sqlx::query_as(&sql).fetch_one(&pool).await.expect("count");
 
@@ -1753,9 +1753,9 @@ mod tests {
             .filter(|(title, skills, _)| {
                 let list: Vec<String> =
                     serde_json::from_str::<Vec<String>>(skills).unwrap_or_default();
-                career_os_core::courses::COURSE_PRESETS.iter().any(|p| {
-                    career_os_core::courses::matches(
-                        &career_os_core::courses::haystack(title, &list),
+                place_me_core::courses::COURSE_PRESETS.iter().any(|p| {
+                    place_me_core::courses::matches(
+                        &place_me_core::courses::haystack(title, &list),
                         p,
                     )
                 })
@@ -1766,10 +1766,10 @@ mod tests {
             "no fixture row matches any preset, so the comparison would be vacuous"
         );
 
-        for p in career_os_core::courses::COURSE_PRESETS {
+        for p in place_me_core::courses::COURSE_PRESETS {
             let sql = format!(
                 "SELECT COUNT(*) FROM opportunities WHERE {}",
-                career_os_core::courses::matches_sql(p, "title", "skills")
+                place_me_core::courses::matches_sql(p, "title", "skills")
             );
             let from_sql: (i64,) = sqlx::query_as(&sql)
                 .fetch_one(&pool)
@@ -1781,8 +1781,8 @@ mod tests {
                 .filter(|(title, skills, _)| {
                     let list: Vec<String> =
                         serde_json::from_str::<Vec<String>>(skills).unwrap_or_default();
-                    career_os_core::courses::matches(
-                        &career_os_core::courses::haystack(title, &list),
+                    place_me_core::courses::matches(
+                        &place_me_core::courses::haystack(title, &list),
                         p,
                     )
                 })
@@ -1809,15 +1809,15 @@ mod tests {
         let pool = raw_pool().await;
         parity_cases(&pool).await;
 
-        for p in career_os_core::courses::COURSE_PRESETS {
+        for p in place_me_core::courses::COURSE_PRESETS {
             let fast = format!(
                 "SELECT COUNT(*) FROM ({}) WHERE {REAL_ONLY} AND {}",
-                career_os_core::courses::haystack_select_prefix("title", "skills"),
-                career_os_core::courses::matches_hay_sql(p),
+                place_me_core::courses::haystack_select_prefix("title", "skills"),
+                place_me_core::courses::matches_hay_sql(p),
             );
             let slow = format!(
                 "SELECT COUNT(*) FROM opportunities WHERE {REAL_ONLY} AND {}",
-                career_os_core::courses::matches_sql(p, "title", "skills")
+                place_me_core::courses::matches_sql(p, "title", "skills")
             );
             let a: (i64,) = sqlx::query_as(&fast).fetch_one(&pool).await.expect("fast");
             let b: (i64,) = sqlx::query_as(&slow)
@@ -1859,9 +1859,9 @@ mod tests {
         .expect("insert seed row");
 
         let real = format!("{REAL_ONLY} AND status NOT IN ('archived', 'dismissed')");
-        let prefix = career_os_core::courses::haystack_select_prefix("title", "skills");
-        let m = career_os_core::courses::matches_hay_sql(
-            career_os_core::courses::preset("systems").expect("systems"),
+        let prefix = place_me_core::courses::haystack_select_prefix("title", "skills");
+        let m = place_me_core::courses::matches_hay_sql(
+            place_me_core::courses::preset("systems").expect("systems"),
         );
         let sql = format!("SELECT COUNT(*) FROM ({prefix}) WHERE {real} AND {m}");
         let n: (i64,) = sqlx::query_as(&sql).fetch_one(&pool).await.expect("count");
@@ -1899,14 +1899,14 @@ mod tests {
         let pool = raw_pool().await;
         seed(&pool, "Backend", &["go", "rust"]).await;
 
-        let probe = career_os_core::courses::CoursePreset {
+        let probe = place_me_core::courses::CoursePreset {
             id: "probe",
             label: "Probe",
             terms: &["go\",\"r"],
         };
         let sql = format!(
             "SELECT COUNT(*) FROM opportunities WHERE {}",
-            career_os_core::courses::matches_sql(&probe, "title", "skills")
+            place_me_core::courses::matches_sql(&probe, "title", "skills")
         );
         let n: (i64,) = sqlx::query_as(&sql).fetch_one(&pool).await.expect("count");
         assert_eq!(n.0, 0, "a term matched across the JSON quoting");
@@ -1919,10 +1919,10 @@ mod tests {
         let pool = raw_pool().await;
         parity_cases(&pool).await;
 
-        let p = career_os_core::courses::preset("systems").expect("systems");
+        let p = place_me_core::courses::preset("systems").expect("systems");
         let sql = format!(
             "SELECT COUNT(*) FROM opportunities WHERE {}",
-            career_os_core::courses::matches_sql(p, "title", "skills")
+            place_me_core::courses::matches_sql(p, "title", "skills")
         );
         let n: (i64,) = sqlx::query_as(&sql).fetch_one(&pool).await.expect("count");
         let total: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM opportunities")
@@ -3247,8 +3247,8 @@ mod tests {
 #[cfg(test)]
 mod export_tests {
     use super::*;
-    use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::{OpportunityId, SourceId};
+    use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::{OpportunityId, SourceId};
 
     fn row(title: &str, status: OpportunityStatus) -> Opportunity {
         Opportunity {
