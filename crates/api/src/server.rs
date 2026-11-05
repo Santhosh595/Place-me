@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use axum::Router;
 
-use career_os_db::DbError;
+use place_me_db::DbError;
 use tokio::net::TcpListener;
 
 /// How long in-flight requests get to finish after a shutdown signal.
@@ -34,7 +34,7 @@ pub async fn serve(
         .map_err(|e| ServeError::Bind { addr, source: e })?;
 
     tracing::info!(%local, "listening");
-    println!("career-os listening on http://{local}");
+    println!("place-me listening on http://{local}");
 
     // `with_connect_info` is required, not optional: the auth middleware decides
     // whether a request came from loopback by reading the peer address out of the
@@ -87,7 +87,7 @@ pub async fn shutdown_signal() {
 
 /// Runs left `running` by a previous process cannot still be alive.
 async fn interrupt_agent_runs(state: &crate::state::AppState) {
-    let repo = career_os_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
     match repo
         .interrupt_running(
             state.now(),
@@ -108,7 +108,7 @@ async fn interrupt_agent_runs(state: &crate::state::AppState) {
 /// down.
 fn with_data_dir(
     state: crate::state::AppState,
-    config: &career_os_core::config::Config,
+    config: &place_me_core::config::Config,
 ) -> crate::state::AppState {
     match config.resolve_data_dir() {
         Ok(dir) => state.with_data_dir(dir),
@@ -121,10 +121,10 @@ fn with_data_dir(
 
 /// Runs the full service: open the database, build state, serve.
 ///
-/// This is the function `career-os start` calls. The pieces it assembles all exist
+/// This is the function `place-me start` calls. The pieces it assembles all exist
 /// and are tested individually; this is the wiring that was missing.
 pub async fn run(
-    config: Arc<career_os_core::config::Config>,
+    config: Arc<place_me_core::config::Config>,
     pool: sqlx::SqlitePool,
     addr: SocketAddr,
 ) -> Result<(), ServeError> {
@@ -151,7 +151,7 @@ pub async fn run(
 /// the worker together. If they were independent, a job could be interrupted
 /// mid-write while the server was already reporting itself as down.
 pub async fn run_with_worker(
-    config: Arc<career_os_core::config::Config>,
+    config: Arc<place_me_core::config::Config>,
     pool: sqlx::SqlitePool,
     addr: SocketAddr,
     worker: Arc<dyn BackgroundRunner>,
@@ -163,7 +163,6 @@ pub async fn run_with_worker(
     interrupt_agent_runs(&state).await;
 
     let scheduler_state = state.clone();
-    let content_scheduler_state = state.clone();
     let digest_scheduler_state = state.clone();
     let app = crate::router::router(state).layer(
         tower_http::compression::CompressionLayer::new()
@@ -192,13 +191,6 @@ pub async fn run_with_worker(
         })
     };
 
-    let content_scheduler_task = {
-        let rx = tx.subscribe();
-        tokio::spawn(async move {
-            crate::content_scheduler::run(content_scheduler_state, rx).await;
-        })
-    };
-
     let digest_scheduler_task = {
         let rx = tx.subscribe();
         tokio::spawn(async move {
@@ -224,11 +216,6 @@ pub async fn run_with_worker(
     let _ = tokio::time::timeout(
         std::time::Duration::from_secs(SHUTDOWN_GRACE_SECS),
         scheduler_task,
-    )
-    .await;
-    let _ = tokio::time::timeout(
-        std::time::Duration::from_secs(SHUTDOWN_GRACE_SECS),
-        content_scheduler_task,
     )
     .await;
     let _ = tokio::time::timeout(
