@@ -7,11 +7,11 @@
 
 use chrono::{DateTime, Utc};
 
-use career_os_core::config::Config;
-use career_os_core::enums::{Channel, ReminderStatus};
-use career_os_core::error::Error;
-use career_os_db::repo_ops::SqliteReminderRepo;
-use career_os_notify::{due_reminder_digest, EmailNotifier, Notifier, SendCtx};
+use place_me_core::config::Config;
+use place_me_core::enums::{Channel, ReminderStatus};
+use place_me_core::error::Error;
+use place_me_db::repo_ops::SqliteReminderRepo;
+use place_me_notify::{due_reminder_digest, EmailNotifier, Notifier, SendCtx};
 
 use crate::service::Db;
 
@@ -48,7 +48,7 @@ async fn deliver_due_with(
         config: config.notify.clone(),
         production: matches!(
             config.app_env,
-            career_os_core::config::Environment::Production
+            place_me_core::config::Environment::Production
         ),
     };
 
@@ -84,9 +84,9 @@ mod tests {
     use async_trait::async_trait;
     use chrono::Duration;
 
-    use career_os_core::enums::ReminderTargetType;
-    use career_os_core::models::ReminderInput;
-    use career_os_notify::{Digest, SendOutcome};
+    use place_me_core::enums::ReminderTargetType;
+    use place_me_core::models::ReminderInput;
+    use place_me_notify::{Digest, SendOutcome};
 
     use super::*;
 
@@ -116,7 +116,7 @@ mod tests {
     }
 
     async fn setup() -> (Db, Config, DateTime<Utc>) {
-        let pool = career_os_db::pool::open_in_memory().await.expect("db");
+        let pool = place_me_db::pool::open_in_memory().await.expect("db");
         let db = Db {
             pool,
             path: PathBuf::from(":memory:"),
@@ -128,7 +128,7 @@ mod tests {
                 &ReminderInput {
                     target_type: ReminderTargetType::Goal,
                     target_id: "goal-1".into(),
-                    due_at: career_os_core::dates::to_wire(now - Duration::minutes(1)),
+                    due_at: place_me_core::dates::to_wire(now - Duration::minutes(1)),
                     channel,
                     status: None,
                     dedupe_key: Some(format!("test:{key}")),
