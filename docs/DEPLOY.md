@@ -1,16 +1,16 @@
 # Deploying
 
-Career OS is a single binary and one SQLite file. There is no server fleet, no
+Place Me is a single binary and one SQLite file. There is no server fleet, no
 message broker and no external database to operate.
 
 ## What ships
 
 ```
-career-os              the binary
+place-me              the binary
 <data-dir>/
-  career-os.db         the database
-  career-os.db-wal     write-ahead log
-  career-os.db-shm     shared memory index
+  place-me.db         the database
+  place-me.db-wal     write-ahead log
+  place-me.db-shm     shared memory index
   *.bak                pre-migration backups
 ```
 
@@ -18,17 +18,17 @@ The data directory defaults to the per-OS location:
 
 | OS | Path |
 | --- | --- |
-| Linux | `$XDG_DATA_HOME/career-os` or `~/.local/share/career-os` |
-| macOS | `~/Library/Application Support/career-os` |
-| Windows | `%APPDATA%\career-os` |
+| Linux | `$XDG_DATA_HOME/place-me` or `~/.local/share/place-me` |
+| macOS | `~/Library/Application Support/place-me` |
+| Windows | `%APPDATA%\place-me` |
 
-`career-os doctor` prints the resolved path.
+`place-me doctor` prints the resolved path.
 
 ## Install
 
 ```bash
-cargo build --release --bin career-os
-install -m 0755 target/release/career-os /usr/local/bin/career-os
+cargo build --release --bin place-me
+install -m 0755 target/release/place-me /usr/local/bin/place-me
 ```
 
 The release profile uses `opt-level = 3`, fat LTO and one codegen unit. That is a
@@ -38,7 +38,7 @@ expected to run for months.
 ## Run
 
 ```bash
-career-os start
+place-me start
 ```
 
 This opens the database, applies migrations, binds the socket and starts the
@@ -52,16 +52,16 @@ success for work that never happened.
 ### As a service
 
 ```ini
-# /etc/systemd/system/career-os.service
+# /etc/systemd/system/place-me.service
 [Unit]
-Description=Career OS
+Description=Place Me
 After=network-online.target
 
 [Service]
 Type=simple
-User=career-os
-EnvironmentFile=/etc/career-os/env
-ExecStart=/usr/local/bin/career-os start --bind 127.0.0.1:4000
+User=place-me
+EnvironmentFile=/etc/place-me/env
+ExecStart=/usr/local/bin/place-me start --bind 127.0.0.1:4000
 Restart=on-failure
 RestartSec=5
 
@@ -90,7 +90,7 @@ career.example.com {
 
     handle_path /api/* {
         reverse_proxy 127.0.0.1:4000 {
-            header_up Authorization "Bearer {env.CAREER_OS_API_KEY}"
+            header_up Authorization "Bearer {env.PLACE_ME_API_KEY}"
         }
     }
 
@@ -100,10 +100,10 @@ career.example.com {
 }
 ```
 
-Set `CAREER_OS_API_KEY` in Caddy's environment file, not on the command line.
+Set `PLACE_ME_API_KEY` in Caddy's environment file, not on the command line.
 The same key goes in the backend service environment. If the frontend ever calls
 the backend cross-origin instead, also set
-`CAREER_OS_CORS_ALLOWED_ORIGINS=https://career.example.com`; never use
+`PLACE_ME_CORS_ALLOWED_ORIGINS=https://career.example.com`; never use
 `allow_any_origin`.
 
 `handle_path` strips `/api` before the request reaches the backend. Plain
@@ -117,7 +117,7 @@ Complete go/no-go list: `docs/PRODUCTION_CHECKLIST.md`.
 ## Demo data
 
 ```bash
-career-os seed-demo
+place-me seed-demo
 ```
 
 Refused when `APP_ENV=production`. Demo rows in a live database inflate every count
@@ -126,12 +126,12 @@ from six real ones. The refusal happens before the database file is created.
 
 ## Configuration
 
-Environment variables use a `CAREER_OS_` prefix. Nested sections use `_` where
+Environment variables use a `PLACE_ME_` prefix. Nested sections use `_` where
 `config.yaml` uses `.`:
 
 ```
-CAREER_OS_RATE_LIMIT_BURST=100          -> rate_limit.burst
-CAREER_OS_RETENTION_JOB_HISTORY_DAYS=30 -> retention.job_history_days
+PLACE_ME_RATE_LIMIT_BURST=100          -> rate_limit.burst
+PLACE_ME_RETENTION_JOB_HISTORY_DAYS=30 -> retention.job_history_days
 ```
 
 Only known section prefixes are rewritten. A blanket `_` to `.` replacement would
@@ -148,13 +148,13 @@ redacted from `doctor` and `/metrics`.
 ## Backups
 
 ```bash
-career-os backup ~/backups/                # timestamped VACUUM INTO inside the dir
-career-os backup ~/backups/named.db         # or an explicit file name
-career-os restore ~/backups/career-os.db     # validates the schema first
+place-me backup ~/backups/                # timestamped VACUUM INTO inside the dir
+place-me backup ~/backups/named.db         # or an explicit file name
+place-me restore ~/backups/place-me.db     # validates the schema first
 ```
 
 A destination that is an existing directory gets
-`career-os-YYYYMMDD-HHMMSS.db` inside it, with a counter suffix on a same-second
+`place-me-YYYYMMDD-HHMMSS.db` inside it, with a counter suffix on a same-second
 collision. The backup is written mode `600`: it holds the same provider keys as
 the live database.
 
@@ -176,7 +176,7 @@ second get a counter suffix rather than colliding.
 ### Scheduling
 
 ```cron
-0 3 * * * career-os backup /var/backups/career-os
+0 3 * * * place-me backup /var/backups/place-me
 ```
 
 Keep more than one. A backup you have not restored from is a hypothesis.
@@ -184,14 +184,14 @@ Keep more than one. A backup you have not restored from is a hypothesis.
 ## Verifying a deployment
 
 ```bash
-career-os doctor        # config, data dir permissions, per-source health
-career-os verify        # consistency report; non-zero exit if problems found
+place-me doctor        # config, data dir permissions, per-source health
+place-me verify        # consistency report; non-zero exit if problems found
 curl -s localhost:4000/health
 curl -s localhost:4000/verify
 ```
 
-`career-os verify` exits non-zero when it finds problems, so
-`career-os verify && deploy-next` does the right thing.
+`place-me verify` exits non-zero when it finds problems, so
+`place-me verify && deploy-next` does the right thing.
 
 It reports the same thing `GET /verify` does. Both call one implementation, because
 two implementations of "is this database healthy" would eventually disagree — and
@@ -199,9 +199,9 @@ the CLI is what you run when the endpoint is not reachable.
 
 ## Upgrading
 
-1. `career-os backup <path>`
+1. `place-me backup <path>`
 2. Replace the binary
-3. `career-os start`
+3. `place-me start`
 
 Migrations are embedded in the binary and embedded migrations run on open, taking
 their own backup first. There is no separate migration step to forget.
@@ -244,4 +244,4 @@ syncs; the pool does this on close.
 - Multiple processes writing one database file. SQLite handles it with WAL, but the
   background worker assumes a single runner.
 - Running the frontend on a different origin without adding it to
-  `CAREER_OS_CORS_ALLOWED_ORIGINS`.
+  `PLACE_ME_CORS_ALLOWED_ORIGINS`.
