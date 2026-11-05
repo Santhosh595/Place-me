@@ -22,7 +22,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use sqlx::Row;
 
-use career_os_db::repo_trust::{self, BlockedDomain, TrustRepo, TrustReport, TrustState};
+use place_me_db::repo_trust::{self, BlockedDomain, TrustRepo, TrustReport, TrustState};
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -73,7 +73,7 @@ pub async fn list_quarantine(
         for row in query
             .fetch_all(&state.pool)
             .await
-            .map_err(|e| ApiError::from(career_os_db::DbError::Query(e.to_string())))?
+            .map_err(|e| ApiError::from(place_me_db::DbError::Query(e.to_string())))?
         {
             use sqlx::Row;
             labels.insert(
@@ -122,7 +122,7 @@ pub async fn release(
     let before = r
         .get_state(&id)
         .await?
-        .ok_or_else(|| ApiError::from(career_os_db::DbError::not_found("opportunity", &id)))?;
+        .ok_or_else(|| ApiError::from(place_me_db::DbError::not_found("opportunity", &id)))?;
     r.set_quarantined(&id, false).await?;
     let after = r.get_state(&id).await?;
     Ok(Json(json!({
@@ -172,9 +172,9 @@ pub async fn confirm_scam(
         .bind(&id)
         .fetch_optional(&state.pool)
         .await
-        .map_err(|e| career_os_db::DbError::Query(e.to_string()))
+        .map_err(|e| place_me_db::DbError::Query(e.to_string()))
         .map_err(ApiError::from)?
-        .ok_or_else(|| ApiError::from(career_os_db::DbError::not_found("opportunity", &id)))?;
+        .ok_or_else(|| ApiError::from(place_me_db::DbError::not_found("opportunity", &id)))?;
 
     let url: String = opp.get("url");
     let domain = repo_trust::extract_domain(&url);
