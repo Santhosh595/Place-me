@@ -54,10 +54,10 @@ pub mod simplifyjobs;
 pub mod studentperks;
 pub mod unstop;
 pub mod workingnomads;
-use career_os_core::enums::{Ats, ConnectorKind, SourceType};
-use career_os_core::error::Error;
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult};
+use place_me_core::enums::{Ats, ConnectorKind, SourceType};
+use place_me_core::error::Error;
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult};
 /// Everything needed to build a connector from a source row.
 #[derive(Debug, Clone)]
 pub struct ConnectorSpec {
@@ -79,7 +79,7 @@ fn config_tz(spec: &ConnectorSpec) -> chrono_tz::Tz {
         .and_then(|v| v.as_str())
         .and_then(|s| s.parse::<chrono_tz::Tz>().ok())
         .unwrap_or_else(|| {
-            career_os_core::config::DEFAULT_TIMEZONE
+            place_me_core::config::DEFAULT_TIMEZONE
                 .parse()
                 .expect("DEFAULT_TIMEZONE is a valid IANA zone")
         })
@@ -87,7 +87,7 @@ fn config_tz(spec: &ConnectorSpec) -> chrono_tz::Tz {
 
 /// Builds the connector for a source, or `None` for a type with no implementation.
 ///
-/// `None` rather than an error: `career-os verify` asks which sources have no
+/// `None` rather than an error: `place-me verify` asks which sources have no
 /// connector, and a list of those is the useful answer.
 pub fn build(spec: &ConnectorSpec) -> Option<Box<dyn Connector>> {
     match spec.source_type {
@@ -165,7 +165,7 @@ pub fn build(spec: &ConnectorSpec) -> Option<Box<dyn Connector>> {
         SourceType::Import | SourceType::Picoctf => None,
     }
 }
-/// Every connector id, for `career-os doctor`.
+/// Every connector id, for `place-me doctor`.
 pub const CONNECTOR_IDS: [&str; 19] = [
     "github",
     "leetcode",
