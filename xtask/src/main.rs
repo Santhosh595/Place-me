@@ -1,4 +1,4 @@
-//! Task runner for Career OS.
+//! Task runner for Place Me.
 //!
 //! One binary for the things that are awkward as shell aliases: a single `verify`
 //! that runs everything CI runs, and a `perf` that measures the build so a
