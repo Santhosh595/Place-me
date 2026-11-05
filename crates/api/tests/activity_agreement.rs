@@ -6,7 +6,7 @@
 //! 1. **Seed rows are invisible.** The live database reported a 21-day streak and
 //!    a repeating 3/2/1 bar pattern while `/sources` said every source was
 //!    `enabled: false` with `lastSuccessAt: null`. The numbers were real; the data
-//!    was `career-os seed` output.
+//!    was `place-me seed` output.
 //! 2. **The endpoints agree.** Before the query layer, four handlers called the
 //!    activity repository independently with their own windows, so agreement was a
 //!    coincidence rather than a property.
@@ -22,8 +22,8 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 // ------------------------------------------------------------------ fixtures
 
@@ -34,7 +34,7 @@ use career_os_core::config::Config;
 /// production database. Migrations run explicitly because the flag columns A5 adds
 /// arrive in migration 0008 and an unmigrated pool has no `is_seed` at all.
 async fn migrated_pool() -> sqlx::SqlitePool {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     sqlx::migrate!("../db/migrations")
@@ -298,8 +298,8 @@ async fn summary_and_streaks_agree_per_source() {
     }
 
     // And the layer itself, read directly, matches what the endpoints served.
-    let query = career_os_api::activity_query::ActivityQuery::new(
-        career_os_db::repo_activity::SqliteActivityRepo::new(
+    let query = place_me_api::activity_query::ActivityQuery::new(
+        place_me_db::repo_activity::SqliteActivityRepo::new(
             sqlx::SqlitePool::connect_lazy("sqlite::memory:").expect("lazy"),
         ),
         chrono::Utc::now().date_naive(),
@@ -391,8 +391,8 @@ async fn the_layer_and_the_endpoint_report_the_same_numbers() {
     // colliding on the unique (source, date).
     activity(&pool, &id(104), "picoctf", &days_ago(0), 50, true).await;
 
-    let snap = career_os_api::activity_query::ActivityQuery::new(
-        career_os_db::repo_activity::SqliteActivityRepo::new(pool.clone()),
+    let snap = place_me_api::activity_query::ActivityQuery::new(
+        place_me_db::repo_activity::SqliteActivityRepo::new(pool.clone()),
         days_ago(0).parse::<chrono::NaiveDate>().expect("date"),
     )
     .read()
