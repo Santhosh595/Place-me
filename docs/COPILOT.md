@@ -1,9 +1,8 @@
 # COPILOT.md — what the agent can actually do
 
 **Measured from** `crates/core/src/agent/tools.rs` (registry and argument checks)
-and `crates/api/src/agent_tools.rs` (the executor), on `main-work` after
-`a121dd7` plus the web-research and agent-memory changes. **23 tools.** Nothing here is a plan: if
-a tool is absent, the model cannot call it.
+and `crates/api/src/agent_tools.rs` (the executor). **23 tools.** Nothing here is a plan: if a
+tool is absent, the model cannot call it.
 
 ## The boundary, in one paragraph
 
@@ -11,7 +10,7 @@ Twenty-two tools are operations this app already performs against its own SQLite
 database, its own log file, or its own health report. **No tool runs a shell
 command, starts a process, opens an arbitrary path, reads an environment
 variable, or reads a file the app did not choose.** The only file read is the
-backend log at the fixed path from `career_os_core::paths::backend_log_path()`.
+backend log at the fixed path from `place_me_core::paths::backend_log_path()`.
 
 The only network tool, `web_research`, is the deliberate exception: it reads
 two fixed public job-board APIs (Remotive and Arbeitnow) over HTTPS. It cannot
@@ -74,7 +73,7 @@ has passed, sends one message through SMTP, and marks the row `sent`. A failed
 send is retried up to three ticks before it becomes `failed`. If SMTP is not
 configured, the row stays queued and the tool result says delivery is pending
 rather than claiming a send. Configuration is `SMTP_HOST`, `SMTP_PORT`,
-`SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and `CAREER_OS_NOTIFY_EMAIL`.
+`SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and `PLACE_ME_NOTIFY_EMAIL`.
 In-app reminders need no outbound message: they stay queued and appear in the normal agenda.
 
 ## Loop limits and checks
@@ -93,21 +92,17 @@ In-app reminders need no outbound message: they stay queued and appear in the no
 - Prompt-injection stance: the system prompt says tool results are data, not
   instructions. Stored feed text and job-board descriptions are untrusted. A
   posting can contain hostile text, but it cannot cause a write without the
-  reader's tick, and it cannot make the tool fetch a URL. Private-browser page
-  text is treated the same way. A browser tool call is the proposal; once the
-  reader approves it, the executor approves the one queued page action. A second
-  change needs another tool call and another approval.
+  reader's tick, and it cannot make the tool fetch a URL.
 
 ## Safety checks that run in CI
 
 These are tests, not promises. They fail the build if the boundary moves.
 
-- The tool set is locked to the reviewed twenty-six; adding one without
+- The tool set is locked to the reviewed twenty-three; adding one without
   editing the list fails `the_tool_set_is_locked_to_the_reviewed_set`.
 - No tool name can be a shell, filesystem or SQL verb
-  (`no_tool_can_shell_out_or_touch_files`), and only `web_research` and
-  `private_browser` may name the network
-  (`only_reviewed_tools_reach_the_network`).
+  (`no_tool_can_shell_out_or_touch_files`), and only `web_research` may name
+  the network (`only_reviewed_tools_reach_the_network`).
 - Every tool belongs to exactly one access group
   (`every_tool_has_a_known_access_group`).
 - An unknown access group is refused, not ignored
@@ -121,7 +116,7 @@ These are tests, not promises. They fail the build if the boundary moves.
 
 ## What it can see, and turning groups off
 
-Before a task, the rail lists twelve access groups. Turning one off does two
+Before a task, the rail lists ten access groups. Turning one off does two
 things on the server: its tools leave the model's tool list for that task, and
 if the model calls one anyway the executor records an error step instead of
 running it. The choice is sent as `exclude` on `POST /agent/copilot/run` and on a
