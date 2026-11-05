@@ -3,7 +3,7 @@
 //! `Internal` deliberately carries a free-form string only. Anything that would
 //! leak internals to a client (SQL text, file paths, upstream response bodies)
 //! must be flattened into a `Detail` variant that renders a message safe to
-//! send over HTTP — see `ApiError` in `career-os-api`.
+//! send over HTTP — see `ApiError` in `place-me-api`.
 
 use std::fmt;
 
