@@ -9,13 +9,13 @@ use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 async fn app() -> axum::Router {
     router(AppState::new(
         Arc::new(Config::default()),
-        career_os_db::pool::open_in_memory()
+        place_me_db::pool::open_in_memory()
             .await
             .expect("in-memory db"),
     ))
