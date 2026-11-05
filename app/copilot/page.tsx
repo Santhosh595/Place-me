@@ -49,9 +49,7 @@ const ACCESS_GROUPS = [
   { id: "activity", label: "Activity" },
   { id: "installation", label: "Health and logs" },
   { id: "memory", label: "Memory" },
-  { id: "content", label: "Content Studio" },
   { id: "research", label: "Web research" },
-  { id: "browser", label: "Private browser" },
 ];
 
 const MAX_RUN_AGE_MS = 15 * 60 * 1000;
@@ -811,7 +809,7 @@ export default function CopilotPage() {
             It asks before changing.
           </>
         }
-        lede="An agent with twenty-six audited tools. Reads run immediately; changes pause as proposals and run once, after you approve them. One exception: a short memory note can save itself, and you can delete it in Settings."
+        lede="An agent with twenty-three audited tools. Reads run immediately; changes pause as proposals and run once, after you approve them. One exception: a short memory note can save itself, and you can delete it in Settings."
         aside={
           <div className="flex flex-col items-start gap-3 border-l border-line pl-6">
             <Badge tone={ready ? "solid" : "line"}>
@@ -1146,10 +1144,8 @@ export default function CopilotPage() {
                 <p className="mt-2 border-t border-line px-2 pt-2 text-[11px] leading-relaxed text-ink-3">
                   Web research sends only the role or skill query to Remotive and
                   Arbeitnow, two public job boards. It cannot fetch an arbitrary
-                  page, and it is limited to two calls per task. The private
-                  browser can only open a LinkedIn or X session you connected on
-                  the Private browser page, and every change waits for your
-                  approval. Both are off until external consent is granted.
+                  page, and it is limited to two calls per task. It is off until
+                  external consent is granted.
                 </p>
               </div>
             </Panel>
@@ -1160,7 +1156,7 @@ export default function CopilotPage() {
               <PanelHead label="Boundary" />
               <div className="flex flex-col divide-y divide-line">
                 {[
-                  ["26", "audited tools. No shell, no files. Two reviewed network tools: public job boards and your private browser."],
+                  ["23", "audited tools. No shell, no files. One reviewed network tool: public job boards."],
                   ["0", "writes run without a tick. Only a new goal may be pre-approved."],
                   ["6 KB", "cap on any single tool result."],
                 ].map(([value, line]) => (
