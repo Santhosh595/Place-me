@@ -34,9 +34,9 @@
 //! - The value is computed once per response from a single `now`, so every row on
 //!   a page agrees even if the response takes long enough to cross midnight.
 
-use career_os_core::location::bucket;
-use career_os_core::models::{Application, Opportunity, Page};
 use chrono::{DateTime, NaiveDate, Utc};
+use place_me_core::location::bucket;
+use place_me_core::models::{Application, Opportunity, Page};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -65,7 +65,7 @@ pub struct PerkRowView {
 }
 
 impl PerkRowView {
-    pub fn from_row(p: &career_os_db::repo_ops::Perk) -> Self {
+    pub fn from_row(p: &place_me_db::repo_ops::Perk) -> Self {
         Self {
             id: p.id.clone(),
             title: p.title.clone(),
@@ -260,7 +260,7 @@ impl OpportunityView {
 /// Matches `organizer` against the company table.
 ///
 /// Both sides go through the database's own canonical
-/// [`career_os_db::repo_track::name_key`] — lowercase, whitespace collapsed,
+/// [`place_me_db::repo_track::name_key`] — lowercase, whitespace collapsed,
 /// ends trimmed. Comparing with `eq_ignore_ascii_case` instead looks equivalent
 /// and is not: it leaves inner runs of whitespace significant, so an organizer
 /// of `"Acme   Corp"` fails to match a stored `"Acme Corp"`. Reusing the one
@@ -269,11 +269,11 @@ fn lookup_company(lookups: &Lookups, organizer: &str) -> Option<(String, String)
     if organizer.trim().is_empty() {
         return None;
     }
-    let needle = career_os_db::repo_track::name_key(organizer);
+    let needle = place_me_db::repo_track::name_key(organizer);
     lookups
         .companies
         .iter()
-        .find(|(_, name)| career_os_db::repo_track::name_key(name) == needle)
+        .find(|(_, name)| place_me_db::repo_track::name_key(name) == needle)
         // Return the stored name as the user entered it: it is a display
         // string, and the UI should not have to strip padding before rendering.
         .map(|(id, name)| (id.clone(), name.clone()))
@@ -292,7 +292,7 @@ fn days_left(deadline: &str, today: NaiveDate) -> Option<i64> {
     // `signed_duration_since(...).num_days()` itself while the closing-soon
     // window was computed in SQL. Two definitions of "how many days" is exactly
     // how the feed and a badge start disagreeing.
-    Some(career_os_core::clock::days_between(
+    Some(place_me_core::clock::days_between(
         today,
         parsed.date_naive(),
     ))
@@ -311,7 +311,7 @@ fn posted_days_ago(opp: &Opportunity, today: NaiveDate) -> Option<i64> {
             .ok()
             .map(|d| d.with_timezone(&Utc).date_naive()),
     }?;
-    Some(career_os_core::clock::days_between(date, today))
+    Some(place_me_core::clock::days_between(date, today))
 }
 
 /// Projects a whole page, computing `today` once.
@@ -430,14 +430,14 @@ pub fn applications(rows: &[Application], lookups: &Lookups) -> Vec<ApplicationV
 /// partial response is still correct, and the reason is logged rather than
 /// swallowed silently.
 pub async fn load_lookups(state: &crate::state::AppState) -> Lookups {
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone())
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone())
         .list()
         .await
         .unwrap_or_else(|e| {
             tracing::warn!("source lookup unavailable, names will be placeholders: {e}");
             Vec::new()
         });
-    let companies = career_os_db::repo_track::SqliteCompanyRepo::new(state.pool.clone())
+    let companies = place_me_db::repo_track::SqliteCompanyRepo::new(state.pool.clone())
         .list()
         .await
         .unwrap_or_else(|e| {
@@ -460,8 +460,8 @@ pub async fn load_lookups(state: &crate::state::AppState) -> Lookups {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::enums::{OpportunityStatus, OpportunityType, Verified};
-    use career_os_core::ids::{OpportunityId, SourceId};
+    use place_me_core::enums::{OpportunityStatus, OpportunityType, Verified};
+    use place_me_core::ids::{OpportunityId, SourceId};
 
     fn opp(deadline: Option<&str>) -> Opportunity {
         Opportunity {
