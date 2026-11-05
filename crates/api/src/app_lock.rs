@@ -1,7 +1,7 @@
 //! The optional whole-app password gate.
 //!
 //! This is not an account system. There is one reader, one password and one
-//! local database. The password exists for the case Career OS is installed on a
+//! local database. The password exists for the case Place Me is installed on a
 //! shared machine: closing the laptop or leaving the room should not hand the
 //! database to the next person.
 //!
@@ -22,13 +22,13 @@ use ring::pbkdf2;
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 
-use career_os_core::error::Error;
+use place_me_core::error::Error;
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
 const LOCK_FILE: &str = "app-lock.json";
-const COOKIE: &str = "career_os_session";
+const COOKIE: &str = "place_me_session";
 const SESSION_HOURS: i64 = 12;
 const ITERATIONS: u32 = 210_000;
 const SALT_BYTES: usize = 16;
@@ -458,8 +458,8 @@ mod tests {
 
     async fn state_with_dir(dir: &Path) -> AppState {
         let state = AppState::new(
-            Arc::new(career_os_core::config::Config::default()),
-            career_os_db::pool::open_in_memory()
+            Arc::new(place_me_core::config::Config::default()),
+            place_me_db::pool::open_in_memory()
                 .await
                 .expect("in-memory db"),
         );
@@ -468,7 +468,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "career-os-lock-{tag}-{}-{:?}",
+            "place-me-lock-{tag}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
