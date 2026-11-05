@@ -2,8 +2,8 @@ use chrono::{DateTime, Utc};
 use sqlx::sqlite::SqliteRow;
 use sqlx::SqlitePool;
 
-use career_os_core::ids::AgentScheduleId;
-use career_os_core::schedule::{AgentSchedule, ScheduleDraft};
+use place_me_core::ids::AgentScheduleId;
+use place_me_core::schedule::{AgentSchedule, ScheduleDraft};
 
 use crate::error::{DbError, Result};
 use crate::row::{flag, opt_string, string, string_list, wire_instant};
