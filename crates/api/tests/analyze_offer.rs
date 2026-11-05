@@ -18,8 +18,8 @@ use tower::ServiceExt;
 
 use std::sync::Arc;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 struct Ctx {
     router: axum::Router,
@@ -27,7 +27,7 @@ struct Ctx {
 }
 
 async fn fresh_db() -> Ctx {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
@@ -168,7 +168,7 @@ async fn a_valid_pdf_is_analysed_and_nothing_is_stored() {
     }
     // And no stray file was left on disk by the extraction step.
     assert!(
-        !std::env::temp_dir().join("career-os-upload").exists(),
+        !std::env::temp_dir().join("place-me-upload").exists(),
         "extraction must not write the upload to disk"
     );
 }
