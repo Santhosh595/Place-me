@@ -10,15 +10,15 @@
 use async_trait::async_trait;
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, get_json, pick};
 
 fn missing(reason: &str, field: &str) -> NormalizeError {
-    career_os_core::error::Error::Normalize {
+    place_me_core::error::Error::Normalize {
         reason: reason.to_string(),
         field: Some(field.to_string()),
     }
