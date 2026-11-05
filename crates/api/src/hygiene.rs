@@ -37,14 +37,6 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// handler future skipped the code that finishes the run.
 pub const AGENT_REQUEST_TIMEOUT: Duration = Duration::from_secs(610);
 
-/// Wall-clock cap for browser-worker routes.
-///
-/// Loading a real application page, classifying it, filling it and taking a
-/// screenshot is slower than a database read; the bridge itself allows 120 s.
-/// The ordinary 30 s cap aborted a prepare that was still running and left the
-/// worker holding an open browser.
-pub const BROWSER_REQUEST_TIMEOUT: Duration = Duration::from_secs(130);
-
 /// Headers that apply to every API response, including errors produced by the
 /// body and timeout guards above.
 ///
@@ -67,12 +59,6 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
 fn request_timeout(path: &str) -> Duration {
     if path.starts_with("/agent/") || path.starts_with("/api/agent/") {
         AGENT_REQUEST_TIMEOUT
-    } else if path.starts_with("/browser/")
-        || path.starts_with("/api/browser/")
-        || path.starts_with("/private-browser/")
-        || path.starts_with("/api/private-browser/")
-    {
-        BROWSER_REQUEST_TIMEOUT
     } else {
         REQUEST_TIMEOUT
     }
@@ -583,11 +569,6 @@ mod tests {
         assert_eq!(
             request_timeout("/api/agent/doctor/chat"),
             AGENT_REQUEST_TIMEOUT
-        );
-        assert_eq!(request_timeout("/browser/drafts"), BROWSER_REQUEST_TIMEOUT);
-        assert_eq!(
-            request_timeout("/api/browser/drafts/example/submit"),
-            BROWSER_REQUEST_TIMEOUT
         );
         assert_eq!(request_timeout("/opportunities"), REQUEST_TIMEOUT);
         assert_eq!(request_timeout("/agent"), REQUEST_TIMEOUT);
