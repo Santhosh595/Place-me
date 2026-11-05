@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use sqlx::Row;
 use sqlx::SqlitePool;
 
-use career_os_core::apps::AppCategory;
+use place_me_core::apps::AppCategory;
 
 use crate::error::{DbError, Result};
 use crate::row::{opt_string, string, wire_date, wire_instant};
@@ -104,7 +104,7 @@ impl SqliteAppRepo {
         .await
         .map_err(|e| {
             if e.to_string().contains("UNIQUE") {
-                DbError::from(career_os_core::error::Error::Conflict(
+                DbError::from(place_me_core::error::Error::Conflict(
                     "an app with that name already exists".into(),
                 ))
             } else {
