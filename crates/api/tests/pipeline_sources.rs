@@ -10,14 +10,14 @@
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use career_os_db::repo_ops::SqliteSourceRepo;
+use place_me_db::repo_ops::SqliteSourceRepo;
 use serde_json::Value;
 use tower::ServiceExt;
 
 use std::sync::Arc;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 struct Ctx {
     router: axum::Router,
@@ -25,7 +25,7 @@ struct Ctx {
 }
 
 async fn fresh_db() -> Ctx {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
@@ -69,7 +69,7 @@ async fn seed_source(pool: &sqlx::SqlitePool, name: &str, enabled: bool, schedul
         "INSERT INTO sources (id, type, name, enabled, schedule, config, created_at, updated_at)
          VALUES (?1, 'scrape', ?2, ?3, ?4, '{}', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
     )
-    .bind(career_os_core::ids::SourceId::new().0.to_string())
+    .bind(place_me_core::ids::SourceId::new().0.to_string())
     .bind(name)
     .bind(i64::from(enabled))
     .bind(schedule)
@@ -82,7 +82,7 @@ async fn seed_source(pool: &sqlx::SqlitePool, name: &str, enabled: bool, schedul
 ///
 /// Read back through the repository rather than parsed from the name: `SourceId` is a
 /// UUID newtype, so a readable test fixture name is not itself a valid id.
-async fn source_id(repo: &SqliteSourceRepo, name: &str) -> career_os_core::ids::SourceId {
+async fn source_id(repo: &SqliteSourceRepo, name: &str) -> place_me_core::ids::SourceId {
     repo.list()
         .await
         .expect("list sources")
