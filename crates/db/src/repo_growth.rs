@@ -7,7 +7,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use career_os_core::growth::{clean, clean_tags, GrowthInput, GrowthItem};
+use place_me_core::growth::{clean, clean_tags, GrowthInput, GrowthItem};
 
 use crate::error::{DbError, Result};
 use crate::row::{opt_string, string, wire_instant};
@@ -107,7 +107,7 @@ impl SqliteGrowthRepo {
         .execute(&self.pool)
         .await?;
         self.get(&id).await?.ok_or_else(|| {
-            DbError::from(career_os_core::error::Error::Internal(
+            DbError::from(place_me_core::error::Error::Internal(
                 "the growth record could not be read back after it was written".into(),
             ))
         })
@@ -182,7 +182,7 @@ impl SqliteGrowthRepo {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use career_os_core::growth::validate;
+    use place_me_core::growth::validate;
     use serde_json::json;
 
     async fn repo() -> SqliteGrowthRepo {
