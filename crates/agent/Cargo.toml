@@ -1,13 +1,13 @@
 [package]
-name = "career-os-agent"
+name = "place-me-agent"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "OpenAI-compatible client used by the Project Doctor and Career Copilot."
+description = "OpenAI-compatible client used by the Project Doctor and Place Me Copilot."
 
 [dependencies]
-career-os-core.workspace = true
+place-me-core.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
