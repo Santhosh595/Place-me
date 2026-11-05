@@ -10,7 +10,7 @@
 //! -- it was a coincidence waiting for someone to change one window.
 //!
 //! It also let synthetic rows through: the dashboard was reporting a 21-day streak
-//! from `career-os seed` data on a database where every connector was disabled.
+//! from `place-me seed` data on a database where every connector was disabled.
 //!
 //! # The guarantee
 //!
@@ -40,8 +40,8 @@ use std::sync::Arc;
 use chrono::NaiveDate;
 use serde::Serialize;
 
-use career_os_core::models::StreakStatus;
-use career_os_db::repo_activity::{Heatmap, SqliteActivityRepo};
+use place_me_core::models::StreakStatus;
+use place_me_db::repo_activity::{Heatmap, SqliteActivityRepo};
 
 /// How far back `totals`, `active_days` and `peak_day` look.
 const DEFAULT_WINDOW_DAYS: i64 = 7;
@@ -135,7 +135,7 @@ impl ActivityQuery {
     /// against a local SQLite file, running them in order on one connection is both
     /// cheaper than the coordination and gives a consistent view -- a collector
     /// writing between two of them cannot make the total disagree with the streak.
-    pub async fn read(&self) -> Result<ActivitySnapshot, career_os_db::error::DbError> {
+    pub async fn read(&self) -> Result<ActivitySnapshot, place_me_db::error::DbError> {
         let from = self.today - chrono::Duration::days(self.window_days - 1);
 
         let streak = self.repo.combined_streak(self.today).await?;
@@ -183,7 +183,7 @@ impl ActivityQuery {
     ///
     /// Separate from [`ActivityQuery::read`] because it needs its own range. It is
     /// here so "one layer" means one *place activity is read*, not one shape.
-    pub async fn heatmap(&self, days: i64) -> Result<Heatmap, career_os_db::error::DbError> {
+    pub async fn heatmap(&self, days: i64) -> Result<Heatmap, place_me_db::error::DbError> {
         let to = self.today;
         let from = to - chrono::Duration::days(days.clamp(1, 3650));
         self.repo.heatmap(from, to).await
