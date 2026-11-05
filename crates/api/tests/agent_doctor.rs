@@ -17,11 +17,11 @@ use http_body_util::BodyExt;
 use serde_json::json;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 async fn setup() -> (Router, sqlx::SqlitePool) {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
@@ -172,7 +172,7 @@ async fn the_report_lists_the_failed_job_and_a_retry_clears_it() {
 
 #[tokio::test]
 async fn the_log_tail_filters_by_level_and_is_bounded() {
-    let dir = std::env::temp_dir().join(format!("career-os-doctor-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("place-me-doctor-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("backend.log");
     let body = "\
@@ -181,7 +181,7 @@ async fn the_log_tail_filters_by_level_and_is_bounded() {
 2026-10-20T00:00:02.000000Z ERROR the feed failed
 ";
     std::fs::write(&path, body).unwrap();
-    std::env::set_var("CAREER_OS_LOG_FILE", &path);
+    std::env::set_var("PLACE_ME_LOG_FILE", &path);
 
     let (app, _pool) = setup().await;
 
@@ -216,7 +216,7 @@ async fn the_log_tail_filters_by_level_and_is_bounded() {
     assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.raw);
     assert_eq!(bad.body["error"]["field"], json!("level"));
 
-    std::env::remove_var("CAREER_OS_LOG_FILE");
+    std::env::remove_var("PLACE_ME_LOG_FILE");
     let _ = std::fs::remove_file(&path);
 }
 
