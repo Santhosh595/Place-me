@@ -3,7 +3,7 @@
 -- Two distinct kinds of non-user data end up in this database and conflating them
 -- is how a test row ends up in a weekly report:
 --
---   is_seed  demo data from `career-os seed-demo`. Legitimate to keep: it is how
+--   is_seed  demo data from `place-me seed-demo`. Legitimate to keep: it is how
 --             a new install shows something, and it is what the screenshots show.
 --             It must never reach a real report or a real user's counts.
 --   is_test  rows created by QA harnesses and probes. Never legitimate. These are
