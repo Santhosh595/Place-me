@@ -11,8 +11,8 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::ids::{MilestoneId, SkillId};
-use career_os_core::roadmap::{
+use place_me_core::ids::{MilestoneId, SkillId};
+use place_me_core::roadmap::{
     completed_fraction, template, week_label, week_range_ok, Milestone, MilestoneStatus,
     MilestoneTag, RoadmapTemplate, TEMPLATES,
 };
@@ -20,7 +20,7 @@ use career_os_core::roadmap::{
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-type Repo = career_os_db::repo_roadmap::SqliteMilestoneRepo;
+type Repo = place_me_db::repo_roadmap::SqliteMilestoneRepo;
 
 fn repo(state: &AppState) -> Repo {
     Repo::new(state.pool.clone())
@@ -211,7 +211,7 @@ pub async fn create(
     let created = repo(&state)
         .create(
             state.now(),
-            career_os_db::repo_roadmap::MilestoneInput {
+            place_me_db::repo_roadmap::MilestoneInput {
                 title: body.title.trim().to_string(),
                 description: body.description.trim().to_string(),
                 tag,
@@ -313,7 +313,7 @@ pub async fn patch(
         .patch(
             state.now(),
             id,
-            &career_os_db::repo_roadmap::MilestonePatch {
+            &place_me_db::repo_roadmap::MilestonePatch {
                 title: body.title.map(|t| t.trim().to_string()),
                 description: body.description.map(|d| d.trim().to_string()),
                 tag,
