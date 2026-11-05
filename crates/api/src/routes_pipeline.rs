@@ -24,10 +24,10 @@ use axum::Json;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use career_os_core::error::Error;
-use career_os_core::models::Source;
+use place_me_core::error::Error;
+use place_me_core::models::Source;
 
-use career_os_db::repo_ops::SqliteSourceRepo;
+use place_me_db::repo_ops::SqliteSourceRepo;
 
 use crate::error::ApiError;
 use crate::state::AppState;
@@ -130,7 +130,7 @@ fn pipeline_source(s: Source, collected: i64, now: DateTime<Utc>) -> PipelineSou
     // A disabled source has no next run. Returning a timestamp anyway is how a UI
     // ends up promising a sync that will never fire.
     let next_run_at = if s.enabled {
-        career_os_core::cron::next_after(&s.schedule, now).map(|t| t.to_rfc3339())
+        place_me_core::cron::next_after(&s.schedule, now).map(|t| t.to_rfc3339())
     } else {
         None
     };
@@ -164,8 +164,8 @@ mod tests {
         fails: i64,
     ) -> Source {
         Source {
-            id: career_os_core::ids::SourceId::new(),
-            r#type: career_os_core::enums::SourceType::Scrape,
+            id: place_me_core::ids::SourceId::new(),
+            r#type: place_me_core::enums::SourceType::Scrape,
             name: "s".into(),
             enabled,
             schedule: schedule.into(),
@@ -174,7 +174,7 @@ mod tests {
             last_success_at: ok.map(str::to_string),
             last_error: err.map(str::to_string),
             consecutive_failures: fails,
-            health: career_os_core::enums::SourceHealth::Ok,
+            health: place_me_core::enums::SourceHealth::Ok,
         }
     }
 
