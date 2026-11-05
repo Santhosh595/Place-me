@@ -1,13 +1,13 @@
 [package]
-name = "career-os-notify"
+name = "place-me-notify"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Notification channel adapters and digest builders for Career OS."
+description = "Notification channel adapters and digest builders for Place Me."
 
 [dependencies]
-career-os-core.workspace = true
+place-me-core.workspace = true
 async-trait.workspace = true
 chrono = { workspace = true, features = ["serde", "clock", "std"] }
 chrono-tz.workspace = true
