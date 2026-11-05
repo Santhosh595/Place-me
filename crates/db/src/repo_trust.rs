@@ -23,8 +23,8 @@ fn db(e: sqlx::Error) -> DbError {
 use uuid::Uuid;
 
 use crate::error::{DbError, Result};
-use career_os_trust::llm::ExplanationSource;
-use career_os_trust::types::Verdict;
+use place_me_trust::llm::ExplanationSource;
+use place_me_trust::types::Verdict;
 
 /// One analysis, ready to store.
 ///
@@ -51,8 +51,8 @@ pub struct Analysis<'a> {
 /// env-derived.
 #[derive(Clone, Copy)]
 pub struct TrustNetwork<'a> {
-    pub cache: &'a career_os_trust::DomainCache,
-    pub reputation: &'a career_os_trust::ReputationProviders,
+    pub cache: &'a place_me_trust::DomainCache,
+    pub reputation: &'a place_me_trust::ReputationProviders,
 }
 
 /// One row as it arrives from a connector or an import.
@@ -436,12 +436,12 @@ pub async fn analyze_ingested(
         }
     }
 
-    let request = career_os_trust::AnalyzeRequest {
+    let request = place_me_trust::AnalyzeRequest {
         url: (!url.trim().is_empty()).then(|| url.to_string()),
         message: format!("{}\n{}", item.title, item.message),
         ..Default::default()
     };
-    let mut analysis = career_os_trust::analyze(&request, net.cache, net.reputation).await;
+    let mut analysis = place_me_trust::analyze(&request, net.cache, net.reputation).await;
 
     if blocked_domain.is_some() {
         // A blocklist hit is a hard rule, so it floors the score regardless of what
@@ -451,7 +451,7 @@ pub async fn analyze_ingested(
         analysis.verdict = Verdict::Scam;
     }
     for r in &reasons {
-        if let Ok(parsed) = serde_json::from_value::<career_os_trust::types::Reason>(r.clone()) {
+        if let Ok(parsed) = serde_json::from_value::<place_me_trust::types::Reason>(r.clone()) {
             analysis.reasons.push(parsed);
         }
     }
@@ -550,11 +550,11 @@ pub async fn run_recheck(
             }
         }
 
-        let request = career_os_trust::AnalyzeRequest {
+        let request = place_me_trust::AnalyzeRequest {
             url: (!url.trim().is_empty()).then(|| url.clone()),
             ..Default::default()
         };
-        let analysis = career_os_trust::analyze(&request, net.cache, net.reputation).await;
+        let analysis = place_me_trust::analyze(&request, net.cache, net.reputation).await;
         let reasons: Vec<Value> = analysis
             .reasons
             .iter()
