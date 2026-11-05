@@ -15,15 +15,15 @@ use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::{json, Value};
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, looks_remote, parse_date, pick, pick_path};
 
 fn missing(reason: &str, field: &str) -> NormalizeError {
-    career_os_core::error::Error::Normalize {
+    place_me_core::error::Error::Normalize {
         reason: reason.to_string(),
         field: Some(field.to_string()),
     }
@@ -80,7 +80,7 @@ impl Connector for DevfolioConnector {
             let response = match response {
                 Ok(response) => response,
                 Err(error) => {
-                    let error = career_os_core::error::Error::connector_transient(
+                    let error = place_me_core::error::Error::connector_transient(
                         "devfolio",
                         format!("request to {ENDPOINT} ({bucket}) failed: {error}"),
                     );
@@ -97,7 +97,7 @@ impl Connector for DevfolioConnector {
             let bytes = match response.bytes().await {
                 Ok(bytes) => bytes,
                 Err(error) => {
-                    let error = career_os_core::error::Error::connector_transient(
+                    let error = place_me_core::error::Error::connector_transient(
                         "devfolio",
                         format!("reading {ENDPOINT} ({bucket}): {error}"),
                     );
@@ -108,7 +108,7 @@ impl Connector for DevfolioConnector {
             let payload: Value = match serde_json::from_slice(&bytes) {
                 Ok(payload) => payload,
                 Err(error) => {
-                    let error = career_os_core::error::Error::connector_transient(
+                    let error = place_me_core::error::Error::connector_transient(
                         "devfolio",
                         format!("{ENDPOINT} ({bucket}) was not JSON: {error}"),
                     );
@@ -124,7 +124,7 @@ impl Connector for DevfolioConnector {
 
         if raws.is_empty() {
             return Err(first_error.unwrap_or_else(|| {
-                career_os_core::error::Error::connector_transient(
+                place_me_core::error::Error::connector_transient(
                     "devfolio",
                     "the search proxy returned no open or upcoming hackathons",
                 )
