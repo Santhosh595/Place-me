@@ -1,10 +1,10 @@
 # stop.ps1 — stop the backend and frontend that run.ps1 started.
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$DataDir = if ($env:CAREER_OS_DATA_DIR) {
-    $env:CAREER_OS_DATA_DIR
+$DataDir = if ($env:PLACE_ME_DATA_DIR) {
+    $env:PLACE_ME_DATA_DIR
 } else {
-    Join-Path $env:LOCALAPPDATA "CareerOS\data"
+    Join-Path $env:LOCALAPPDATA "PlaceMe\data"
 }
 $PidFile = Join-Path $DataDir "run-pids.json"
 
@@ -28,7 +28,7 @@ function Stop-Tracked([int]$ProcessId, [string]$Expected) {
 }
 
 if ($tracked.backend) {
-    if (Stop-Tracked ([int]$tracked.backend) "career-os") { $stopped++ }
+    if (Stop-Tracked ([int]$tracked.backend) "place-me") { $stopped++ }
 }
 if ($tracked.frontend) {
     if (Stop-Tracked ([int]$tracked.frontend) "next") { $stopped++ }
