@@ -312,7 +312,7 @@ fn canonical_query_string(query: &str) -> String {
 /// This is a *syntactic* first pass: it rejects obvious non-HTTP schemes,
 /// credentials in the URL, and hosts that are literally a loopback/link-local
 /// name or address. The real protection is re-checking the resolved IP after
-/// redirects in `career-os-connectors`; DNS rebinding cannot be defeated by
+/// redirects in `place-me-connectors`; DNS rebinding cannot be defeated by
 /// string inspection alone, so this function is explicitly not sufficient on
 /// its own.
 pub fn is_obviously_unsafe_url(input: &str) -> bool {
