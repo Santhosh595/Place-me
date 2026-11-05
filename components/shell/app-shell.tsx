@@ -42,9 +42,9 @@ function StatusDot() {
 function Brand() {
   return (
     <Link href="/" className="group flex items-baseline gap-2">
-      <span className="text-[17px] font-semibold tracking-[-0.04em] text-ink">CAREER</span>
+      <span className="text-[17px] font-semibold tracking-[-0.04em] text-ink">PLACE</span>
       <span className="font-mono text-[11px] tracking-[0.2em] text-ink-3 transition-colors group-hover:text-accent">
-        OS
+        ME
       </span>
     </Link>
   );
@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <span className="h-1.5 w-1.5 bg-accent" aria-hidden />
           <span className="font-mono text-[8px] uppercase tracking-[0.3em] text-ink-3 [writing-mode:vertical-rl]">
-            Career OS
+            Place Me
           </span>
           <span className="h-1.5 w-1.5 border border-ink-3" aria-hidden />
         </button>
@@ -306,7 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="ml-auto flex items-center gap-4">
             <a
-              href="https://github.com/Santhosh595/career-os"
+              href="https://github.com/Santhosh595/place-me"
               target="_blank"
               rel="noreferrer"
               className="hidden items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3 transition-colors hover:text-ink sm:flex"
