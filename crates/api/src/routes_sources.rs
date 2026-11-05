@@ -22,12 +22,12 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
-use career_os_db::row::string as row_string;
+use place_me_db::row::string as row_string;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::enums::{SourceHealth, SourceType};
-use career_os_core::ids::SourceId;
-use career_os_core::models::{Source, SourcePatch};
+use place_me_core::enums::{SourceHealth, SourceType};
+use place_me_core::ids::SourceId;
+use place_me_core::models::{Source, SourcePatch};
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -325,7 +325,7 @@ pub async fn create_source(
         Some(expr) => {
             // Rejected at creation rather than at 00:00, when `is_due` quietly
             // returns false forever and the source simply never fires.
-            if career_os_core::cron::Cron::parse(expr).is_err() {
+            if place_me_core::cron::Cron::parse(expr).is_err() {
                 return Err(ApiError::unprocessable(
                     "schedule",
                     "that is not a cron expression this build understands",
@@ -365,7 +365,7 @@ pub async fn create_source(
         },
     };
 
-    career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone())
+    place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone())
         .upsert(&source)
         .await
         .map_err(ApiError::from)?;
@@ -451,7 +451,7 @@ pub struct QuickStartBody {
 }
 
 pub async fn quick_start(State(state): State<AppState>) -> ApiResult<Json<QuickStartBody>> {
-    let repo = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
     let existing = repo.list().await.map_err(ApiError::from)?;
     let mut created = 0usize;
     let mut reenabled = 0usize;
@@ -484,7 +484,7 @@ pub async fn quick_start(State(state): State<AppState>) -> ApiResult<Json<QuickS
             r#type: source_type,
             name: kind.label.clone(),
             enabled: true,
-            schedule: career_os_connectors::default_schedule(source_type).to_string(),
+            schedule: place_me_connectors::default_schedule(source_type).to_string(),
             config: serde_json::json!({}),
             last_run_at: None,
             last_success_at: None,
@@ -517,7 +517,7 @@ pub async fn quick_start(State(state): State<AppState>) -> ApiResult<Json<QuickS
             r#type: SourceType::Rss,
             name: (*name).to_string(),
             enabled: true,
-            schedule: career_os_connectors::default_schedule(SourceType::Rss).to_string(),
+            schedule: place_me_connectors::default_schedule(SourceType::Rss).to_string(),
             config: serde_json::json!({ "url": url }),
             last_run_at: None,
             last_success_at: None,
@@ -570,20 +570,20 @@ pub async fn sync_all(State(state): State<AppState>) -> ApiResult<Json<SyncAllBo
 }
 
 async fn queue_enabled(state: &AppState) -> ApiResult<SyncAllBody> {
-    let sources = career_os_db::repo_ops::SqliteSourceRepo::new(state.pool.clone())
+    let sources = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone())
         .list()
         .await
         .map_err(ApiError::from)?;
 
     let enabled: Vec<_> = sources.into_iter().filter(|s| s.enabled).collect();
-    let jobs = career_os_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
+    let jobs = place_me_db::repo_ops::SqliteJobRepo::new(state.pool.clone());
     let mut ids = Vec::new();
 
     for s in &enabled {
         match jobs
             .enqueue_at_for(
-                career_os_core::enums::JobKind::Sync,
-                serde_json::to_value(career_os_jobs::JobPayload::source(s.id)).unwrap_or_default(),
+                place_me_core::enums::JobKind::Sync,
+                serde_json::to_value(place_me_jobs::JobPayload::source(s.id)).unwrap_or_default(),
                 state.now(),
                 s.id.0.to_string(),
             )
@@ -600,7 +600,7 @@ async fn queue_enabled(state: &AppState) -> ApiResult<SyncAllBody> {
     // moment we learn an opportunity has ended is the moment we know it can be
     // removed, so tying the two keeps the table from growing between presses.
     let (expired_deleted, expired_kept) =
-        career_os_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone())
+        place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone())
             .purge_expired_untracked(state.now())
             .await
             .map_err(ApiError::from)?;
