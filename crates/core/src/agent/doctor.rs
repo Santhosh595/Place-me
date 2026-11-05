@@ -435,7 +435,7 @@ impl ChatInput {
 pub fn system_prompt(report: &DoctorReport) -> String {
     let facts = serde_json::to_string_pretty(report).unwrap_or_else(|_| "{}".to_string());
     format!(
-        "You are the Project Doctor inside CAREER_OS, a local single-user app. \
+        "You are the Project Doctor inside PLACE_ME, a local single-user app. \
 You explain this installation to its owner. Answer only from the facts below; \
 if the facts do not cover the question, say so and name what is missing. Never \
 invent a problem, a log line or a metric. You cannot run commands; to change \
@@ -484,7 +484,7 @@ mod tests {
 
     #[test]
     fn a_missing_log_is_an_empty_tail_not_an_error() {
-        let tail = tail_log_file(Path::new("/nonexistent/career-os.log"), LogLevel::Warn, 10)
+        let tail = tail_log_file(Path::new("/nonexistent/place-me.log"), LogLevel::Warn, 10)
             .expect("a missing file is not an error");
         assert!(tail.lines.is_empty());
         assert!(!tail.truncated);
@@ -492,7 +492,7 @@ mod tests {
 
     #[test]
     fn the_tail_is_bounded_and_says_so_when_it_drops_lines() {
-        let dir = std::env::temp_dir().join(format!("career-os-log-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("place-me-log-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("t.log");
         let mut body = String::new();
