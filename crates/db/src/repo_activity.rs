@@ -9,12 +9,12 @@ use async_trait::async_trait;
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use sqlx::{Row, SqlitePool};
 
-use career_os_core as core;
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::{Activity, Goal, RepoCacheEntry, StreakStatus};
-use career_os_core::streak::{compute_combined_streak, compute_streak, Streak};
-use career_os_core::traits::ActivityRepo;
+use place_me_core as core;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::{Activity, Goal, RepoCacheEntry, StreakStatus};
+use place_me_core::streak::{compute_combined_streak, compute_streak, Streak};
+use place_me_core::traits::ActivityRepo;
 
 use crate::error::Result;
 use crate::row::*;
