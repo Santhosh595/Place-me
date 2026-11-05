@@ -15,11 +15,11 @@ use http_body_util::BodyExt;
 use serde_json::json;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 async fn setup() -> (Router, sqlx::SqlitePool) {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
     let state = AppState::new(Arc::new(Config::default()), pool.clone());
@@ -1093,17 +1093,17 @@ async fn two_follow_ups_at_once_append_once() {
 
 async fn seed_opportunity(
     pool: &sqlx::SqlitePool,
-    status: career_os_core::enums::OpportunityStatus,
-) -> (career_os_core::ids::OpportunityId, String, String) {
-    use career_os_core::enums::{OpportunityType, Verified};
-    use career_os_core::ids::{OpportunityId, SourceId};
-    use career_os_core::models::Opportunity;
+    status: place_me_core::enums::OpportunityStatus,
+) -> (place_me_core::ids::OpportunityId, String, String) {
+    use place_me_core::enums::{OpportunityType, Verified};
+    use place_me_core::ids::{OpportunityId, SourceId};
+    use place_me_core::models::Opportunity;
 
     let id = OpportunityId::new();
     let title = "Backend Intern".to_string();
     let organizer = "Acme Labs".to_string();
     let url = format!("https://example.com/roles/{id}");
-    career_os_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
+    place_me_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone())
         .upsert_batch(&[Opportunity {
             id,
             r#type: OpportunityType::Internship,
@@ -1139,7 +1139,7 @@ async fn seed_opportunity(
 async fn the_agent_can_track_an_application_from_the_feed() {
     let (app, pool) = setup().await;
     let (opportunity, title, company) =
-        seed_opportunity(&pool, career_os_core::enums::OpportunityStatus::Active).await;
+        seed_opportunity(&pool, place_me_core::enums::OpportunityStatus::Active).await;
     let (base, _) = stub_agent_server(
         "add_application",
         json!({"opportunityId": opportunity.to_string(), "status": "applied"}),
@@ -1244,7 +1244,7 @@ async fn the_agent_can_move_an_application_forward() {
 async fn saving_an_applied_opportunity_is_an_error_and_changes_nothing() {
     let (app, pool) = setup().await;
     let (opportunity, _, _) =
-        seed_opportunity(&pool, career_os_core::enums::OpportunityStatus::Applied).await;
+        seed_opportunity(&pool, place_me_core::enums::OpportunityStatus::Applied).await;
     let (base, _) =
         stub_agent_server("save_opportunity", json!({"id": opportunity.to_string()})).await;
     configure_agent(&app, &base).await;
