@@ -1,13 +1,13 @@
 [package]
-name = "career-os-jobs"
+name = "place-me-jobs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Persistent job queue, cron scheduler and retry policy for Career OS."
+description = "Persistent job queue, cron scheduler and retry policy for Place Me."
 
 [dependencies]
-career-os-core.workspace = true
+place-me-core.workspace = true
 async-trait.workspace = true
 chrono = { workspace = true, features = ["serde", "clock", "std"] }
 serde.workspace = true
