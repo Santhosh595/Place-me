@@ -331,7 +331,7 @@ fn private_temp_dir() -> std::io::Result<std::path::PathBuf> {
             .as_nanos();
         let serial = TEMP_DIR_COUNTER.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "career-os-analyze-{}-{nonce}-{serial}",
+            "place-me-analyze-{}-{nonce}-{serial}",
             std::process::id()
         ));
         #[cfg(unix)]
