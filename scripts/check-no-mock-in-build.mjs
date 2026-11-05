@@ -10,7 +10,7 @@ import { join, relative } from "node:path";
 const ROOT = process.cwd();
 const SCAN_DIRS = ["app", "components", "lib"];
 const BANNED = [
-  "NEXT_PUBLIC_CAREER_OS_MOCK",
+  "NEXT_PUBLIC_PLACE_ME_MOCK",
   "lib/contract/mock",
   "lib/mock/data",
   "/mock-data",
