@@ -28,7 +28,7 @@ use std::time::Duration;
 pub use extract::{ExtractError, Extracted, Method};
 pub use sniff::{Detected, Rejection};
 
-use career_os_trust::{
+use place_me_trust::{
     AnalyzeRequest, AnalyzeResponse, DomainCache, Reason, ReputationProviders, Verdict,
 };
 
@@ -64,7 +64,7 @@ const LOW_CONFIDENCE_CHARS: usize = 40;
 #[derive(Clone)]
 pub struct Analyzer {
     pub max_bytes: u64,
-    pub llm: Option<career_os_trust::LlmConfig>,
+    pub llm: Option<place_me_trust::LlmConfig>,
     pub http: reqwest::Client,
 }
 
@@ -90,17 +90,17 @@ impl Analyzer {
     /// Build the server-side analyzer.
     ///
     /// The LLM layer is off unless the operator both configured a provider and
-    /// set `CAREER_OS_LLM_CONSENT=1`. A key alone is not consent: the offer text
+    /// set `PLACE_ME_LLM_CONSENT=1`. A key alone is not consent: the offer text
     /// is the reader's data, and an env var can be inherited from a shell or a
     /// deployment template without the reader ever agreeing to send it.
     pub fn from_env() -> Self {
         let consented = matches!(
-            std::env::var("CAREER_OS_LLM_CONSENT").as_deref(),
+            std::env::var("PLACE_ME_LLM_CONSENT").as_deref(),
             Ok("1" | "true" | "yes")
         );
         Self {
             llm: if consented {
-                career_os_trust::LlmConfig::from_env()
+                place_me_trust::LlmConfig::from_env()
             } else {
                 None
             },
@@ -118,7 +118,7 @@ impl Default for Analyzer {
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(20))
                 .connect_timeout(Duration::from_secs(10))
-                .user_agent(concat!("career-os/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("place-me/", env!("CARGO_PKG_VERSION")))
                 .build()
                 // A client that cannot be built would panic at startup; degrade to
                 // rules-only rather than taking the server down.
@@ -164,10 +164,10 @@ impl Analyzer {
             company,
             known_companies: Vec::new(),
         };
-        let rules = career_os_trust::analyze(&req, cache, rep).await;
+        let rules = place_me_trust::analyze(&req, cache, rep).await;
 
         let mut verdict =
-            match career_os_trust::llm::explain(self.llm.as_ref(), &self.http, &text, "", &rules)
+            match place_me_trust::llm::explain(self.llm.as_ref(), &self.http, &text, "", &rules)
                 .await
             {
                 Ok(Some(a)) => {
@@ -270,27 +270,27 @@ mod egress_tests {
     #[test]
     fn a_key_alone_does_not_consent_to_sending_offer_text() {
         let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        set("CAREER_OS_LLM_API_KEY", "sk-test");
-        set("CAREER_OS_LLM_BASE_URL", "http://127.0.0.1:9999/v1");
-        set("CAREER_OS_LLM_MODEL", "test-model");
+        set("PLACE_ME_LLM_API_KEY", "sk-test");
+        set("PLACE_ME_LLM_BASE_URL", "http://127.0.0.1:9999/v1");
+        set("PLACE_ME_LLM_MODEL", "test-model");
         // SAFETY: guarded by ENV_LOCK.
-        unsafe { std::env::remove_var("CAREER_OS_LLM_CONSENT") };
+        unsafe { std::env::remove_var("PLACE_ME_LLM_CONSENT") };
         assert!(
             Analyzer::from_env().llm.is_none(),
             "a key without consent must leave the model off"
         );
 
-        set("CAREER_OS_LLM_CONSENT", "1");
+        set("PLACE_ME_LLM_CONSENT", "1");
         assert!(
             Analyzer::from_env().llm.is_some(),
             "explicit consent plus a key enables it"
         );
 
         unsafe {
-            std::env::remove_var("CAREER_OS_LLM_CONSENT");
-            std::env::remove_var("CAREER_OS_LLM_API_KEY");
-            std::env::remove_var("CAREER_OS_LLM_BASE_URL");
-            std::env::remove_var("CAREER_OS_LLM_MODEL");
+            std::env::remove_var("PLACE_ME_LLM_CONSENT");
+            std::env::remove_var("PLACE_ME_LLM_API_KEY");
+            std::env::remove_var("PLACE_ME_LLM_BASE_URL");
+            std::env::remove_var("PLACE_ME_LLM_MODEL");
         }
     }
 }
