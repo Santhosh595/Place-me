@@ -16,8 +16,8 @@ use chrono::{DateTime, Utc};
 use sqlx::Row;
 use sqlx::SqlitePool;
 
-use career_os_core::ids::{MilestoneId, SkillId};
-use career_os_core::roadmap::{
+use place_me_core::ids::{MilestoneId, SkillId};
+use place_me_core::roadmap::{
     completed_fraction, template, Milestone, MilestoneStatus, MilestoneTag, RoadmapTemplate,
 };
 
@@ -145,7 +145,7 @@ impl SqliteMilestoneRepo {
         .execute(&self.pool)
         .await?;
         self.get(id).await?.ok_or_else(|| {
-            DbError::from(career_os_core::error::Error::Validation {
+            DbError::from(place_me_core::error::Error::Validation {
                 entity: "milestone",
                 field: "id",
                 reason: "the milestone could not be read back after it was written".to_string(),
