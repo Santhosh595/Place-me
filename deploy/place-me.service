@@ -1,6 +1,6 @@
 [Unit]
-Description=Career OS API
-Documentation=https://github.com/Santhosh595/career-os
+Description=Place Me API
+Documentation=https://github.com/Santhosh595/place-me
 After=network-online.target
 Wants=network-online.target
 
@@ -8,17 +8,17 @@ Wants=network-online.target
 Type=simple
 User=career
 Group=career
-WorkingDirectory=/opt/career-os
-EnvironmentFile=/etc/career-os/career-os.env
+WorkingDirectory=/opt/place-me
+EnvironmentFile=/etc/place-me/place-me.env
 Environment=APP_ENV=production
-Environment=CAREER_OS_DATA_DIR=/var/lib/career-os
-ExecStart=/opt/career-os/target/release/career-os --bind 127.0.0.1:4000 start
+Environment=PLACE_ME_DATA_DIR=/var/lib/place-me
+ExecStart=/opt/place-me/target/release/place-me --bind 127.0.0.1:4000 start
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
 LimitNOFILE=65535
 UMask=0077
-StateDirectory=career-os
+StateDirectory=place-me
 StateDirectoryMode=0700
 NoNewPrivileges=true
 PrivateTmp=true
