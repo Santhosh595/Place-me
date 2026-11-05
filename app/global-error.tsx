@@ -22,7 +22,7 @@ export default function GlobalError({
             Error · shell failed
           </p>
           <h1 style={{ fontSize: "clamp(2.2rem, 7vw, 4rem)", lineHeight: 1, letterSpacing: "-0.05em", margin: "16px 0 0" }}>
-            Career OS could not start this screen.
+            Place Me could not start this screen.
           </h1>
           <p style={{ color: "#a6a6b0", lineHeight: 1.6, fontSize: 14, marginTop: 20 }}>
             The root layout failed before the workspace rendered. Retry, or reload the
