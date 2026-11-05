@@ -31,10 +31,10 @@ use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, looks_like_bot_check, looks_remote, parse_date, pick};
 use crate::robots::RobotsCache;
@@ -199,7 +199,7 @@ impl Connector for InternshalaConnector {
         // Checked before the request, not after: the point of the check is to never
         // send the disallowed request at all.
         if !self.robots.allowed(ctx, LISTING_URL).await {
-            return Err(career_os_core::error::Error::connector_permanent(
+            return Err(place_me_core::error::Error::connector_permanent(
                 "internshala",
                 format!("robots.txt disallows {LISTING_URL}"),
             ));
@@ -234,7 +234,7 @@ impl Connector for InternshalaConnector {
 
         if raws.is_empty() {
             return Err(last_error.unwrap_or_else(|| {
-                career_os_core::error::Error::connector_transient(
+                place_me_core::error::Error::connector_transient(
                     "internshala",
                     "listing pages had no application/ld+json internship ListItem URLs",
                 )
@@ -282,7 +282,7 @@ impl Connector for InternshalaConnector {
         let payload = &raw.payload;
 
         let title = pick(payload, &["title", "name"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "internship has no title".into(),
                 field: Some("title".into()),
             }
@@ -293,7 +293,7 @@ impl Connector for InternshalaConnector {
             .to_string();
 
         let url = pick(payload, &["apply_url", "url", "job_url"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "internship has no url".into(),
                 field: Some("url".into()),
             }
@@ -388,13 +388,13 @@ async fn fetch_bytes(ctx: &Ctx, url: &str, source: &str) -> Result<Vec<u8>, Conn
     // `ctx.http` directly, so the exact h2 reset documented in `http.rs`
     // still sank this source even though the fallback existed.
     let bytes = crate::http::get_bytes(ctx, url).await.map_err(|e| {
-        career_os_core::error::Error::connector_transient(
+        place_me_core::error::Error::connector_transient(
             source,
             format!("request to {url} failed: {e}"),
         )
     })?;
     if let Some(reason) = looks_like_bot_check(&bytes) {
-        return Err(career_os_core::error::Error::connector_transient(
+        return Err(place_me_core::error::Error::connector_transient(
             source,
             format!("upstream returned a bot-check page, not data: {reason}"),
         ));
@@ -744,7 +744,7 @@ mod tests {
 
     #[test]
     fn a_row_with_no_company_still_normalizes() {
-        let c = InternshalaConnector::new(career_os_core::ids::SourceId::new(), chrono_tz::UTC);
+        let c = InternshalaConnector::new(place_me_core::ids::SourceId::new(), chrono_tz::UTC);
         let raw = RawItem {
             external_id: Some("acme1234".into()),
             payload: serde_json::json!({
