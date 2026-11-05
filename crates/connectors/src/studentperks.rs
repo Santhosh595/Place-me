@@ -12,10 +12,10 @@
 use async_trait::async_trait;
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 const PERKS: &[(&str, &str, &str, &str)] = &[
     (
@@ -132,7 +132,7 @@ impl Connector for StudentPerksConnector {
             .payload
             .get("title")
             .and_then(Value::as_str)
-            .ok_or_else(|| career_os_core::error::Error::Normalize {
+            .ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "student perk has no title".into(),
                 field: Some("title".into()),
             })?;
@@ -140,7 +140,7 @@ impl Connector for StudentPerksConnector {
             .payload
             .get("url")
             .and_then(Value::as_str)
-            .ok_or_else(|| career_os_core::error::Error::Normalize {
+            .ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "student perk has no url".into(),
                 field: Some("url".into()),
             })?;
