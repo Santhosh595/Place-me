@@ -28,10 +28,10 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, get_bytes, parse_date, pick};
 
@@ -307,7 +307,7 @@ impl Connector for CtftimeConnector {
         let url = format!("{REST_ENDPOINT}?limit={}", self.limit);
         let body = get_bytes(ctx, &url).await?;
         let json: Value = serde_json::from_slice(&body).map_err(|e| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "ctftime",
                 format!("response was not JSON: {e}"),
             )
@@ -316,7 +316,7 @@ impl Connector for CtftimeConnector {
         // REST returns a bare array. Guard anyway: an error page that parses as
         // JSON would otherwise be reported as "healthy, zero events".
         let events = json.as_array().ok_or_else(|| {
-            career_os_core::error::Error::connector_transient(
+            place_me_core::error::Error::connector_transient(
                 "ctftime",
                 "expected a JSON array of events",
             )
@@ -328,11 +328,11 @@ impl Connector for CtftimeConnector {
     fn normalize(&self, raw: RawItem) -> Result<Normalized, NormalizeError> {
         let node = &raw.payload;
         let title =
-            pick(node, &["title"]).ok_or_else(|| career_os_core::error::Error::Normalize {
+            pick(node, &["title"]).ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "event has no title".into(),
                 field: Some("title".into()),
             })?;
-        let url = pick(node, &["url"]).ok_or_else(|| career_os_core::error::Error::Normalize {
+        let url = pick(node, &["url"]).ok_or_else(|| place_me_core::error::Error::Normalize {
             reason: "event has no url".into(),
             field: Some("url".into()),
         })?;
