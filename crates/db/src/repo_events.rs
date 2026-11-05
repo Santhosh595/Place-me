@@ -18,7 +18,7 @@
 use chrono::NaiveDate;
 use sqlx::SqlitePool;
 
-use career_os_core::enums::ActivitySource;
+use place_me_core::enums::ActivitySource;
 
 use crate::row::now_wire;
 use crate::row::wire_date;
@@ -102,7 +102,7 @@ impl SqliteEventRepo {
             "INSERT INTO events (id, kind, ref_id, summary, happened_at)
              VALUES (?, ?, ?, ?, ?)",
         )
-        .bind(career_os_core::ids::EventId::new().0.to_string())
+        .bind(place_me_core::ids::EventId::new().0.to_string())
         .bind(kind)
         .bind(ref_id)
         .bind(summary)
@@ -118,7 +118,7 @@ impl SqliteEventRepo {
                  is_seed = 0,
                  is_test = 0",
         )
-        .bind(career_os_core::ids::ActivityId::new().0.to_string())
+        .bind(place_me_core::ids::ActivityId::new().0.to_string())
         .bind(ActivitySource::Manual.as_str())
         .bind(wire_date(date))
         .execute(&mut *tx)
@@ -139,7 +139,7 @@ impl SqliteEventRepo {
             "INSERT INTO events (id, kind, ref_id, summary, happened_at)
              VALUES (?, ?, ?, ?, ?)",
         )
-        .bind(career_os_core::ids::EventId::new().0.to_string())
+        .bind(place_me_core::ids::EventId::new().0.to_string())
         .bind(kind)
         .bind(ref_id)
         .bind(summary)
