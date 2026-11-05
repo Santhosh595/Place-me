@@ -1,4 +1,4 @@
-# RUNBOOK — running Career OS
+# RUNBOOK — running Place Me
 
 The app is two processes: a Rust backend and a Next.js frontend. `run.sh` starts
 both, in order, and stops both on Ctrl-C.
@@ -6,21 +6,20 @@ both, in order, and stops both on Ctrl-C.
 ## Fresh install
 
 ```bash
-git clone https://github.com/Santhosh595/career-os.git ~/career-os
-cd ~/career-os
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh | bash
 ```
 
-The installer runs `npm ci`, builds the release backend and the production
-frontend, then starts both. It needs `git`, Rust, Node.js 20+ and npm. It does
-not seed demo rows, enable a source, or configure a provider. `CAREER_OS_DIR`
-changes the clone location when the installer is run outside a checkout;
-`--foreground` keeps it in the terminal; `--no-start` installs and builds only.
+The installer installs missing prerequisites, clones or updates `~/place-me`,
+runs `npm ci`, builds the release backend and the production frontend, creates
+a launcher, starts both processes, and opens the app. It does not seed demo
+rows, enable a source, or configure a provider. `PLACE_ME_DIR` changes the clone
+location; `--foreground` keeps it in the terminal; `--no-start` installs and
+builds only.
 
 ## Desktop launcher
 
-On a desktop session, `install.sh` writes a **Career OS** entry to the
-application menu and the desktop. The entry runs `bin/career-os-app`, which
+On a desktop session, `install.sh` writes a **Place Me** entry to the
+application menu and the desktop. The entry runs `bin/place-me-app`, which
 starts both processes on demand, waits for health, and opens the UI in a Chrome
 app window. Refresh the entry after moving the checkout:
 
@@ -28,17 +27,17 @@ app window. Refresh the entry after moving the checkout:
 ./scripts/install-desktop.sh
 ```
 
-The launcher is only a front end for the same `run.sh` stack; `career-os stop`
+The launcher is only a front end for the same `run.sh` stack; `place-me stop`
 still stops both processes.
 
-Add `--autostart` to start Career OS at login as well as adding the menu entry:
+Add `--autostart` to start Place Me at login as well as adding the menu entry:
 
 ```bash
 ./scripts/install-desktop.sh --autostart
 ```
 
-That writes `${XDG_CONFIG_HOME:-~/.config}/autostart/career-os.desktop`, creates
-`${CAREER_OS_DATA_DIR:-~/.local/share/career-os}` with mode `700`, and leaves the
+That writes `${XDG_CONFIG_HOME:-~/.config}/autostart/place-me.desktop`, creates
+`${PLACE_ME_DATA_DIR:-~/.local/share/place-me}` with mode `700`, and leaves the
 repository untouched. Remove the autostart file to turn login startup off.
 
 ## A second checkout
@@ -47,14 +46,14 @@ To run a second checkout beside the first, give it its own data directory,
 ports and browser profile. Nothing in the repository assumes one instance.
 
 ```bash
-export CAREER_OS_DATA_DIR="$HOME/.local/share/career-os-dev"
-export CAREER_OS_PORT=4100
+export PLACE_ME_DATA_DIR="$HOME/.local/share/place-me-dev"
+export PLACE_ME_PORT=4100
 export PORT=3100
 ./run.sh
 ```
 
-The browser profile must differ too. `bin/career-os-app` reads
-`CAREER_OS_CHROME_PROFILE`; without it, two instances on `127.0.0.1` share the
+The browser profile must differ too. `bin/place-me-app` reads
+`PLACE_ME_CHROME_PROFILE`; without it, two instances on `127.0.0.1` share the
 same cookies. Cookies are scoped by host, not port, so signing into one app
 lock would overwrite the other's session.
 
@@ -85,7 +84,7 @@ From a checkout, the equivalent is:
 
 `run.sh` will:
 
-1. build the Rust backend (`cargo build --release -p career-os-cli`),
+1. build the Rust backend (`cargo build --release -p place-me-cli`),
 2. start it on `127.0.0.1:4000`, creating and migrating SQLite on first use,
 3. run `npm ci` if `node_modules` is absent,
 4. `npm run build` the frontend (including the no-mock gate),
@@ -115,7 +114,7 @@ The checkout includes `install.ps1`, `run.ps1`, `stop.ps1`, and `update.ps1`.
 `install.ps1` runs `npm ci`, builds the release backend and frontend, and writes
 desktop and Start-menu shortcuts. `run.ps1` starts both processes, waits for
 `/health` and `/`, then opens a Chrome or Edge app window. Data is stored in
-`%LOCALAPPDATA%\CareerOS\data` and is preserved by `update.ps1`.
+`%LOCALAPPDATA%\PlaceMe\data` and is preserved by `update.ps1`.
 
 The Windows backend cross-compiles and links as a PE32+ executable, and a
 Windows CI job builds and tests the checkout. The PowerShell launcher and
@@ -125,13 +124,13 @@ updater have not been exercised end-to-end on a Windows machine.
 
 | Service | Address | Notes |
 |---|---|---|
-| Backend | `127.0.0.1:4000` | must match `CAREER_OS_API_ORIGIN` |
+| Backend | `127.0.0.1:4000` | must match `PLACE_ME_API_ORIGIN` |
 | Frontend | `127.0.0.1:3000` | override with `PORT` |
 
 If either port is already in use, `run.sh` refuses immediately and names the
 process holding it rather than half-starting.
 
-`run.sh` writes `${CAREER_OS_DATA_DIR}/run.pid` (the supervisor) and `run.pids`
+`run.sh` writes `${PLACE_ME_DATA_DIR}/run.pid` (the supervisor) and `run.pids`
 (the two children). Update and stop commands only signal PIDs from those files,
 and only after checking the process command line. It never kills by name.
 
@@ -155,17 +154,17 @@ The updater:
 The database and user files are never deleted or replaced.
 
 In-app apply is disabled unless the process starts with
-`CAREER_OS_SELF_UPDATE=1`. The **Updates** page always reports the current
+`PLACE_ME_SELF_UPDATE=1`. The **Updates** page always reports the current
 commit and available commits and shows the manual command.
 
 Automatic updates are off by default. To opt in, run from cron or a systemd
 timer:
 
 ```bash
-CAREER_OS_AUTO_UPDATE=1 CAREER_OS_UPDATE_INTERVAL=21600 scripts/auto-update.sh
+PLACE_ME_AUTO_UPDATE=1 PLACE_ME_UPDATE_INTERVAL=21600 scripts/auto-update.sh
 ```
 
-It checks first and applies only when behind. `CAREER_OS_UPDATE_INTERVAL` is in
+It checks first and applies only when behind. `PLACE_ME_UPDATE_INTERVAL` is in
 seconds (default 21600, six hours).
 
 ## Environment
@@ -176,41 +175,33 @@ app runs on loopback with SQLite in the per-OS data directory, timezone
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CAREER_OS_PORT` | `4000` | backend port |
-| `CAREER_OS_BIND` | `127.0.0.1:4000` | backend bind address |
-| `CAREER_OS_DATA_DIR` | per-OS | overrides the data directory |
-| `CAREER_OS_TIMEZONE` | `Asia/Kolkata` | deadline-window timezone |
-| `CAREER_OS_CLOSING_SOON_DAYS` | `7` | closing-soon window |
-| `CAREER_OS_API_ORIGIN` | `http://127.0.0.1:4000` | **build-time** frontend proxy target |
-| `CAREER_OS_AUTO_UPDATE` | `0` | opt-in automatic updates |
-| `CAREER_OS_UPDATE_INTERVAL` | `21600` | seconds between auto-update checks |
-| `CAREER_OS_SELF_UPDATE` | `0` | enables the in-app apply button |
-| `CAREER_OS_REPO_DIR` | process cwd | checkout inspected by `/updates` |
+| `PLACE_ME_PORT` | `4000` | backend port |
+| `PLACE_ME_BIND` | `127.0.0.1:4000` | backend bind address |
+| `PLACE_ME_DATA_DIR` | per-OS | overrides the data directory |
+| `PLACE_ME_TIMEZONE` | `Asia/Kolkata` | deadline-window timezone |
+| `PLACE_ME_CLOSING_SOON_DAYS` | `7` | closing-soon window |
+| `PLACE_ME_API_ORIGIN` | `http://127.0.0.1:4000` | **build-time** frontend proxy target |
+| `PLACE_ME_AUTO_UPDATE` | `0` | opt-in automatic updates |
+| `PLACE_ME_UPDATE_INTERVAL` | `21600` | seconds between auto-update checks |
+| `PLACE_ME_SELF_UPDATE` | `0` | enables the in-app apply button |
+| `PLACE_ME_REPO_DIR` | process cwd | checkout inspected by `/updates` |
 | `PORT` | `3000` | frontend port |
 | `API_KEY` | unset | required in production; unset means loopback-only |
 | `GITHUB_TOKEN` | unset | optional; GitHub works unauthenticated at a lower limit |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | unset | digest delivery |
-| `CAREER_OS_NOTIFY_DAILY_DIGEST_HOUR` | `8` | local hour the daily digest is sent |
-| `CAREER_OS_NOTIFY_WEEKLY_DIGEST_HOUR` | `9` | local hour the weekly digest is sent |
-| `CAREER_OS_NOTIFY_DAILY_DIGEST_WEEKDAY` | `7` | ISO weekday for the weekly digest, 1 = Monday … 7 = Sunday |
-| `CAREER_OS_NOTIFY_QUIET_HOURS_START` / `_END` | `23` / `7` | local quiet window; no digest is sent inside it |
-| `CAREER_OS_NOTIFY_DEDUPE_WINDOW_SECS` | `3600` | per-channel window in which an identical digest is not resent |
-| `CAREER_OS_NOTIFY_NTFY_TOPIC` | unset | ntfy topic; `NTFY_URL` supplies the server |
-| `CAREER_OS_NOTIFY_ENABLED` | `true` | set `false` to stop all digest sends without deleting credentials |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | unset | optional Gmail OAuth client; a pair saved in the UI overrides these |
-| `GOOGLE_REDIRECT_URI` | loopback callback | optional Gmail redirect override |
-| `CAREER_OS_FRONTEND_URL` | `http://127.0.0.1:3000` | where the Gmail callback returns |
-| `DEVTO_API_KEY` | unset | optional Dev.to publishing |
-| `HASHNODE_TOKEN` / `HASHNODE_PUBLICATION_ID` | unset | optional Hashnode publishing |
-| `LINKEDIN_ACCESS_TOKEN` / `LINKEDIN_AUTHOR_URN` | unset | optional LinkedIn text/image/video publishing |
-| `LINKEDIN_API_VERSION` | `202610` | optional LinkedIn versioned API header |
-| `X_ACCESS_TOKEN` | unset | optional X text/image/video publishing |
-| `CAREER_OS_BASE` | `http://127.0.0.1:3000` | target for `npm run check:smoke` |
+| `PLACE_ME_NOTIFY_DAILY_DIGEST_HOUR` | `8` | local hour the daily digest is sent |
+| `PLACE_ME_NOTIFY_WEEKLY_DIGEST_HOUR` | `9` | local hour the weekly digest is sent |
+| `PLACE_ME_NOTIFY_DAILY_DIGEST_WEEKDAY` | `7` | ISO weekday for the weekly digest, 1 = Monday … 7 = Sunday |
+| `PLACE_ME_NOTIFY_QUIET_HOURS_START` / `_END` | `23` / `7` | local quiet window; no digest is sent inside it |
+| `PLACE_ME_NOTIFY_DEDUPE_WINDOW_SECS` | `3600` | per-channel window in which an identical digest is not resent |
+| `PLACE_ME_NOTIFY_NTFY_TOPIC` | unset | ntfy topic; `NTFY_URL` supplies the server |
+| `PLACE_ME_NOTIFY_ENABLED` | `true` | set `false` to stop all digest sends without deleting credentials |
+| `PLACE_ME_BASE` | `http://127.0.0.1:3000` | target for `npm run check:smoke` |
 
 ### Email reminders
 
 Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and
-`CAREER_OS_NOTIFY_EMAIL` to enable delivery. Port 587 uses STARTTLS, 465 uses
+`PLACE_ME_NOTIFY_EMAIL` to enable delivery. Port 587 uses STARTTLS, 465 uses
 implicit TLS, and other ports negotiate opportunistically. The worker checks
 queued reminders on every tick; without these values the reminder stays queued
 and the agent says delivery is pending.
@@ -220,35 +211,19 @@ and the agent says delivery is pending.
 The digest scheduler runs beside the worker. In the configured local hour it
 builds the same payload as `GET /digest`, skips an empty digest or quiet hours,
 and sends to every configured channel (Telegram, SMTP, Discord, ntfy). Identical
-payloads are suppressed per channel for `CAREER_OS_NOTIFY_DEDUPE_WINDOW_SECS`;
+payloads are suppressed per channel for `PLACE_ME_NOTIFY_DEDUPE_WINDOW_SECS`;
 attempts, including failures, appear in `GET /deliveries`. Weekly wins if its
 hour and weekday collide with the daily hour. Local delivery and dedupe were
 measured against an ntfy listener; real provider round trips still need
 credentials.
 
-### Gmail (optional)
-
-Create a Google Cloud project, enable the Gmail API, and create an OAuth client
-of type **Desktop app**. Open **Integrations** and save the client ID and secret
-there; a stored pair overrides `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and
-needs no restart. Then press **Connect Gmail**. The callback defaults to
-`http://127.0.0.1:4000/integrations/gmail/callback`; a custom redirect must be
-an `http` loopback URL ending in `/integrations/gmail/callback`. The client pair
-is sealed in `gmail-credentials.bin`; the token is sealed in `gmail-token.bin`;
-both use `gmail-token.key` (mode `0600` on Unix). **Disconnect** removes the
-token and keeps the key while saved credentials remain. **Recent mail** reads
-message headers and snippets on demand; an access token within 60 seconds of
-expiry is refreshed and persisted. The OAuth exchange and refresh have not been
-run against Google in this environment because no client credentials are
-configured.
-
-### `CAREER_OS_API_ORIGIN` is read at BUILD time
+### `PLACE_ME_API_ORIGIN` is read at BUILD time
 
 `next.config.ts` is evaluated during `next build`; the catch-all rewrite is
 frozen into the output. Exporting the variable only when starting does nothing.
 
 ```bash
-CAREER_OS_API_ORIGIN=http://127.0.0.1:4000 npm run build
+PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run build
 PORT=3000 npm start
 ```
 
@@ -257,13 +232,13 @@ PORT=3000 npm start
 Default database path:
 
 ```text
-~/.local/share/career-os/career-os.db
+~/.local/share/place-me/place-me.db
 ```
 
 Override with `--db`:
 
 ```bash
-./target/release/career-os --db /path/to/my.db --bind 127.0.0.1:4000 start
+./target/release/place-me --db /path/to/my.db --bind 127.0.0.1:4000 start
 ```
 
 The database file, WAL, SHM and new backups are mode `600`.
@@ -271,21 +246,21 @@ The database file, WAL, SHM and new backups are mode `600`.
 ## Backend commands
 
 ```bash
-./target/release/career-os --help
-./target/release/career-os start
-./target/release/career-os doctor
-./target/release/career-os sync
-./target/release/career-os verify
-./target/release/career-os backup ~/backups/
+./target/release/place-me --help
+./target/release/place-me start
+./target/release/place-me doctor
+./target/release/place-me sync
+./target/release/place-me verify
+./target/release/place-me backup ~/backups/
 ```
 
 After `install.sh`, the wrapper is on `~/.local/bin`:
 
 ```bash
-career-os status
-career-os update
-career-os stop
-career-os open
+place-me status
+place-me update
+place-me stop
+place-me open
 ```
 
 `seed-demo` exists and writes demo rows. Do not run it against a database you
@@ -302,7 +277,7 @@ npm run build           # includes the no-mock gate
 With the stack running:
 
 ```bash
-CAREER_OS_BASE=http://127.0.0.1:3000 npm run check:smoke
+PLACE_ME_BASE=http://127.0.0.1:3000 npm run check:smoke
 ```
 
 The smoke test covers every page in dark/light at 1440 px and 390 px, checks
@@ -335,9 +310,3 @@ advertised, and drives create → Add to resume → delete for a hackathon.
 - Multi-user auth, roles and remote key storage.
 - Live model calls without a provider you configure.
 - Keyring-backed secret storage; API keys are plaintext in the local SQLite file.
-- Reading Gmail messages or acting on them. Gmail connect only stores a
-  read-only token.
-- Live LinkedIn or X video publishing. The code now uses LinkedIn's versioned
-  Videos/Posts APIs (MP4) and X's v2 chunked media flow (MP4/MOV), but no
-  platform credentials are configured here, so those calls are **not measured**.
-  Video processing can take up to five minutes and is reported on the post.
