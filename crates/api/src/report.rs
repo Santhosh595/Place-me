@@ -10,9 +10,9 @@ use axum::Json;
 use chrono::{Datelike, Duration, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use career_os_db::repo_activity::SqliteActivityRepo;
-use career_os_db::repo_opportunity::SqliteOpportunityRepo;
-use career_os_db::repo_track::SqliteGoalRepo;
+use place_me_db::repo_activity::SqliteActivityRepo;
+use place_me_db::repo_opportunity::SqliteOpportunityRepo;
+use place_me_db::repo_track::SqliteGoalRepo;
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -157,7 +157,7 @@ pub async fn report(
                 ),
                 (
                     axum::http::header::CONTENT_DISPOSITION,
-                    "attachment; filename=\"career-os-report.md\"",
+                    "attachment; filename=\"place-me-report.md\"",
                 ),
             ],
             report.markdown.clone(),
