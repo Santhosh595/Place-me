@@ -5,13 +5,13 @@ use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-use career_os_core as core;
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::*;
-use career_os_core::skills::Taxonomy;
-use career_os_core::traits::{ResourceRepo, SkillRepo};
-use career_os_core::urls::canonicalize;
+use place_me_core as core;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::*;
+use place_me_core::skills::Taxonomy;
+use place_me_core::traits::{ResourceRepo, SkillRepo};
+use place_me_core::urls::canonicalize;
 
 use crate::error::{DbError, Result};
 use crate::row::*;
@@ -32,7 +32,7 @@ impl SqliteSkillRepo {
         }
     }
 
-    /// Uses a caller-supplied taxonomy, which `career-os doctor` and the tests
+    /// Uses a caller-supplied taxonomy, which `place-me doctor` and the tests
     /// use to exercise a modified skill list.
     pub fn with_taxonomy(pool: SqlitePool, taxonomy: Taxonomy) -> Self {
         Self { pool, taxonomy }
@@ -135,7 +135,7 @@ impl SqliteSkillRepo {
             source: input.source,
             // A skill created straight into `done` counts as its first
             // completion, so the stamp is set here too.
-            completed_at: (input.status == career_os_core::enums::SkillStatus::Done)
+            completed_at: (input.status == place_me_core::enums::SkillStatus::Done)
                 .then(|| now.clone()),
             created_at: now.clone(),
             updated_at: now,
@@ -342,8 +342,8 @@ fn map_skill(row: &sqlx::sqlite::SqliteRow) -> Result<Skill> {
         notes: opt_string(row, "notes"),
         source: decode(E, "source", &string(row, "source"), SkillSource::parse)?,
         completed_at: opt_string(row, "completed_at"),
-        created_at: career_os_core::dates::to_wire(instant(row, E, "created_at")?),
-        updated_at: career_os_core::dates::to_wire(instant(row, E, "updated_at")?),
+        created_at: place_me_core::dates::to_wire(instant(row, E, "created_at")?),
+        updated_at: place_me_core::dates::to_wire(instant(row, E, "updated_at")?),
     })
 }
 
@@ -464,7 +464,7 @@ impl SqliteResourceRepo {
         if canonical.is_empty() {
             return Err(DbError::validation("resource", "url", "must not be empty"));
         }
-        if career_os_core::urls::is_obviously_unsafe_url(&canonical) {
+        if place_me_core::urls::is_obviously_unsafe_url(&canonical) {
             return Err(DbError::validation(
                 "resource",
                 "url",
@@ -493,7 +493,7 @@ impl SqliteResourceRepo {
             }
             if !input.skill_tags.is_empty() {
                 updated.skill_tags =
-                    career_os_core::dedupe::union(&prev.skill_tags, &input.skill_tags);
+                    place_me_core::dedupe::union(&prev.skill_tags, &input.skill_tags);
             }
             self.update(&updated).await?;
             return Ok(updated);
@@ -685,8 +685,8 @@ fn map_resource(row: &sqlx::sqlite::SqliteRow) -> Result<Resource> {
         favicon: opt_string(row, "favicon"),
         last_checked_at: opt_instant(row, E, "last_checked_at")?.map(wire_instant),
         link_ok: opt_flag(row, "link_ok"),
-        created_at: career_os_core::dates::to_wire(instant(row, E, "created_at")?),
-        updated_at: career_os_core::dates::to_wire(instant(row, E, "updated_at")?),
+        created_at: place_me_core::dates::to_wire(instant(row, E, "created_at")?),
+        updated_at: place_me_core::dates::to_wire(instant(row, E, "updated_at")?),
     })
 }
 
