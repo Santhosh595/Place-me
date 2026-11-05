@@ -759,7 +759,7 @@ fn a_bad_certificate_on_a_reachable_site_is_reported() {
 // must not depend on the network -- a test that fails on a train is a test that
 // gets deleted. Run explicitly:
 //
-//     cargo test -p career-os-trust -- --ignored real_txt_posture
+//     cargo test -p place-me-trust -- --ignored real_txt_posture
 //
 // `google.com` publishes both, and a domain without DMARC should come back
 // `Some(false)`. This is the only test that proves the hickory wiring works
