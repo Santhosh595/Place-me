@@ -17,8 +17,8 @@ use std::time::Duration;
 use chrono::{Datelike, Timelike};
 use tokio::sync::broadcast::Receiver;
 
-use career_os_core::config::NotifyConfig;
-use career_os_core::enums::DeliveryStatus;
+use place_me_core::config::NotifyConfig;
+use place_me_core::enums::DeliveryStatus;
 
 use crate::state::AppState;
 
@@ -87,7 +87,7 @@ pub(crate) async fn tick(state: &AppState) -> Result<(), String> {
         .map_err(|error| error.text())?;
     let digest = to_notify_digest(&view);
     let quiet = Some((config.quiet_hours_start, config.quiet_hours_end));
-    if !career_os_notify::should_send(&digest, false, &config, quiet, local.hour() as u8) {
+    if !place_me_notify::should_send(&digest, false, &config, quiet, local.hour() as u8) {
         return Ok(());
     }
 
@@ -105,23 +105,23 @@ pub(crate) async fn tick(state: &AppState) -> Result<(), String> {
 /// against a real local HTTP listener rather than a mock.
 pub(crate) async fn deliver_digest(
     state: &AppState,
-    digest: &career_os_notify::Digest,
-) -> Result<Vec<career_os_notify::SendOutcome>, String> {
+    digest: &place_me_notify::Digest,
+) -> Result<Vec<place_me_notify::SendOutcome>, String> {
     let config = state.config.notify.clone();
-    let repo = career_os_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone());
-    let ctx = career_os_notify::SendCtx {
+    let repo = place_me_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone());
+    let ctx = place_me_notify::SendCtx {
         http: state.http.clone(),
         config: config.clone(),
         production: !state.environment.leaks_internals(),
     };
-    let hash = career_os_notify::payload_hash(digest);
+    let hash = place_me_notify::payload_hash(digest);
     // A digest hour is a 60-minute window. Floors the dedupe window at one hour
     // so a deliberately short setting cannot turn one scheduled digest into a
     // notification every tick until the hour ends.
-    let window = career_os_notify::dedupe_window(&config).max(chrono::Duration::hours(1));
+    let window = place_me_notify::dedupe_window(&config).max(chrono::Duration::hours(1));
     let mut outcomes = Vec::new();
 
-    for notifier in career_os_notify::all_notifiers(&config)
+    for notifier in place_me_notify::all_notifiers(&config)
         .into_iter()
         .filter(|notifier| notifier.is_configured())
     {
@@ -156,15 +156,15 @@ pub(crate) async fn deliver_digest(
     Ok(outcomes)
 }
 
-pub(crate) fn to_notify_digest(view: &crate::routes::DigestBody) -> career_os_notify::Digest {
+pub(crate) fn to_notify_digest(view: &crate::routes::DigestBody) -> place_me_notify::Digest {
     let kind = match view.kind.as_str() {
         "weekly" => "weekly_digest",
         _ => "daily_digest",
     };
-    career_os_notify::Digest::new(kind, view.title.clone()).with_items(
+    place_me_notify::Digest::new(kind, view.title.clone()).with_items(
         view.items
             .iter()
-            .map(|item| career_os_notify::DigestItem {
+            .map(|item| place_me_notify::DigestItem {
                 label: item.label.clone(),
                 url: item.url.clone(),
                 detail: item.detail.clone(),
@@ -185,26 +185,26 @@ mod tests {
     use axum::Router;
 
     async fn state_with_ntfy(port: u16) -> AppState {
-        let config = career_os_core::config::Config {
+        let config = place_me_core::config::Config {
             notify: NotifyConfig {
                 enabled: true,
                 quiet_hours_start: 0,
                 quiet_hours_end: 0,
                 ntfy_url: Some(format!("http://127.0.0.1:{port}")),
-                ntfy_topic: Some("career-os".into()),
+                ntfy_topic: Some("place-me".into()),
                 ..Default::default()
             },
             ..Default::default()
         };
-        let pool = career_os_db::pool::open_in_memory()
+        let pool = place_me_db::pool::open_in_memory()
             .await
             .expect("in-memory db");
         AppState::new(Arc::new(config), pool)
     }
 
-    fn digest() -> career_os_notify::Digest {
-        career_os_notify::Digest::new("daily_digest", "Career OS — daily digest").with_items(vec![
-            career_os_notify::DigestItem::new("Closing soon", "https://example.invalid/role"),
+    fn digest() -> place_me_notify::Digest {
+        place_me_notify::Digest::new("daily_digest", "Place Me — daily digest").with_items(vec![
+            place_me_notify::DigestItem::new("Closing soon", "https://example.invalid/role"),
         ])
     }
 
@@ -226,7 +226,7 @@ mod tests {
     fn a_preview_becomes_a_notification_without_losing_items() {
         let view = crate::routes::DigestBody {
             kind: "daily".into(),
-            title: "Career OS — daily digest".into(),
+            title: "Place Me — daily digest".into(),
             items: vec![crate::routes::DigestItemBody {
                 label: "Closing soon".into(),
                 url: "https://example.invalid/role".into(),
