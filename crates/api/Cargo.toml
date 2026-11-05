@@ -1,22 +1,22 @@
 [package]
-name = "career-os-api"
+name = "place-me-api"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "axum routes, middleware and OpenAPI for Career OS."
+description = "axum routes, middleware and OpenAPI for Place Me."
 
 [dependencies]
-career-os-core.workspace = true
-career-os-connectors.workspace = true
-career-os-db.workspace = true
-career-os-jobs.workspace = true
-career-os-pipeline.workspace = true
-career-os-trust.workspace = true
-career-os-analyze.workspace = true
-career-os-agent.workspace = true
+place-me-core.workspace = true
+place-me-connectors.workspace = true
+place-me-db.workspace = true
+place-me-jobs.workspace = true
+place-me-pipeline.workspace = true
+place-me-trust.workspace = true
+place-me-analyze.workspace = true
+place-me-agent.workspace = true
 reqwest.workspace = true
-career-os-notify.workspace = true
+place-me-notify.workspace = true
 lopdf = "0.36.0"
 axum.workspace = true
 async-trait.workspace = true
