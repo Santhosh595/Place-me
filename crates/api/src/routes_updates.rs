@@ -5,7 +5,7 @@
 //! module only reports what a checkout knows and, when explicitly enabled,
 //! starts that script.
 //!
-//! Automatic updates are off by default. `CAREER_OS_AUTO_UPDATE=1` is the
+//! Automatic updates are off by default. `PLACE_ME_AUTO_UPDATE=1` is the
 //! documented opt-in for the timer in `scripts/auto-update.sh`; the API never
 //! applies an update on its own.
 
@@ -19,7 +19,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
 
-use career_os_core::error::Error;
+use place_me_core::error::Error;
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -56,7 +56,7 @@ pub struct UpdateStatus {
 }
 
 fn repo_dir() -> PathBuf {
-    std::env::var_os("CAREER_OS_REPO_DIR")
+    std::env::var_os("PLACE_ME_REPO_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 }
@@ -121,9 +121,9 @@ async fn collect(fetch: bool, state: &AppState) -> UpdateStatus {
         behind: 0,
         ahead: 0,
         commits: Vec::new(),
-        checked_at: career_os_core::dates::to_wire(state.now()),
-        auto_update: enabled("CAREER_OS_AUTO_UPDATE"),
-        self_update: enabled("CAREER_OS_SELF_UPDATE"),
+        checked_at: place_me_core::dates::to_wire(state.now()),
+        auto_update: enabled("PLACE_ME_AUTO_UPDATE"),
+        self_update: enabled("PLACE_ME_SELF_UPDATE"),
         update_command: update_command(),
         error: None,
     };
@@ -218,13 +218,13 @@ pub struct ApplyAccepted {
 }
 
 async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<ApplyAccepted>)> {
-    if !enabled("CAREER_OS_SELF_UPDATE") {
+    if !enabled("PLACE_ME_SELF_UPDATE") {
         return Err(ApiError::new(
             Error::validation(
                 "update",
                 "selfUpdate",
                 format!(
-                    "self-update is disabled. Run {} in the checkout, or set CAREER_OS_SELF_UPDATE=1 before starting the app.",
+                    "self-update is disabled. Run {} in the checkout, or set PLACE_ME_SELF_UPDATE=1 before starting the app.",
                     update_command()
                 ),
             ),
@@ -254,7 +254,7 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
         .with_code("update_script_missing"));
     }
 
-    let data_dir = career_os_core::paths::data_dir();
+    let data_dir = place_me_core::paths::data_dir();
     let _ = std::fs::create_dir_all(&data_dir);
     let log_path = data_dir.join("update.log");
     let log = std::fs::OpenOptions::new()
@@ -282,7 +282,7 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
     };
     updater
         .current_dir(&root)
-        .env("CAREER_OS_UPDATE_FROM_API", "1")
+        .env("PLACE_ME_UPDATE_FROM_API", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(log_err))
