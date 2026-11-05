@@ -9,14 +9,14 @@ use std::sync::{Arc, Mutex};
 
 use chrono::{Duration, TimeZone, Utc};
 
-use career_os_core as core;
-use career_os_core::config::ScoringConfig;
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::*;
-use career_os_core::skills::Taxonomy;
-use career_os_core::traits::Normalized;
-use career_os_pipeline::*;
+use place_me_core as core;
+use place_me_core::config::ScoringConfig;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::*;
+use place_me_core::skills::Taxonomy;
+use place_me_core::traits::Normalized;
+use place_me_pipeline::*;
 
 fn at(s: &str) -> chrono::DateTime<Utc> {
     s.parse().expect("valid instant")
@@ -757,7 +757,7 @@ struct RecordingRejects {
 }
 
 #[async_trait::async_trait]
-impl career_os_core::traits::RejectSink for RecordingRejects {
+impl place_me_core::traits::RejectSink for RecordingRejects {
     async fn record(
         &self,
         _source_id: SourceId,
@@ -824,7 +824,7 @@ async fn persist_skips_the_write_when_nothing_was_accepted() {
 #[test]
 fn oversized_reject_payloads_are_truncated() {
     let huge = serde_json::json!({ "blob": "x".repeat(20_000) });
-    let t = career_os_pipeline::truncate_for_test(huge);
+    let t = place_me_pipeline::truncate_for_test(huge);
     assert_eq!(t["_truncated"], true);
     assert!(t["_originalBytes"].as_u64().expect("bytes") > 8_000);
 }
