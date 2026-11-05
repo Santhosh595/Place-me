@@ -30,8 +30,8 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use career_os_api::{router, AppState};
-use career_os_core::config::Config;
+use place_me_api::{router, AppState};
+use place_me_core::config::Config;
 
 /// The exact strings the live database was polluted with. Reusing them means this
 /// test would catch the real rows if the flags were ever dropped, not just
@@ -66,7 +66,7 @@ fn deadline_in_days(days: i64) -> String {
 }
 
 async fn app_with_mixed_data() -> axum::Router {
-    let pool = career_os_db::pool::open_in_memory()
+    let pool = place_me_db::pool::open_in_memory()
         .await
         .expect("in-memory db");
 
@@ -506,7 +506,7 @@ async fn the_maintenance_backup_still_keeps_flagged_rows() {
     // test writes to already exist. Asserting that here rather than assuming it:
     // a migration that silently failed to apply would otherwise show up as a
     // confusing "no such column" error instead of a clear one.
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
 
     sqlx::query(
         r#"INSERT INTO opportunities (
@@ -527,7 +527,7 @@ async fn the_maintenance_backup_still_keeps_flagged_rows() {
     .await
     .expect("insert");
 
-    let repo = career_os_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone());
+    let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(pool.clone());
 
     let everything = repo.all(100).await.expect("all");
     assert_eq!(everything.len(), 1, "the backup must keep the flagged row");
@@ -659,7 +659,7 @@ async fn a_flagged_resource_is_not_reachable_through_its_own_endpoint() {
 /// shows up in a list, and then a QA row gets a `link_ok` update the user sees.
 #[tokio::test]
 async fn the_link_rot_sweep_cannot_touch_a_flagged_resource() {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     sqlx::query(
         r#"INSERT INTO resources (id, url, title, description, type, skill_tags, status,
                                   favicon, last_checked_at, link_ok, created_at,
@@ -674,7 +674,7 @@ async fn the_link_rot_sweep_cannot_touch_a_flagged_resource() {
     .await
     .expect("insert");
 
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(pool.clone());
     let stale = repo
         .stale_links(chrono::Utc::now() - chrono::Duration::days(30))
         .await
@@ -689,7 +689,7 @@ async fn the_link_rot_sweep_cannot_touch_a_flagged_resource() {
 /// `resources_fts` -- so a filter on one says nothing about the other.
 #[tokio::test]
 async fn resource_search_cannot_match_a_flagged_row() {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     for (id, title, url, is_test) in [
         (
             "00000000-0000-4000-8000-0000000000c1",
@@ -721,7 +721,7 @@ async fn resource_search_cannot_match_a_flagged_row() {
         .expect("insert");
     }
 
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(pool.clone());
 
     // A term that appears in both rows proves the query works *and* that the
     // filter removes only the flagged one. Searching for the QA title alone would
@@ -741,7 +741,7 @@ async fn resource_search_cannot_match_a_flagged_row() {
 /// mutants, and this closes them.
 #[tokio::test]
 async fn the_resource_search_query_itself_excludes_flagged_rows() {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     for (id, title, url, is_test) in [
         (
             "00000000-0000-4000-8000-0000000000c1",
@@ -772,7 +772,7 @@ async fn the_resource_search_query_itself_excludes_flagged_rows() {
         .await
         .expect("insert");
     }
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(pool.clone());
 
     // Both rows share the title "Guide probe" and both are in the FTS index (an
     // insert trigger populates it), so the term provably matches both. The only
@@ -795,7 +795,7 @@ async fn the_resource_search_query_itself_excludes_flagged_rows() {
 /// shows up in a support screenshot with no obvious cause.
 #[tokio::test]
 async fn the_link_check_result_cannot_be_written_to_a_flagged_row() {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     for (id, title, url, is_test) in [
         (
             "00000000-0000-4000-8000-0000000000c1",
@@ -826,7 +826,7 @@ async fn the_link_check_result_cannot_be_written_to_a_flagged_row() {
         .await
         .expect("insert");
     }
-    let repo = career_os_db::repo_learning::SqliteResourceRepo::new(pool.clone());
+    let repo = place_me_db::repo_learning::SqliteResourceRepo::new(pool.clone());
 
     // `ResourceId` is private to the db crate, so this goes through the repo's own
     // `record_link_check_for_url`-equivalent: fetch the row the sweep would touch,
@@ -845,7 +845,7 @@ async fn the_link_check_result_cannot_be_written_to_a_flagged_row() {
     // not one of them, and that a flagged row's columns stay untouched when the
     // write is aimed at it by id.
     let flagged_id =
-        career_os_db::repo_learning::resource_id_from_str("00000000-0000-4000-8000-0000000000c2")
+        place_me_db::repo_learning::resource_id_from_str("00000000-0000-4000-8000-0000000000c2")
             .expect("id");
     repo.record_link_check(flagged_id, false)
         .await
@@ -873,7 +873,7 @@ async fn the_link_check_result_cannot_be_written_to_a_flagged_row() {
 /// and quietly does nothing, so the user's real skill is never created.
 #[tokio::test]
 async fn finding_a_skill_by_name_ignores_a_flagged_row() {
-    let pool = career_os_db::pool::open_in_memory().await.expect("db");
+    let pool = place_me_db::pool::open_in_memory().await.expect("db");
     for (id, name, is_test) in [
         ("00000000-0000-4000-8000-0000000000b1", "Rust", 0),
         ("00000000-0000-4000-8000-0000000000b2", "Probe Skill", 1),
@@ -892,7 +892,7 @@ async fn finding_a_skill_by_name_ignores_a_flagged_row() {
         .await
         .expect("insert");
     }
-    let repo = career_os_db::repo_learning::SqliteSkillRepo::new(pool.clone());
+    let repo = place_me_db::repo_learning::SqliteSkillRepo::new(pool.clone());
 
     // The real skill is findable.
     let real = repo
