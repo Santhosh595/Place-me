@@ -26,7 +26,7 @@ use crate::error::{Error, Result};
 ///
 /// Every tool belongs to exactly one. Turning a group off removes its tools from
 /// the model's list and refuses them if the model calls one anyway.
-pub const ACCESS_GROUPS: [(&str, &str); 12] = [
+pub const ACCESS_GROUPS: [(&str, &str); 10] = [
     ("goals", "Goals"),
     ("skills", "Skills"),
     ("roadmap", "Roadmap"),
@@ -36,9 +36,7 @@ pub const ACCESS_GROUPS: [(&str, &str); 12] = [
     ("activity", "Activity"),
     ("installation", "Installation health and logs"),
     ("memory", "Memory"),
-    ("content", "Content Studio"),
     ("research", "Web research"),
-    ("browser", "Private browser"),
 ];
 
 /// The group a tool belongs to. One match, so a new tool cannot be uncategorised
@@ -54,9 +52,7 @@ pub fn category(name: &str) -> &'static str {
         "recent_activity" | "list_reminders" | "add_reminder" => "activity",
         "diagnose" | "read_logs" | "retry_failed_jobs" => "installation",
         "remember" | "recall_memory" => "memory",
-        "list_content_queue" | "queue_content_post" => "content",
         "web_research" => "research",
-        "private_browser" => "browser",
         _ => "unknown",
     }
 }
@@ -138,7 +134,7 @@ impl ToolSpec {
     }
 }
 
-pub const TOOLS: [ToolSpec; 26] = [
+pub const TOOLS: [ToolSpec; 23] = [
     ToolSpec {
         name: "search_opportunities",
         description: "Search the reader's live opportunity feed. Returns id, title, type, organizer, url, deadline, location and remote.",
@@ -166,29 +162,6 @@ pub const TOOLS: [ToolSpec; 26] = [
                 "properties": {
                     "query": {"type": "string", "description": "A short role, skill or topic, e.g. \"cybersecurity intern\""},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 6}
-                }
-            })
-        },
-    },
-    ToolSpec {
-        name: "private_browser",
-        description: "Use the reader's encrypted private browser on LinkedIn or X. `status` lists connected sessions and open runs. `open` starts a visible run from a saved session. `read` returns the page text and visible controls. `navigate`, `click`, `type`, `press` and `scroll` change the page and always wait for the reader's approval; give a short reason. Never type passwords, one-time codes or payment data. This tool cannot open arbitrary sites.",
-        mutating: true,
-        schema: || {
-            json!({
-                "type": "object",
-                "required": ["action"],
-                "properties": {
-                    "action": {"type": "string", "enum": ["status", "open", "read", "navigate", "click", "type", "press", "scroll", "close"]},
-                    "runId": {"type": "string", "description": "The run id from status or open"},
-                    "site": {"type": "string", "enum": ["linkedin", "x"]},
-                    "url": {"type": "string", "description": "An https URL on the selected site"},
-                    "selector": {"type": "string", "description": "A CSS selector for click or type"},
-                    "text": {"type": "string", "description": "Visible text to locate instead of a selector"},
-                    "value": {"type": "string", "description": "Text to type; never a credential"},
-                    "key": {"type": "string", "description": "A Playwright key such as Enter or Tab"},
-                    "amount": {"type": "integer", "minimum": -10000, "maximum": 10000},
-                    "reason": {"type": "string", "description": "Why this action is needed, at most 200 characters"}
                 }
             })
         },
@@ -273,40 +246,6 @@ pub const TOOLS: [ToolSpec; 26] = [
                 "properties": {
                     "kind": {"type": "string", "enum": ["preference", "fact", "decision", "focus", "follow_up"]},
                     "content": {"type": "string", "description": "One short, self-contained note, at most 500 characters"}
-                }
-            })
-        },
-    },
-    ToolSpec {
-        name: "list_content_queue",
-        description: "Read the Content Studio publish queue: platform, title, status, scheduled time, media and the last error. Use this before proposing a new post.",
-        mutating: false,
-        schema: || {
-            json!({
-                "type": "object",
-                "properties": {
-                    "limit": {"type": "integer", "minimum": 1, "maximum": 100}
-                }
-            })
-        },
-    },
-    ToolSpec {
-        name: "queue_content_post",
-        description: "Create one Content Studio post in the publish queue. The reader approves this tool call before it runs; that approval is consent to queue the post. It publishes automatically only at scheduledFor, or immediately when publishNow is true. Use only facts present in the reader's records, never invented metrics or outcomes.",
-        mutating: true,
-        schema: || {
-            json!({
-                "type": "object",
-                "required": ["platform", "kind", "title", "body"],
-                "properties": {
-                    "platform": {"type": "string", "enum": ["linkedin", "x", "devto", "hashnode", "reddit", "hn", "devpost", "producthunt", "medium"]},
-                    "kind": {"type": "string", "enum": ["post", "thread", "article", "launch", "submission", "feedback", "comment_plan"]},
-                    "title": {"type": "string", "description": "At most 160 characters"},
-                    "body": {"type": "string", "description": "The caption or body. For X threads, separate segments with a line containing ---."},
-                    "scheduledFor": {"type": "string", "description": "ISO-8601 instant with a timezone, e.g. 2026-10-30T09:00:00Z"},
-                    "link": {"type": "string", "description": "Optional primary http(s) link"},
-                    "mediaNote": {"type": "string", "description": "What real asset should accompany the post"},
-                    "publishNow": {"type": "boolean", "description": "Queue for the next scheduler tick instead of waiting for scheduledFor"}
                 }
             })
         },
@@ -500,7 +439,7 @@ pub fn system_prompt(today: &str) -> String {
 pub fn system_prompt_with_memories(today: &str, memories: &[AgentMemory]) -> String {
     let remembered = memory::prompt_section(memories);
     format!(
-        "You are the Career Copilot, an agent inside CAREER_OS, a student's career tracker.\n\
+        "You are the Place Me Copilot, an agent inside PLACE_ME, a student's career tracker.\n\
          Today is {today}.\n\
          You act by calling the tools you are given. Read tools run immediately. \
          Tools marked as changes wait for the reader to approve them, so never say \
@@ -652,75 +591,6 @@ pub fn validate(name: &str, args: &Value) -> Result<Value> {
             "query": text(obj, "query", 120)?,
             "limit": optional_int_in(obj, "limit", 1, 6)?.unwrap_or(5),
         })),
-        "private_browser" => {
-            let action = enum_of(
-                obj,
-                "action",
-                &[
-                    "status", "open", "read", "navigate", "click", "type", "press", "scroll",
-                    "close",
-                ],
-            )?;
-            let run_id = optional_text(obj, "runId", 36)?;
-            if let Some(id) = &run_id {
-                if id.len() != 36 || !id.chars().all(|ch| ch.is_ascii_hexdigit() || ch == '-') {
-                    return Err(invalid("\"runId\" must be a run id"));
-                }
-            }
-            let site = optional_text(obj, "site", 20)?;
-            let url = optional_text(obj, "url", 2048)?;
-            let selector = optional_text(obj, "selector", 300)?;
-            let target_text = optional_text(obj, "text", 300)?;
-            let value = optional_text(obj, "value", 4000)?;
-            let key = optional_text(obj, "key", 40)?;
-            let amount = optional_int_in(obj, "amount", -10000, 10000)?;
-            let reason = optional_text(obj, "reason", 200)?;
-            if action == "open" {
-                match site.as_deref() {
-                    Some("linkedin") | Some("x") => {}
-                    _ => return Err(invalid("\"site\" must be linkedin or x")),
-                }
-                if url.is_none() {
-                    return Err(invalid("open needs a URL"));
-                }
-            } else if action != "status" && run_id.is_none() {
-                return Err(invalid(format!("{action} needs a runId")));
-            }
-            if action == "navigate" && url.is_none() {
-                return Err(invalid("navigate needs a URL"));
-            }
-            if matches!(action.as_str(), "click" | "type")
-                && selector.is_none()
-                && target_text.is_none()
-            {
-                return Err(invalid("click and type need a selector or text"));
-            }
-            if action == "type" && value.is_none() {
-                return Err(invalid("type needs a value"));
-            }
-            if action == "press" && key.is_none() {
-                return Err(invalid("press needs a key"));
-            }
-            if matches!(
-                action.as_str(),
-                "navigate" | "click" | "type" | "press" | "scroll"
-            ) && reason.is_none()
-            {
-                return Err(invalid("a reason is required for every browser action"));
-            }
-            Ok(json!({
-                "action": action,
-                "runId": run_id,
-                "site": site,
-                "url": url,
-                "selector": selector,
-                "text": target_text,
-                "value": value,
-                "key": key,
-                "amount": amount,
-                "reason": reason,
-            }))
-        }
         "recent_activity" => Ok(json!({
             "days": optional_int_in(obj, "days", 1, 90)?.unwrap_or(30),
         })),
@@ -800,56 +670,6 @@ pub fn validate(name: &str, args: &Value) -> Result<Value> {
                 &["wishlist", "applied", "oa", "interview", "offer", "rejected", "withdrawn"],
             )?,
         })),
-        "list_content_queue" => Ok(json!({
-            "limit": optional_int_in(obj, "limit", 1, 100)?.unwrap_or(50),
-        })),
-        "queue_content_post" => {
-            let platform = enum_of(
-                obj,
-                "platform",
-                &[
-                    "linkedin",
-                    "x",
-                    "devto",
-                    "hashnode",
-                    "reddit",
-                    "hn",
-                    "devpost",
-                    "producthunt",
-                    "medium",
-                ],
-            )?;
-            let kind = enum_of(
-                obj,
-                "kind",
-                &[
-                    "post",
-                    "thread",
-                    "article",
-                    "launch",
-                    "submission",
-                    "feedback",
-                    "comment_plan",
-                ],
-            )?;
-            let scheduled = optional_text(obj, "scheduledFor", 64)?
-                .map(|raw| {
-                    crate::content::normalize_scheduled(&raw)
-                        .map(|value| value.unwrap_or_default())
-                        .map_err(|error| invalid(error.to_string()))
-                })
-                .transpose()?;
-            Ok(json!({
-                "platform": platform,
-                "kind": kind,
-                "title": text(obj, "title", crate::content::MAX_TITLE_CHARS)?,
-                "body": text(obj, "body", crate::content::MAX_BODY_CHARS)?,
-                "scheduledFor": scheduled,
-                "link": optional_text(obj, "link", crate::content::MAX_LINK_CHARS)?,
-                "mediaNote": optional_text(obj, "mediaNote", crate::content::MAX_MEDIA_NOTE_CHARS)?,
-                "publishNow": obj.get("publishNow").and_then(Value::as_bool).unwrap_or(false),
-            }))
-        }
         "remember" => Ok(json!({
             "kind": enum_of(
                 obj,
@@ -905,7 +725,7 @@ mod access_tests {
         }
     }
 
-    const LOCKED_TOOLS: [&str; 26] = [
+    const LOCKED_TOOLS: [&str; 23] = [
         "search_opportunities",
         "list_skills",
         "list_goals",
@@ -928,10 +748,7 @@ mod access_tests {
         "recall_memory",
         "remember",
         "add_reminder",
-        "list_content_queue",
-        "queue_content_post",
         "web_research",
-        "private_browser",
     ];
 
     /// The tool set is the safety boundary. A new tool must be added here
@@ -985,11 +802,9 @@ mod access_tests {
             })
             .map(|tool| tool.name)
             .collect();
-        assert_eq!(networked, vec!["web_research", "private_browser"]);
+        assert_eq!(networked, vec!["web_research"]);
         assert!(!spec("web_research").unwrap().mutating);
-        assert!(spec("private_browser").unwrap().mutating);
         assert_eq!(category("web_research"), "research");
-        assert_eq!(category("private_browser"), "browser");
     }
 
     #[test]
@@ -1010,7 +825,7 @@ mod tests {
 
     #[test]
     fn every_spec_validates_its_own_example() {
-        assert_eq!(TOOLS.len(), 26);
+        assert_eq!(TOOLS.len(), 23);
         for tool in TOOLS {
             assert!(spec(tool.name).is_some());
             let value = tool.json();
@@ -1059,28 +874,6 @@ mod tests {
         assert!(validate("web_research", &json!({"query": "cybersecurity intern"})).is_ok());
         assert!(validate("web_research", &json!({"query": "   "})).is_err());
         assert!(validate("web_research", &json!({"query": "rust", "limit": 7})).is_err());
-        assert!(validate("private_browser", &json!({"action": "status"})).is_ok());
-        assert!(validate(
-            "private_browser",
-            &json!({"action": "open", "site": "linkedin", "url": "https://www.linkedin.com/feed/"})
-        )
-        .is_ok());
-        assert!(validate(
-            "private_browser",
-            &json!({"action": "click", "runId": "018f7c4a-0000-7000-8000-000000000000"})
-        )
-        .is_err());
-        assert!(validate(
-            "private_browser",
-            &json!({
-                "action": "click",
-                "runId": "018f7c4a-0000-7000-8000-000000000000",
-                "selector": "button",
-                "reason": "open the composer"
-            })
-        )
-        .is_ok());
-        assert!(validate("private_browser", &json!({"action": "delete"})).is_err());
         assert!(validate("rm_rf", &json!({})).is_err());
     }
 
