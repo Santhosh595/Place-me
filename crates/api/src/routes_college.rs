@@ -17,14 +17,14 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_analyze::sniff::{detect, Detected};
-use career_os_analyze::Method;
-use career_os_core::college::{
+use place_me_analyze::sniff::{detect, Detected};
+use place_me_analyze::Method;
+use place_me_core::college::{
     self, resume_entry, summarize, CollegeField, CollegeRecord, CollegeSubject,
     CollegeSubjectInput, CollegeSummary, FIELD_NAMES,
 };
-use career_os_db::repo_college::SqliteCollegeRepo;
-use career_os_db::repo_workspace::{new_id, SqliteWorkspaceRepo, WorkspaceDoc};
+use place_me_db::repo_college::SqliteCollegeRepo;
+use place_me_db::repo_workspace::{new_id, SqliteWorkspaceRepo, WorkspaceDoc};
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -35,8 +35,8 @@ fn repo(state: &AppState) -> Repo {
     Repo::new(state.pool.clone())
 }
 
-fn db_err(error: career_os_db::error::DbError) -> ApiError {
-    ApiError::from(career_os_core::Error::from(error))
+fn db_err(error: place_me_db::error::DbError) -> ApiError {
+    ApiError::from(place_me_core::Error::from(error))
 }
 
 #[derive(Debug, Serialize)]
@@ -111,7 +111,7 @@ pub async fn extract(
                     .bytes()
                     .await
                     .map_err(|e| {
-                        ApiError::from(career_os_core::Error::validation(
+                        ApiError::from(place_me_core::Error::validation(
                             "college",
                             "file",
                             format!("could not read the upload: {e}"),
@@ -126,14 +126,14 @@ pub async fn extract(
     }
 
     if bytes.is_empty() {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "college",
             "file",
             "no file was attached",
         )));
     }
     if bytes.len() > crate::routes_workspace::MAX_UPLOAD_BYTES {
-        return Err(ApiError::from(career_os_core::Error::validation(
+        return Err(ApiError::from(place_me_core::Error::validation(
             "college",
             "file",
             format!(
@@ -144,7 +144,7 @@ pub async fn extract(
     }
 
     let kind = detect(&bytes).ok_or_else(|| {
-        ApiError::from(career_os_core::Error::validation(
+        ApiError::from(place_me_core::Error::validation(
             "college",
             "file",
             "unsupported file type: upload a PDF, PNG, JPEG or WebP",
@@ -221,14 +221,14 @@ async fn store_source(
 ) -> ApiResult<WorkspaceDoc> {
     let dir = crate::routes_workspace::docs_dir(state)?;
     tokio::fs::create_dir_all(&dir).await.map_err(|e| {
-        ApiError::from(career_os_core::Error::Internal(format!(
+        ApiError::from(place_me_core::Error::Internal(format!(
             "could not create the workspace directory: {e}"
         )))
     })?;
     let id = new_id();
     let path: PathBuf = dir.join(format!("{id}.{}", extension(kind)));
     tokio::fs::write(&path, bytes).await.map_err(|e| {
-        ApiError::from(career_os_core::Error::Internal(format!(
+        ApiError::from(place_me_core::Error::Internal(format!(
             "could not store the file: {e}"
         )))
     })?;
@@ -282,7 +282,7 @@ async fn read_text(bytes: &[u8], kind: Detected) -> (Option<String>, Method, Opt
         return (Some(text), Method::TextLayer, None);
     }
 
-    match career_os_analyze::extract::extract(bytes, kind).await {
+    match place_me_analyze::extract::extract(bytes, kind).await {
         Ok(extracted) if extracted.text.chars().count() >= 40 => {
             if extracted.method == Method::Ocr || best.trim().is_empty() {
                 (Some(cap_text(extracted.text)), extracted.method, None)
@@ -421,7 +421,7 @@ pub async fn delete(
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResumeCopy {
-    pub entry: career_os_core::profile_doc::Entry,
+    pub entry: place_me_core::profile_doc::Entry,
     pub resume_entry_id: String,
 }
 
@@ -438,7 +438,7 @@ pub async fn add_to_resume(
         .ok_or_else(|| ApiError::not_found("college record", &id, state.environment))?;
     let fields = repo.fields(&id).await.map_err(db_err)?;
     let entry = resume_entry(&record, &fields).ok_or_else(|| {
-        ApiError::from(career_os_core::Error::validation(
+        ApiError::from(place_me_core::Error::validation(
             "college",
             "institution",
             "add the institution before putting this on a resume",
