@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use career_os_core::profile_doc::{ProfileDoc, SCHEMA_VERSION};
+use place_me_core::profile_doc::{ProfileDoc, SCHEMA_VERSION};
 use sqlx::SqlitePool;
 
 use crate::row::now_wire;
@@ -121,7 +121,7 @@ impl SqliteProfileRepo {
 
     /// Store the document, validating it first.
     pub async fn save(&self, doc: &ProfileDoc) -> Result<ProfileDoc, DbError> {
-        for name in career_os_core::profile_doc::SECTIONS {
+        for name in place_me_core::profile_doc::SECTIONS {
             // The parse above is the validation: an unknown section would not
             // survive a round-trip, and a malformed entry is refused by the
             // schema. Re-serialising what we just parsed is the cheap, honest
@@ -203,7 +203,7 @@ impl SqliteProfileRepo {
             reason: "content is not a PDF, PNG, JPEG or WebP file (checked by magic bytes, not by filename)".into(),
         })?;
 
-        let id = career_os_core::ids::UploadId::new();
+        let id = place_me_core::ids::UploadId::new();
         let stored_name = format!("{}.{}", id.0, kind.extension());
         std::fs::create_dir_all(&self.upload_dir)
             .map_err(|e| DbError::Query(format!("create upload dir: {e}")))?;
@@ -335,8 +335,7 @@ mod tests {
 
     #[tokio::test]
     async fn uploads_are_stored_under_a_random_name_outside_public() {
-        let dir =
-            std::env::temp_dir().join(format!("career-os-upload-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("place-me-upload-test-{}", std::process::id()));
         let repo = SqliteProfileRepo::new(crate::pool::open_in_memory().await.unwrap(), &dir);
         // The stored name is derived from the id, never the original filename.
         let upload = repo
@@ -355,7 +354,7 @@ mod tests {
     #[tokio::test]
     async fn a_bad_content_type_never_reaches_disk() {
         let dir =
-            std::env::temp_dir().join(format!("career-os-upload-test-2-{}", std::process::id()));
+            std::env::temp_dir().join(format!("place-me-upload-test-2-{}", std::process::id()));
         let repo = SqliteProfileRepo::new(crate::pool::open_in_memory().await.unwrap(), &dir);
         let err = repo
             .save_upload("cv.pdf", b"MZ\x90\x00 an executable")
