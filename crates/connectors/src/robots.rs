@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use tokio::sync::Mutex;
 
-use career_os_core::traits::Ctx;
+use place_me_core::traits::Ctx;
 
 /// How long to wait for robots.txt itself.
 const ROBOTS_TIMEOUT: Duration = Duration::from_secs(10);
@@ -94,7 +94,7 @@ enum Directive {
 
 impl Rules {
     fn allows(&self, url: &url::Url) -> bool {
-        self.allows_agent(url, "career-os")
+        self.allows_agent(url, "place-me")
     }
 
     /// Whether `agent` may fetch `url`.
@@ -212,7 +212,7 @@ async fn fetch_rules(origin: &str) -> Rules {
     let client = match reqwest::Client::builder()
         .timeout(ROBOTS_TIMEOUT)
         .user_agent(concat!(
-            "career-os/",
+            "place-me/",
             env!("CARGO_PKG_VERSION"),
             " (personal job tracker)"
         ))
@@ -341,7 +341,7 @@ mod tests {
 
     #[test]
     fn an_exact_agent_group_wins_over_the_wildcard() {
-        let body = "User-agent: *\nDisallow: /\n\nUser-agent: career-os\nDisallow: /nope\n";
+        let body = "User-agent: *\nDisallow: /\n\nUser-agent: place-me\nDisallow: /nope\n";
         let r = parse(body);
         assert!(r.allows(&url::Url::parse("https://x.test/ok").unwrap()));
         assert!(!r.allows(&url::Url::parse("https://x.test/nope").unwrap()));
@@ -360,10 +360,7 @@ mod tests {
             "Claude-Web shares the group"
         );
         // And an agent nobody named is unaffected, which is the point of grouping.
-        assert!(
-            r.allows(&u),
-            "career-os is not named, so it is unrestricted"
-        );
+        assert!(r.allows(&u), "place-me is not named, so it is unrestricted");
     }
 
     #[test]
