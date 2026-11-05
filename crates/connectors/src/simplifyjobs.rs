@@ -12,10 +12,10 @@
 use async_trait::async_trait;
 use serde_json::Value;
 
-use career_os_core::enums::{ConnectorKind, OpportunityType, SourceType};
-use career_os_core::error::{ConnectorError, NormalizeError};
-use career_os_core::ids::SourceId;
-use career_os_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
+use place_me_core::enums::{ConnectorKind, OpportunityType, SourceType};
+use place_me_core::error::{ConnectorError, NormalizeError};
+use place_me_core::ids::SourceId;
+use place_me_core::traits::{Connector, Ctx, HealthResult, Normalized, RawItem};
 
 use crate::http::{clean, get_json, looks_remote, pick};
 
@@ -143,26 +143,26 @@ impl Connector for SimplifyJobsConnector {
         let payload = &raw.payload;
 
         let title =
-            pick(payload, &["title"]).ok_or_else(|| career_os_core::error::Error::Normalize {
+            pick(payload, &["title"]).ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "listing has no title".into(),
                 field: Some("title".into()),
             })?;
 
         let company_name = pick(payload, &["company_name"]).ok_or_else(|| {
-            career_os_core::error::Error::Normalize {
+            place_me_core::error::Error::Normalize {
                 reason: "listing has no company name".into(),
                 field: Some("company_name".into()),
             }
         })?;
 
         let url =
-            pick(payload, &["url"]).ok_or_else(|| career_os_core::error::Error::Normalize {
+            pick(payload, &["url"]).ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "listing has no url".into(),
                 field: Some("url".into()),
             })?;
 
         let season =
-            pick(payload, &["season"]).ok_or_else(|| career_os_core::error::Error::Normalize {
+            pick(payload, &["season"]).ok_or_else(|| place_me_core::error::Error::Normalize {
                 reason: "listing has no season".into(),
                 field: Some("season".into()),
             })?;
