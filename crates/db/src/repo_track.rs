@@ -4,11 +4,11 @@ use async_trait::async_trait;
 use chrono::NaiveDate;
 use sqlx::{Row, SqlitePool};
 
-use career_os_core as core;
-use career_os_core::enums::*;
-use career_os_core::ids::*;
-use career_os_core::models::*;
-use career_os_core::traits::{ApplicationRepo, GoalRepo};
+use place_me_core as core;
+use place_me_core::enums::*;
+use place_me_core::ids::*;
+use place_me_core::models::*;
+use place_me_core::traits::{ApplicationRepo, GoalRepo};
 
 use crate::error::{DbError, Result};
 use crate::row::*;
@@ -197,8 +197,7 @@ impl SqliteApplicationRepo {
         // moves and jumps are refused unless the caller forces them, and a
         // forced move is marked on the row and in the event log rather than
         // looking like an ordinary step of the pipeline.
-        match career_os_core::learning_rules::application_transition(current.status, status, force)
-        {
+        match place_me_core::learning_rules::application_transition(current.status, status, force) {
             Ok(true) => {}
             // A same-status patch is not a transition: nothing to write and no
             // event, so a client re-saving a row cannot pad the history.
@@ -381,8 +380,8 @@ fn map_application(row: &sqlx::sqlite::SqliteRow) -> Result<Application> {
         next_step_at: opt_string(row, "next_step_at"),
         notes: opt_string(row, "notes"),
         forced: int(row, "forced") != 0,
-        created_at: career_os_core::dates::to_wire(instant(row, "applications", "created_at")?),
-        updated_at: career_os_core::dates::to_wire(instant(row, "applications", "updated_at")?),
+        created_at: place_me_core::dates::to_wire(instant(row, "applications", "created_at")?),
+        updated_at: place_me_core::dates::to_wire(instant(row, "applications", "updated_at")?),
     })
 }
 
@@ -522,7 +521,7 @@ fn map_goal(row: &sqlx::sqlite::SqliteRow) -> Result<Goal> {
         period_start: string(row, "period_start"),
         period_end: string(row, "period_end"),
         progress: row.get::<f64, _>("progress"),
-        updated_at: career_os_core::dates::to_wire(instant(row, "goals", "updated_at")?),
+        updated_at: place_me_core::dates::to_wire(instant(row, "goals", "updated_at")?),
     })
 }
 
@@ -721,8 +720,8 @@ fn map_company(row: &sqlx::sqlite::SqliteRow) -> Result<Company> {
         notes: opt_string(row, "notes"),
         tier: opt_string(row, "tier").and_then(|t| CompanyTier::parse(&t)),
         applied_count: int(row, "applied_count"),
-        created_at: career_os_core::dates::to_wire(instant(row, "companies", "created_at")?),
-        updated_at: career_os_core::dates::to_wire(instant(row, "companies", "updated_at")?),
+        created_at: place_me_core::dates::to_wire(instant(row, "companies", "created_at")?),
+        updated_at: place_me_core::dates::to_wire(instant(row, "companies", "updated_at")?),
     })
 }
 
