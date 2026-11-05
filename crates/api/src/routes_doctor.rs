@@ -15,21 +15,21 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::json;
 
-use career_os_agent::Client as AgentClient;
-use career_os_core::agent::doctor::{
+use place_me_agent::Client as AgentClient;
+use place_me_core::agent::doctor::{
     system_prompt, tail_log_file, ActionInput, ActionOutcome, ChatInput, DoctorJob, DoctorReport,
     DoctorSource, LogQuery, LogTail,
 };
-use career_os_core::agent::types::{redact, AgentKind, AgentRun, RunStatus};
-use career_os_core::agent::{DoctorAction, LogLevel};
-use career_os_core::config::Environment;
-use career_os_core::dates::to_wire;
-use career_os_core::enums::{JobState, SourceHealth};
-use career_os_core::error::Error;
-use career_os_core::ids::{AgentRunId, SourceId};
-use career_os_core::paths::backend_log_path;
-use career_os_db::repo_ops::{SqliteJobRepo, SqliteSourceRepo};
-use career_os_jobs::JobPayload;
+use place_me_core::agent::types::{redact, AgentKind, AgentRun, RunStatus};
+use place_me_core::agent::{DoctorAction, LogLevel};
+use place_me_core::config::Environment;
+use place_me_core::dates::to_wire;
+use place_me_core::enums::{JobState, SourceHealth};
+use place_me_core::error::Error;
+use place_me_core::ids::{AgentRunId, SourceId};
+use place_me_core::paths::backend_log_path;
+use place_me_db::repo_ops::{SqliteJobRepo, SqliteSourceRepo};
+use place_me_jobs::JobPayload;
 
 use crate::error::{ApiError, ApiResult, ValidJson};
 use crate::routes_agent::config_of;
@@ -74,11 +74,11 @@ fn read_tail(level: LogLevel, limit: u32, environment: Environment) -> ApiResult
 /// so what the model is told and what the screen shows cannot be two answers.
 pub(crate) async fn build_report(state: &AppState) -> ApiResult<DoctorReport> {
     let database_ok = sqlx::query("SELECT 1").execute(&state.pool).await.is_ok();
-    let migrations_current = career_os_db::pool::migrations_current(&state.pool)
+    let migrations_current = place_me_db::pool::migrations_current(&state.pool)
         .await
         .unwrap_or(false);
 
-    let verify = career_os_db::verify::verify(&state.pool, state.now()).await;
+    let verify = place_me_db::verify::verify(&state.pool, state.now()).await;
     let counts = serde_json::to_value(&verify.counts).unwrap_or(serde_json::Value::Null);
 
     let sources = SqliteSourceRepo::new(state.pool.clone())
@@ -178,7 +178,7 @@ pub async fn actions(
 
     match action {
         DoctorAction::Verify => {
-            let report = career_os_db::verify::verify(&state.pool, now).await;
+            let report = place_me_db::verify::verify(&state.pool, now).await;
             let detail = if report.ok {
                 "verify found no problems".to_string()
             } else {
@@ -200,7 +200,7 @@ pub async fn actions(
                     "this installation runs in memory, so there is no file to copy",
                 )));
             };
-            match career_os_db::pool::backup(&path).await {
+            match place_me_db::pool::backup(&path).await {
                 Ok(destination) => Ok(Json(ActionOutcome::ok(format!(
                     "backed up to {}",
                     destination.display()
@@ -227,7 +227,7 @@ pub async fn actions(
             let jobs = SqliteJobRepo::new(state.pool.clone());
             let job_id = jobs
                 .enqueue_at_for(
-                    career_os_core::enums::JobKind::Sync,
+                    place_me_core::enums::JobKind::Sync,
                     serde_json::to_value(JobPayload::manual(Some(id)))
                         .unwrap_or(serde_json::Value::Null),
                     now,
@@ -285,7 +285,7 @@ pub async fn chat(
     if !crate::routes_agent::reserve_call(&state, &settings).await? {
         return Err(crate::routes_agent::cap_reached(&state, &settings));
     }
-    let repo = career_os_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
 
     let report = build_report(&state).await?;
     let system = system_prompt(&report);
@@ -366,7 +366,7 @@ pub async fn list_runs(
     State(state): State<AppState>,
     Query(query): Query<RunQuery>,
 ) -> ApiResult<Json<Vec<AgentRun>>> {
-    let repo = career_os_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
     let agent = query
         .agent
         .as_deref()
@@ -392,7 +392,7 @@ pub async fn get_run(
 ) -> ApiResult<Json<AgentRun>> {
     let id =
         AgentRunId::parse(&id).map_err(|_| ApiError::not_found("run", &id, state.environment))?;
-    let repo = career_os_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
     repo.get_run(id)
         .await?
         .map(Json)
