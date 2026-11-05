@@ -16,14 +16,14 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use career_os_core::enums::SkillStatus;
-use career_os_core::gap::{analyze, next_actions, Claim, GapAnalysis};
-use career_os_core::ids::SkillId;
+use place_me_core::enums::SkillStatus;
+use place_me_core::gap::{analyze, next_actions, Claim, GapAnalysis};
+use place_me_core::ids::SkillId;
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-type CustomRepo = career_os_db::repo_skills::SqliteCustomSkillRepo;
+type CustomRepo = place_me_db::repo_skills::SqliteCustomSkillRepo;
 
 /// What a pasted or chosen job description carries.
 #[derive(Debug, Deserialize)]
@@ -70,8 +70,8 @@ pub async fn analyze_post(
     let custom = CustomRepo::new(state.pool.clone());
     let taxonomy = custom.merged_taxonomy().await;
 
-    let skills_repo = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
-    let resources = career_os_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
+    let skills_repo = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone());
+    let resources = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     let skills = skills_repo.list().await.map_err(ApiError::from)?;
     let resources = resources.list().await.map_err(ApiError::from)?;
 
@@ -135,11 +135,11 @@ pub struct SummaryBody {
 /// page honestly -- "you have 12 skills tracked, analyse a role to see gaps" --
 /// rather than showing a percentage for a comparison that was never made.
 pub async fn summary(State(state): State<AppState>) -> ApiResult<Json<SummaryBody>> {
-    let skills = career_os_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
+    let skills = place_me_db::repo_learning::SqliteSkillRepo::new(state.pool.clone())
         .list()
         .await
         .map_err(ApiError::from)?;
-    let resources = career_os_db::repo_learning::SqliteResourceRepo::new(state.pool.clone())
+    let resources = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone())
         .list()
         .await
         .map_err(ApiError::from)?;
@@ -232,7 +232,7 @@ pub async fn delete_custom(
     if repo.delete(&p.id).await.map_err(ApiError::from)? {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(ApiError::from(career_os_core::error::Error::NotFound {
+        Err(ApiError::from(place_me_core::error::Error::NotFound {
             entity: "custom skill",
             id: p.id,
         }))
