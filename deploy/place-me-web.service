@@ -1,16 +1,16 @@
 [Unit]
-Description=Career OS web frontend
-Documentation=https://github.com/Santhosh595/career-os
-After=network-online.target career-os.service
+Description=Place Me web frontend
+Documentation=https://github.com/Santhosh595/place-me
+After=network-online.target place-me.service
 Wants=network-online.target
-Requires=career-os.service
+Requires=place-me.service
 
 [Service]
 Type=simple
 User=career
 Group=career
-WorkingDirectory=/opt/career-os
-EnvironmentFile=/etc/career-os/web.env
+WorkingDirectory=/opt/place-me
+EnvironmentFile=/etc/place-me/web.env
 Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=HOSTNAME=127.0.0.1
@@ -23,7 +23,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/career-os/.next
+ReadWritePaths=/opt/place-me/.next
 RestrictSUIDSGID=true
 LockPersonality=true
 
