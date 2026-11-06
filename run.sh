@@ -39,6 +39,7 @@ unset PYTHONPATH || true
 
 log() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 die() { printf '\n\033[31mFATAL: %s\033[0m\n' "$*" >&2; exit 1; }
+warn() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
 
 # ---------------------------------------------------------------- env
 # .env.example is documentation with everything commented out, so it is a safe
@@ -156,7 +157,16 @@ fi
 
 if [[ "${SKIP_BUILD}" == "1" ]]; then
   [[ -f .next/BUILD_ID ]] || die "PLACE_ME_SKIP_BUILD=1 but the frontend build is missing"
-  log "Using the existing frontend build"
+  # The API origin is frozen into the Next rewrites at build time. Reusing a
+  # build made for a different port silently sends the UI to another backend,
+  # so compare the baked destination before trusting the build.
+  BAKED_ORIGIN="$(node -p "require('./.next/routes-manifest.json').rewrites.afterFiles.find((r) => r.source === '/api/:path*')?.destination ?? ''" 2>/dev/null || true)"
+  if [[ "${BAKED_ORIGIN}" != "http://${BACKEND_BIND}/:path*" ]]; then
+    warn "Frontend build targets ${BAKED_ORIGIN:-an unknown origin}; rebuilding for http://${BACKEND_BIND}"
+    npm run build
+  else
+    log "Using the existing frontend build"
+  fi
 else
   log "Building the frontend (npm run build)"
   # The build script runs the no-mock gate, so a successful build cannot ship
