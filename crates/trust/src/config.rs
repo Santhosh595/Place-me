@@ -62,6 +62,29 @@ pub mod weights {
     /// "You have been selected" with no application process, assessment or
     /// interview mentioned anywhere in the message.
     pub const SELECTED_WITHOUT_PROCESS: u16 = 15;
+
+    /// A listing the source says was posted a long time ago.
+    ///
+    /// Not fraud on its own. Stale listings waste applications because the role
+    /// is often already filled, so the weight is enough to make the reader look
+    /// without calling an old but real employer a scammer.
+    pub const STALE_POSTING: u16 = 15;
+
+    /// The same role appears on several sources or has been re-listed.
+    ///
+    /// Aggregators legitimately syndicate. The signal is useful only as a prompt
+    /// to check the employer's own careers page, so the weight stays low.
+    pub const REPOSTED_POSTING: u16 = 12;
+}
+
+/// Identifies the deterministic rules that produced a verdict.
+///
+/// Bump the version whenever a rule or weight changes. Reports store the version
+/// with the verdict, so a re-check that flips a result is explainable as a rule
+/// change rather than looking like nondeterminism.
+pub mod rule_pack {
+    pub const VERSION: &str = "2026-11-06.1";
+    pub const UPDATED: &str = "2026-11-06";
 }
 
 /// Score boundaries and the verdicts they select.

@@ -163,6 +163,7 @@ impl Analyzer {
             sender_email: None,
             company,
             known_companies: Vec::new(),
+            ..AnalyzeRequest::default()
         };
         let rules = place_me_trust::analyze(&req, cache, rep).await;
 

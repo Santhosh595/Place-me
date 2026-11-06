@@ -78,6 +78,33 @@ function AnalysisResult({ result }: { result: TrustAnalysis }) {
                   {reason.code.replace(/_/g, " ")}
                 </p>
                 <p className="mt-1 text-[12px] leading-relaxed text-ink-2">{reason.detail}</p>
+                {reason.evidence?.length ? (
+                  <ul className="mt-2.5 flex flex-col gap-1.5">
+                    {reason.evidence.map((evidence, evidenceIndex) => (
+                      <li
+                        key={`${evidence.kind}-${evidenceIndex}`}
+                        className="border-l border-accent/40 pl-2.5"
+                      >
+                        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">
+                          {evidence.label}
+                        </span>
+                        <p className="mt-0.5 break-words font-mono text-[10.5px] leading-relaxed text-ink-2">
+                          {evidence.value}
+                        </p>
+                        {evidence.url ? (
+                          <a
+                            href={evidence.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-0.5 block truncate font-mono text-[10px] text-accent hover:underline"
+                          >
+                            {evidence.url}
+                          </a>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             </li>
           ))}
@@ -87,6 +114,15 @@ function AnalysisResult({ result }: { result: TrustAnalysis }) {
           No rule fired. That is a clean content reading, not a guarantee.
         </p>
       )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 md:px-5">
+        <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-3">
+          rule pack {result.rulePack.version}
+        </span>
+        <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-3">
+          {result.rulePack.rules} rules · updated {result.rulePack.updated}
+        </span>
+      </div>
 
       {result.domain ? (
         <div className="border-t border-line p-4">
@@ -185,6 +221,9 @@ export default function TrustPage() {
   const [url, setUrl] = useState("");
   const [sender, setSender] = useState("");
   const [company, setCompany] = useState("");
+  const [postedAt, setPostedAt] = useState("");
+  const [duplicateCount, setDuplicateCount] = useState("");
+  const [source, setSource] = useState("");
   const [analysis, setAnalysis] = useState<TrustAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -212,6 +251,9 @@ export default function TrustPage() {
         url: url.trim() || undefined,
         senderEmail: sender.trim() || undefined,
         company: company.trim() || undefined,
+        postedAt: postedAt || undefined,
+        duplicateCount: duplicateCount ? Number(duplicateCount) : undefined,
+        source: source.trim() || undefined,
       });
       setAnalysis(result);
       quarantine.reload();
@@ -362,6 +404,39 @@ export default function TrustPage() {
                   placeholder={profile.data?.targetRoles[0] ? "The company named in the message" : "Example Corp"}
                 />
               </Field>
+              <fieldset className="border-t border-line pt-3">
+                <legend className="gutter">posting check · optional</legend>
+                <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                  <Field label="Posted on">
+                    <Input
+                      type="date"
+                      value={postedAt}
+                      onChange={(event) => setPostedAt(event.target.value)}
+                    />
+                  </Field>
+                  <Field label="Times seen">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={duplicateCount}
+                      onChange={(event) => setDuplicateCount(event.target.value)}
+                      placeholder="1"
+                    />
+                  </Field>
+                  <Field label="Source">
+                    <Input
+                      value={source}
+                      onChange={(event) => setSource(event.target.value)}
+                      placeholder="LinkedIn, Remotive…"
+                    />
+                  </Field>
+                </div>
+                <p className="mt-2 text-[10.5px] leading-relaxed text-ink-3">
+                  A listing older than 45 days adds a stale-listing check. A high
+                  source count adds a repost prompt. Neither is treated as fraud.
+                </p>
+              </fieldset>
               {formError ? <FormError>{formError}</FormError> : null}
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" variant="primary" disabled={analyzing}>

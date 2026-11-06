@@ -425,7 +425,19 @@ export type ResumeDoc = {
 
 export type TrustVerdict = "safe" | "cautious" | "suspicious" | "scam";
 
-export type TrustReason = { code: string; weight: number; detail: string };
+export type TrustEvidence = {
+  kind: string;
+  label: string;
+  value: string;
+  url?: string;
+};
+
+export type TrustReason = {
+  code: string;
+  weight: number;
+  detail: string;
+  evidence?: TrustEvidence[];
+};
 
 export type DomainReport = {
   domain: string;
@@ -442,6 +454,12 @@ export type DomainReport = {
   findings: TrustReason[];
 };
 
+export type TrustRulePack = {
+  version: string;
+  updated: string;
+  rules: number;
+};
+
 export type TrustAnalysis = {
   verdict: TrustVerdict;
   score: number;
@@ -450,6 +468,7 @@ export type TrustAnalysis = {
   checkedAt: string;
   domain: DomainReport | null;
   domainIncomplete: boolean;
+  rulePack: TrustRulePack;
 };
 
 export type QuarantineItem = {
@@ -1484,6 +1503,9 @@ export const api = {
     senderEmail?: string;
     company?: string;
     knownCompanies?: string[];
+    postedAt?: string;
+    duplicateCount?: number;
+    source?: string;
   }) =>
     request<TrustAnalysis>("/trust/analyze", {
       method: "POST",

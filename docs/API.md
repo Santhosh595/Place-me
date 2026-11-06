@@ -128,6 +128,26 @@ the normal per-address rate limit; keep the app on loopback or behind TLS.
 `PATCH` preserves terminal user state: marking an item `applied` or `dismissed`
 survives a later sync of the same source.
 
+### Trust
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `POST` | `/trust/analyze` | Score a message and optional URL. Body matches `AnalyzeRequest`. |
+
+`AnalyzeRequest` fields: `message`, optional `url`, `senderEmail`, `company`,
+`knownCompanies`, `postedAt`, `firstSeenAt`, `duplicateCount` and `source`.
+
+Every response includes a `rulePack` (`version`, `updated`, `rules`) so a stored
+verdict can be tied to the rules that produced it. Each `reason` may include an
+`evidence` array; each item is a concrete observation such as a quoted payment
+request, sender domain, DNS answer or posting age. Empty evidence means the rule
+fired from an absence, not from a quotable detail.
+
+`postedAt` accepts an ISO-8601 date or instant. A listing older than 45 days adds
+a low-weight `stale_posting` reason. `duplicateCount >= 2` adds
+`reposted_posting`. Neither is scored as fraud on its own; they are prompts to
+confirm the role on the employer's own page.
+
 ### Progress
 
 | Method | Path | Notes |

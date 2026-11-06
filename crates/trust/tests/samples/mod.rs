@@ -74,6 +74,7 @@ fn full(
             sender_email: sender.map(str::to_string),
             company: company.map(str::to_string),
             known_companies: known.into_iter().map(str::to_string).collect(),
+            ..AnalyzeRequest::default()
         },
         expect_reason,
         absent_reasons: absent,

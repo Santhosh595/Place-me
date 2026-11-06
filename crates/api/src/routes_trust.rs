@@ -41,6 +41,17 @@ pub async fn analyze(
         "trust analyze"
     );
 
+    crate::routes::record_activity(
+        &state,
+        "trust_analyze",
+        &place_me_core::ids::EventId::new().0.to_string(),
+        format!(
+            "Checked a message with Trust: {} at {}/100.",
+            resp.verdict, resp.score
+        ),
+    )
+    .await;
+
     Ok(Json(resp))
 }
 
