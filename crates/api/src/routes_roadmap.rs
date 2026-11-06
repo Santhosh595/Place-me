@@ -309,6 +309,7 @@ pub async fn patch(
         None => None,
     };
 
+    let previous = repo(&state).get(id).await.map_err(ApiError::from)?;
     let Some(updated) = repo(&state)
         .patch(
             state.now(),
@@ -343,6 +344,17 @@ pub async fn patch(
     else {
         return Err(ApiError::not_found("milestone", id, state.environment));
     };
+    if previous.is_some_and(|before| before.status != MilestoneStatus::Done)
+        && updated.status == MilestoneStatus::Done
+    {
+        crate::routes::record_activity(
+            &state,
+            "roadmap_done",
+            &id.0.to_string(),
+            format!("Completed roadmap milestone {}.", updated.title),
+        )
+        .await;
+    }
     Ok(Json(CreatedBody {
         milestone: updated.into(),
     }))

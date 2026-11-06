@@ -25,6 +25,40 @@ use crate::view::OpportunityView;
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
+/// Record a user action in both the event log and the manual activity day.
+///
+/// Insights reads `activity`, while the Progress timeline reads `events`. Writing
+/// only one of them was the bug: a done mission darkened the heatmap, but creating
+/// an application, finishing a milestone or analysing a message did not. Activity
+/// is a count of meaningful actions, not connector measurements, so these writes
+/// use the `manual` source.
+///
+/// The ref is scoped to the day, so refreshing a page or repeating the same
+/// transition cannot inflate the calendar. Errors are logged rather than returned:
+/// the user's write already succeeded, and losing a heatmap square is preferable
+/// to reporting a failed application because telemetry could not be written.
+pub(crate) async fn record_activity(
+    state: &AppState,
+    action: &str,
+    ref_id: &str,
+    summary: impl Into<String>,
+) {
+    let date = state.today();
+    let scoped = format!("{ref_id}:{}", date.format("%Y-%m-%d"));
+    let events = place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone());
+    if let Err(error) = events
+        .record_once_and_increment_activity(
+            &format!("activity_{action}"),
+            &scoped,
+            &summary.into(),
+            date,
+        )
+        .await
+    {
+        tracing::warn!(%error, action, "could not record user activity");
+    }
+}
+
 // ------------------------------------------------------------------ health
 
 /// `GET /health`
@@ -374,10 +408,24 @@ pub async fn patch_opportunity(
     };
 
     let repo = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
+    let previous_status = if status.is_some() {
+        Some(repo.get_one(id).await.map_err(ApiError::from)?.status)
+    } else {
+        None
+    };
     let updated = repo
         .patch(id, status, score, deadline)
         .await
         .map_err(ApiError::from)?;
+    if previous_status.is_some_and(|before| before != updated.status) {
+        record_activity(
+            &state,
+            "opportunity_status",
+            &id.0.to_string(),
+            format!("Opportunity moved to {}.", updated.status.as_str()),
+        )
+        .await;
+    }
 
     // Projected like every other opportunity response. A client that just set a
     // deadline gets back the recomputed `days_left` instead of a row whose
@@ -731,7 +779,7 @@ pub async fn create_skill(
     // event is recorded here too — otherwise the history would depend on
     // whether the user typed the status or toggled to it.
     if skill.completed_at.is_some() {
-        place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone())
+        let recorded = place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone())
             .record_once(
                 place_me_db::repo_events::SKILL_DONE,
                 &skill.id.0.to_string(),
@@ -739,6 +787,15 @@ pub async fn create_skill(
             )
             .await
             .map_err(ApiError::from)?;
+        if recorded {
+            record_activity(
+                &state,
+                "skill_done",
+                &skill.id.0.to_string(),
+                format!("Completed {}.", skill.name),
+            )
+            .await;
+        }
     }
     Ok((StatusCode::CREATED, Json(skill)))
 }
@@ -786,7 +843,7 @@ pub async fn patch_skill(
         let events = place_me_db::repo_events::SqliteEventRepo::new(state.pool.clone());
         match transition.event {
             Some(place_me_core::learning_rules::SkillEvent::Done) => {
-                events
+                let recorded = events
                     .record_once(
                         place_me_db::repo_events::SKILL_DONE,
                         &skill.id.0.to_string(),
@@ -794,6 +851,15 @@ pub async fn patch_skill(
                     )
                     .await
                     .map_err(ApiError::from)?;
+                if recorded {
+                    record_activity(
+                        &state,
+                        "skill_done",
+                        &skill.id.0.to_string(),
+                        format!("Completed {}.", skill.name),
+                    )
+                    .await;
+                }
             }
             Some(place_me_core::learning_rules::SkillEvent::Undone) => {
                 events
@@ -896,6 +962,13 @@ pub async fn create_resource(
 ) -> ApiResult<(StatusCode, Json<Resource>)> {
     let repo = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     let r = repo.create(&input).await.map_err(ApiError::from)?;
+    record_activity(
+        &state,
+        "resource_saved",
+        &r.id.0.to_string(),
+        format!("Saved learning resource {}.", r.title),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(r)))
 }
 
@@ -909,6 +982,7 @@ pub async fn patch_resource(
         .map_err(|_| ApiError::not_found("resource", &id, state.environment))?;
     let repo = place_me_db::repo_learning::SqliteResourceRepo::new(state.pool.clone());
     let mut r = repo.get(id).await.map_err(ApiError::from)?;
+    let previous_status = r.status;
 
     if let Some(t) = patch.title.as_deref() {
         r.title = core::validate::required("resource", "title", t).map_err(ApiError::from)?;
@@ -929,6 +1003,15 @@ pub async fn patch_resource(
     }
 
     repo.update(&r).await.map_err(ApiError::from)?;
+    if previous_status != r.status && r.status == ResourceStatus::Done {
+        record_activity(
+            &state,
+            "resource_done",
+            &r.id.0.to_string(),
+            format!("Finished learning resource {}.", r.title),
+        )
+        .await;
+    }
     Ok(Json(r))
 }
 
@@ -1417,6 +1500,15 @@ pub async fn create_application(
 ) -> ApiResult<(StatusCode, Json<crate::view::ApplicationView>)> {
     let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
     let (app, created) = repo.create(&input).await.map_err(ApiError::from)?;
+    if created {
+        record_activity(
+            &state,
+            "application_created",
+            &app.id.0.to_string(),
+            format!("Started tracking {} at {}.", app.role, app.company),
+        )
+        .await;
+    }
     Ok((
         if created {
             StatusCode::CREATED
@@ -1441,7 +1533,26 @@ pub async fn patch_application(
     let id = ApplicationId::parse(&id)
         .map_err(|_| ApiError::not_found("application", &id, state.environment))?;
     let repo = place_me_db::repo_track::SqliteApplicationRepo::new(state.pool.clone());
+    let previous_status = if patch.status.is_some() {
+        Some(repo.get(id).await.map_err(ApiError::from)?.status)
+    } else {
+        None
+    };
     let app = repo.patch(id, &patch).await.map_err(ApiError::from)?;
+    if previous_status.is_some_and(|before| before != app.status) {
+        record_activity(
+            &state,
+            "application_status",
+            &id.0.to_string(),
+            format!(
+                "{} at {} moved to {}.",
+                app.role,
+                app.company,
+                app.status.as_str()
+            ),
+        )
+        .await;
+    }
     Ok(Json(crate::view::ApplicationView::from_row(
         &app,
         &crate::view::load_lookups(&state).await,
@@ -1543,6 +1654,13 @@ pub async fn log_application_touchpoint(
         )
         .await
         .map_err(ApiError::from)?;
+    record_activity(
+        &state,
+        "application_touchpoint",
+        &format!("{}:{}", id.0, input.note.trim()),
+        format!("Logged a touchpoint: {note}"),
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
