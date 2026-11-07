@@ -43,6 +43,7 @@ pub mod routes_gap;
 pub mod routes_growth;
 mod routes_hackathons;
 pub mod routes_mission;
+pub mod routes_outcomes;
 pub mod routes_pipeline;
 pub mod routes_profile;
 pub mod routes_quarantine;

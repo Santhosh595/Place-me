@@ -39,11 +39,15 @@ export default function InsightsPage() {
   const heatmap = useResource(() => api.heatmap("180d"));
   const streaks = useResource(() => api.streaks());
   const verify = useResource(() => api.verify());
+  const outcomes = useResource(() => api.outcomeAnalytics());
 
   const days = heatmap.data?.days ?? [];
   const totals = summary.data?.totals ?? [];
   const recorded = days.reduce((sum, day) => sum + day.total, 0);
   const best = days.reduce((top, day) => (day.total > top.total ? day : top), { date: "—", total: 0, perSource: [] });
+  const funnel = outcomes.data?.totals;
+  const rate = (value: number, denominator: number) =>
+    denominator > 0 ? `${value.toFixed(1)}%` : "—";
 
   return (
     <div className="flex flex-col gap-8">
@@ -174,6 +178,108 @@ export default function InsightsPage() {
           </Panel>
         </div>
       </div>
+
+      <Reveal delay={0.03}>
+        <Panel>
+          <PanelHead
+            label="Pipeline outcomes"
+            action={<Badge tone="quiet">current rows only</Badge>}
+          />
+          {outcomes.error ? (
+            <ErrorNote
+              title="Outcome analytics did not load"
+              detail={describeError(outcomes.error)}
+              action={<Button onClick={outcomes.reload}>Try again</Button>}
+            />
+          ) : outcomes.loading ? (
+            <div className="grid grid-cols-2 gap-px bg-line md:grid-cols-4">
+              {[0, 1, 2, 3].map((index) => (
+                <Skeleton key={index} className="h-24" />
+              ))}
+            </div>
+          ) : !funnel || funnel.tracked === 0 ? (
+            <EmptyState
+              title="No applications to measure."
+              body="Track a role in the pipeline and the funnel appears here. Nothing is predicted or backfilled."
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-px border-b border-line bg-line md:grid-cols-4">
+                {[
+                  ["Applications", funnel.applied, "with an application date or a status past wishlist"],
+                  ["Response rate", rate(funnel.responseRate, funnel.applied), `${funnel.responded} of ${funnel.applied} applied`],
+                  ["Interview rate", rate(funnel.interviewRate, funnel.applied), `${funnel.interviewed} of ${funnel.applied} applied`],
+                  ["Offer rate", rate(funnel.offerRate, funnel.applied), `${funnel.offered} of ${funnel.applied} applied`],
+                ].map(([label, value, hint]) => (
+                  <div key={label} className="bg-surface px-4 py-4">
+                    <div className="mono-num text-[26px] leading-none tracking-[-0.03em] text-ink">
+                      {value}
+                    </div>
+                    <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-ink-3">
+                      {label}
+                    </p>
+                    <p className="mt-1 text-[10.5px] leading-relaxed text-ink-3">{hint}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-line px-4 py-3">
+                <span className="text-[11px] text-ink-2">
+                  {funnel.open} still open · {funnel.rejected} rejected · {funnel.withdrawn} withdrawn
+                </span>
+                {funnel.staleWishlist > 0 ? (
+                  <span className="text-[11px] text-ink-3">
+                    {funnel.staleWishlist} wishlist {funnel.staleWishlist === 1 ? "row" : "rows"} older than 14 days
+                  </span>
+                ) : null}
+                {funnel.overdueNextSteps > 0 ? (
+                  <span className="text-[11px] text-ink-3">
+                    {funnel.overdueNextSteps} overdue next {funnel.overdueNextSteps === 1 ? "step" : "steps"}
+                  </span>
+                ) : null}
+                {funnel.withoutNextStep > 0 ? (
+                  <span className="text-[11px] text-ink-3">
+                    {funnel.withoutNextStep} open {funnel.withoutNextStep === 1 ? "role has" : "roles have"} no next step
+                  </span>
+                ) : null}
+              </div>
+
+              {outcomes.data && outcomes.data.bySource.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-line">
+                        {["Source", "Tracked", "Applied", "Responded", "Offers", "Response"].map((heading) => (
+                          <th
+                            key={heading}
+                            className="whitespace-nowrap px-4 py-2 font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-ink-3"
+                          >
+                            {heading}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {outcomes.data.bySource.slice(0, 6).map((row) => (
+                        <tr key={row.key}>
+                          <td className="px-4 py-2.5 text-[11.5px] text-ink-2">{row.label}</td>
+                          <td className="mono-num px-4 py-2.5 text-[11px] text-ink-3">{row.tracked}</td>
+                          <td className="mono-num px-4 py-2.5 text-[11px] text-ink-3">{row.applied}</td>
+                          <td className="mono-num px-4 py-2.5 text-[11px] text-ink-3">{row.responded}</td>
+                          <td className="mono-num px-4 py-2.5 text-[11px] text-ink-3">{row.offered}</td>
+                          <td className="mono-num px-4 py-2.5 text-[11px] text-ink-2">
+                            {rate(row.responseRate, row.applied)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+            </>
+          )}
+        </Panel>
+      </Reveal>
 
       <Reveal delay={0.05}>
         <Panel>

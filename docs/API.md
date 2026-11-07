@@ -165,6 +165,20 @@ a low-weight `stale_posting` reason. `duplicateCount >= 2` adds
 `reposted_posting`. Neither is scored as fraud on its own; they are prompts to
 confirm the role on the employer's own page.
 
+### Outcome analytics
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/analytics/outcomes` | Application funnel, rates and per-source segments. |
+
+Computed from the current application rows, not a stored projection. `totals`
+includes `tracked`, `open`, `applied`, `responded`, `interviewed`, `offered`,
+`rejected`, `withdrawn`, the three rates, `staleWishlist` (wishlist rows older
+than 14 days), `overdueNextSteps` and `withoutNextStep`. Rates are percentages
+over `applied`; when `applied` is zero the rate is `0` and the UI shows a dash
+rather than a meaningful-looking percentage. `bySource` and `byResume` group
+case-insensitively and include a `(not recorded)` / `(not linked)` bucket.
+
 ### Progress
 
 | Method | Path | Notes |

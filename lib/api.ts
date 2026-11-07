@@ -1056,6 +1056,42 @@ export type EvidenceLedger = {
   };
 };
 
+export type OutcomeTotals = {
+  tracked: number;
+  open: number;
+  applied: number;
+  responded: number;
+  interviewed: number;
+  offered: number;
+  rejected: number;
+  withdrawn: number;
+  responseRate: number;
+  interviewRate: number;
+  offerRate: number;
+  staleWishlist: number;
+  overdueNextSteps: number;
+  withoutNextStep: number;
+};
+
+export type OutcomeSegment = {
+  key: string;
+  label: string;
+  tracked: number;
+  applied: number;
+  responded: number;
+  interviewed: number;
+  offered: number;
+  responseRate: number;
+  offerRate: number;
+};
+
+export type OutcomeAnalytics = {
+  today: string;
+  totals: OutcomeTotals;
+  bySource: OutcomeSegment[];
+  byResume: OutcomeSegment[];
+};
+
 export type EligibilityStatus = "eligible" | "not-eligible" | "unknown" | "note";
 
 export type EligibilityCheckRow = {
@@ -1787,6 +1823,8 @@ export const api = {
     (await request<{ kinds: GrowthKindMeta[] }>("/growth/kinds")).kinds,
 
   evidenceLedger: () => request<EvidenceLedger>("/evidence/ledger"),
+
+  outcomeAnalytics: () => request<OutcomeAnalytics>("/analytics/outcomes"),
 
   eligibilityCheck: (input: { text: string; facts?: EligibilityFacts }) =>
     request<EligibilityReport>("/eligibility/check", {

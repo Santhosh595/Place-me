@@ -21,6 +21,7 @@ use crate::routes_gap;
 use crate::routes_growth;
 use crate::routes_hackathons;
 use crate::routes_mission;
+use crate::routes_outcomes;
 use crate::routes_quarantine;
 use crate::routes_roadmap;
 use crate::routes_sources;
@@ -293,6 +294,8 @@ pub fn router(state: AppState) -> Router {
         .route("/growth/overview", get(routes_growth::overview))
         .route("/growth/kinds", get(routes_growth::kinds))
         .route("/growth/share", get(routes_growth::share))
+        // --- application outcomes ---
+        .route("/analytics/outcomes", get(routes_outcomes::outcomes))
         // --- student eligibility ---
         .route("/eligibility/check", post(routes_eligibility::check_post))
         // --- evidence ledger ---
@@ -604,6 +607,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/growth/overview"),
     ("GET", "/growth/kinds"),
     ("GET", "/growth/share"),
+    ("GET", "/analytics/outcomes"),
     ("POST", "/eligibility/check"),
     ("GET", "/evidence/ledger"),
     ("GET", "/college/records"),

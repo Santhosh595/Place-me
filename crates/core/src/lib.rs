@@ -43,6 +43,7 @@ pub mod learning_rules;
 pub mod location;
 pub mod mission;
 pub mod models;
+pub mod outcomes;
 pub mod paths;
 pub mod preferences;
 pub mod profile_doc;
