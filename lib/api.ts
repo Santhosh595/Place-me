@@ -343,6 +343,9 @@ export type Milestone = {
 
 export type Roadmap = {
   milestones: Milestone[];
+  current: Milestone | null;
+  next: Milestone | null;
+  counts: { done: number; inProgress: number; todo: number };
   completed: number;
   total: number;
   empty: boolean;

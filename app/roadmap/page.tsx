@@ -123,6 +123,9 @@ export default function RoadmapPage() {
   const completed = roadmap.data?.completed ?? 0;
   const total = roadmap.data?.total ?? 0;
   const ratio = total > 0 ? completed / total : 0;
+  const current = roadmap.data?.current ?? null;
+  const next = roadmap.data?.next ?? null;
+  const counts = roadmap.data?.counts;
   const [adding, setAdding] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [copying, setCopying] = useState<string | null>(null);
@@ -287,6 +290,39 @@ export default function RoadmapPage() {
               style={{ width: `${Math.round(ratio * 100)}%` }}
             />
           </div>
+          {roadmap.data && !roadmap.data.empty ? (
+            <div className="mt-4 grid gap-px border border-line bg-line sm:grid-cols-3">
+              <div className="bg-canvas p-3">
+                <p className="gutter">Now</p>
+                <p className="mt-1.5 truncate text-[12.5px] text-ink">
+                  {current ? current.title : "Everything is done"}
+                </p>
+                <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-3">
+                  {current
+                    ? `${current.weekLabel} · ${titleCase(current.status)}`
+                    : "no open milestone"}
+                </p>
+              </div>
+              <div className="bg-canvas p-3">
+                <p className="gutter">Next</p>
+                <p className="mt-1.5 truncate text-[12.5px] text-ink">
+                  {next ? next.title : "Nothing queued"}
+                </p>
+                <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-3">
+                  {next ? `${next.weekLabel} · ${titleCase(next.status)}` : "end of the current list"}
+                </p>
+              </div>
+              <div className="bg-canvas p-3">
+                <p className="gutter">Status mix</p>
+                <p className="mt-1.5 text-[12.5px] text-ink">
+                  {counts ? `${counts.done} done · ${counts.inProgress} active · ${counts.todo} todo` : "—"}
+                </p>
+                <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-3">
+                  derived from the same rows below
+                </p>
+              </div>
+            </div>
+          ) : null}
         </div>
       </Reveal>
 

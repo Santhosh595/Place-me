@@ -188,6 +188,59 @@ pub fn completed_fraction(milestones: &[Milestone]) -> (i64, i64) {
     (done, milestones.len() as i64)
 }
 
+/// Where the reader actually is: the milestone being worked on, the next one,
+/// and the three status counts.
+///
+/// "Current" prefers an explicitly started milestone over the first todo. A
+/// roadmap with nothing in progress should still show the next thing to start,
+/// not a blank panel with a progress bar above it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoadmapStage {
+    pub current: Option<usize>,
+    pub next: Option<usize>,
+    pub done: i64,
+    pub in_progress: i64,
+    pub todo: i64,
+}
+
+pub fn stage(milestones: &[Milestone]) -> RoadmapStage {
+    let done = milestones
+        .iter()
+        .filter(|m| m.status == MilestoneStatus::Done)
+        .count() as i64;
+    let in_progress = milestones
+        .iter()
+        .filter(|m| m.status == MilestoneStatus::InProgress)
+        .count() as i64;
+    let todo = milestones
+        .iter()
+        .filter(|m| m.status == MilestoneStatus::Todo)
+        .count() as i64;
+    let current = milestones
+        .iter()
+        .position(|m| m.status == MilestoneStatus::InProgress)
+        .or_else(|| {
+            milestones
+                .iter()
+                .position(|m| m.status == MilestoneStatus::Todo)
+        });
+    let next = current.and_then(|index| {
+        milestones
+            .iter()
+            .enumerate()
+            .skip(index + 1)
+            .find(|(_, m)| m.status != MilestoneStatus::Done)
+            .map(|(next, _)| next)
+    });
+    RoadmapStage {
+        current,
+        next,
+        done,
+        in_progress,
+        todo,
+    }
+}
+
 /* ---------------------------------------------------------------- templates */
 
 /// One milestone inside a starter template.
@@ -610,5 +663,32 @@ mod tests {
     #[test]
     fn an_empty_roadmap_is_zero_of_zero_not_a_percentage() {
         assert_eq!(completed_fraction(&[]), (0, 0));
+    }
+
+    #[test]
+    fn the_stage_prefers_started_work_then_the_next_todo() {
+        let mut rows = vec![
+            ms(MilestoneTag::Foundation, MilestoneStatus::Done, None, None),
+            ms(MilestoneTag::Practice, MilestoneStatus::Todo, None, None),
+            ms(
+                MilestoneTag::Portfolio,
+                MilestoneStatus::InProgress,
+                None,
+                None,
+            ),
+            ms(MilestoneTag::JobSearch, MilestoneStatus::Todo, None, None),
+        ];
+        for (index, row) in rows.iter_mut().enumerate() {
+            row.position = index as i64;
+        }
+        let report = stage(&rows);
+        assert_eq!(report.current, Some(2));
+        assert_eq!(report.next, Some(3));
+        assert_eq!((report.done, report.in_progress, report.todo), (1, 1, 2));
+
+        rows[2].status = MilestoneStatus::Done;
+        let report = stage(&rows);
+        assert_eq!(report.current, Some(1));
+        assert_eq!(report.next, Some(3));
     }
 }
