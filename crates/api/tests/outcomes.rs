@@ -14,7 +14,9 @@ use place_me_api::{router, AppState};
 use place_me_core::config::Config;
 
 async fn app() -> axum::Router {
-    let pool = place_me_db::pool::open_in_memory().await.expect("in-memory db");
+    let pool = place_me_db::pool::open_in_memory()
+        .await
+        .expect("in-memory db");
     sqlx::migrate!("../db/migrations")
         .run(&pool)
         .await
