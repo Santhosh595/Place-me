@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub mod mcp;
 pub mod reminders;
 pub mod seed;
 pub mod service;
@@ -40,6 +41,8 @@ pub enum Command {
     Doctor,
     /// Populate the database with demo data.
     SeedDemo,
+    /// Serve the read-only MCP tools over stdio.
+    Mcp,
     /// Print the resolved configuration as JSON.
     Config,
     /// Print usage and exit. Touches nothing, so it works on a broken install.
@@ -56,6 +59,7 @@ impl Command {
             Self::Restore { .. } => "restore",
             Self::Doctor => "doctor",
             Self::SeedDemo => "seed-demo",
+            Self::Mcp => "mcp",
             Self::Config => "config",
             Self::Help => "help",
         }
@@ -197,6 +201,7 @@ impl Cli {
             "verify" => no_args("verify", tail)?,
             "doctor" => no_args("doctor", tail)?,
             "seed-demo" => no_args("seed-demo", tail)?,
+            "mcp" => no_args("mcp", tail)?,
             "config" => no_args("config", tail)?,
             "backup" => {
                 let dest = match tail {
@@ -256,6 +261,7 @@ COMMANDS
     restore        Restore the database from a backup
     doctor         Print the resolved configuration and per-source health
     seed-demo      Populate the database with demo data
+    mcp            Serve read-only MCP tools over stdio
     config         Print the resolved configuration as JSON
 
 OPTIONS
@@ -285,6 +291,7 @@ fn no_args(name: &str, tail: &[String]) -> Result<Command, String> {
             "verify" => Command::Verify,
             "doctor" => Command::Doctor,
             "seed-demo" => Command::SeedDemo,
+            "mcp" => Command::Mcp,
             _ => Command::Config,
         }),
     }
@@ -376,6 +383,12 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
                 )));
             }
             Ok(())
+        }
+
+        Command::Mcp => {
+            let db_path = resolve_db_path(cli, &config);
+            let db = service::Db::open(&db_path).await?;
+            mcp::serve(&db.pool).await
         }
 
         Command::SeedDemo => {
@@ -477,6 +490,7 @@ mod tests {
             (&["verify"], Command::Verify),
             (&["doctor"], Command::Doctor),
             (&["seed-demo"], Command::SeedDemo),
+            (&["mcp"], Command::Mcp),
             (&["config"], Command::Config),
             (&["backup"], Command::Backup { destination: None }),
         ];
@@ -591,6 +605,7 @@ mod tests {
             "restore",
             "doctor",
             "seed-demo",
+            "mcp",
         ] {
             assert!(usage.contains(name), "usage does not mention `{name}`");
         }

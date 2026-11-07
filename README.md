@@ -96,6 +96,30 @@ The text-size setting has four steps (Compact, Standard, Large, Extra large) and
 is applied before paint through `--text-scale`. It scales type only; spacing and
 layout stay put.
 
+### Ask from a local model (MCP)
+
+`place-me mcp` serves seven read-only tools over stdio, so a local MCP client can
+read this install without being able to write to it: search and open
+opportunities, list applications, read the roadmap, read the evidence ledger,
+check eligibility text, and read the profile. Point the client at the same
+binary and database:
+
+```json
+{
+  "mcpServers": {
+    "place-me": {
+      "command": "/home/you/.local/bin/place-me",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Add `"--db", "/path/to/place-me.db"` before `mcp` when the database is not in the
+default data directory. The server talks JSON-RPC 2.0 one message per line and
+writes diagnostics only to stderr. There is no write tool and no outbound
+request: the model sees the rows, not control of the app.
+
 ### Connectors
 
 The build can run 19 connector kinds. These public APIs need no key:
