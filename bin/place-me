@@ -9,6 +9,7 @@
 #   place-me stop       stop the processes this checkout started
 #   place-me open       open the local UI
 #   place-me version    print the checkout version and commit
+#   place-me mcp        serve read-only MCP tools over stdio
 set -euo pipefail
 
 SOURCE="${BASH_SOURCE[0]}"
@@ -34,6 +35,14 @@ case "${1:-help}" in
   update)
     shift || true
     exec ./update.sh "$@"
+    ;;
+  mcp|verify|doctor|backup|restore|sync|config)
+    BIN="$ROOT/target/release/place-me"
+    if [[ ! -x "$BIN" ]]; then
+      printf 'place-me: the release binary is missing. Run `place-me update` first.\n' >&2
+      exit 1
+    fi
+    exec "$BIN" "$@"
     ;;
   check)
     shift || true
@@ -87,11 +96,11 @@ case "${1:-help}" in
       "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
     ;;
   help|-h|--help)
-    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     printf 'unknown command: %s\n\n' "$1" >&2
-    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
     ;;
 esac
