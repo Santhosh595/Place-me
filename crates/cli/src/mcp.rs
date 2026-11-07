@@ -32,15 +32,26 @@ pub async fn serve(pool: &SqlitePool) -> Result<(), Error> {
         let Some(response) = handle_line(pool, &line).await else {
             continue;
         };
-        out.write_all(response.as_bytes())
-            .await
-            .map_err(|e| Error::Internal(format!("could not write MCP output: {e}")))?;
-        out.write_all(b"\n")
-            .await
-            .map_err(|e| Error::Internal(format!("could not write MCP output: {e}")))?;
-        out.flush()
-            .await
-            .map_err(|e| Error::Internal(format!("could not flush MCP output: {e}")))?;
+        // A client that closes the pipe has finished. That is a normal end, not
+        // an error worth printing to the stderr the client is also reading.
+        for bytes in [response.as_bytes(), b"\n".as_slice()] {
+            if let Err(error) = out.write_all(bytes).await {
+                if error.kind() == std::io::ErrorKind::BrokenPipe {
+                    return Ok(());
+                }
+                return Err(Error::Internal(format!(
+                    "could not write MCP output: {error}"
+                )));
+            }
+        }
+        if let Err(error) = out.flush().await {
+            if error.kind() == std::io::ErrorKind::BrokenPipe {
+                return Ok(());
+            }
+            return Err(Error::Internal(format!(
+                "could not flush MCP output: {error}"
+            )));
+        }
     }
     Ok(())
 }
