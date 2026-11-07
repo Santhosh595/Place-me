@@ -201,7 +201,7 @@ fn fee_or_payment(hay: &str, out: &mut Vec<Reason>) {
                 .with_evidence(Evidence::new(
                     "message",
                     "Payment request",
-                    excerpt(&hay, idx, pat.len()),
+                    excerpt(hay, idx, pat.len()),
                 )),
             );
             return; // One unnegated hit is enough; contribute the weight once.
@@ -338,7 +338,7 @@ fn urgency_language(req: &AnalyzeRequest, hay: &str, out: &mut Vec<Reason>) {
                 .with_evidence(Evidence::new(
                     "message",
                     "Urgency wording",
-                    excerpt(&hay, idx, pat.len()),
+                    excerpt(hay, idx, pat.len()),
                 )),
             );
             return;

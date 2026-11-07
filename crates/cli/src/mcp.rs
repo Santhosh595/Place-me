@@ -64,16 +64,13 @@ pub async fn handle_line(pool: &SqlitePool, line: &str) -> Option<String> {
             )
         }
     };
-    let id = request.get("id").cloned();
+    let id = request.get("id").cloned()?;
     let method = request
         .get("method")
         .and_then(Value::as_str)
         .unwrap_or_default();
     let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
 
-    if id.is_none() {
-        return None;
-    }
     let result = match method {
         "initialize" => Ok(json!({
             "protocolVersion": PROTOCOL_VERSION,
