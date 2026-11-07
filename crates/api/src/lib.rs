@@ -36,6 +36,8 @@ pub mod routes_apps;
 pub mod routes_college;
 pub mod routes_copilot;
 pub mod routes_doctor;
+pub mod routes_eligibility;
+pub mod routes_evidence;
 pub mod routes_extra;
 pub mod routes_gap;
 pub mod routes_growth;

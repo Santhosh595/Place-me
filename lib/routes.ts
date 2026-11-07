@@ -24,6 +24,8 @@ import {
   Trophy,
   Clock,
   ArrowClockwise,
+  Certificate,
+  Student,
 } from "@phosphor-icons/react/dist/ssr";
 
 export type NavItem = {
@@ -53,6 +55,7 @@ export const NAV: NavGroup[] = [
     title: "Find",
     items: [
       { href: "/opportunities", label: "Opportunities", icon: Compass, hint: "Internships, roles, hackathons" },
+      { href: "/eligibility", label: "Eligibility", icon: Student, hint: "Read the rules before you apply" },
       { href: "/offer", label: "Offer check", icon: ShieldWarning, hint: "Read an offer before signing" },
       { href: "/applications", label: "Applications", icon: Stack, hint: "Pipeline and follow-ups" },
       { href: "/calendar", label: "Calendar", icon: CalendarBlank, hint: "Deadlines, one list" },
@@ -64,6 +67,7 @@ export const NAV: NavGroup[] = [
       { href: "/growth", label: "Growth", icon: Sparkle, hint: "Proof, drills, contacts, offers" },
       { href: "/roadmap", label: "Roadmap", icon: MapTrifold, hint: "Milestones in order" },
       { href: "/learning", label: "Learning", icon: GraduationCap, hint: "Skills and courses" },
+      { href: "/evidence", label: "Evidence", icon: Certificate, hint: "Proof behind every claim" },
       { href: "/gap", label: "Gap map", icon: ListChecks, hint: "What a job asks that you cannot show" },
       { href: "/resources", label: "Resources", icon: BookOpen, hint: "Courses, books, next action" },
       { href: "/review", label: "Review", icon: ListChecks, hint: "Rows missing a date" },

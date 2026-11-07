@@ -1016,6 +1016,76 @@ export type GrowthOverview = {
 
 export type GrowthShare = { text: string; profileId: string; updatedAt: string };
 
+
+export type EvidenceStrength = "strong" | "medium" | "light" | "learning" | "none";
+export type EvidenceState = "demonstrated" | "unsupported" | "learning" | "untracked";
+
+export type EvidenceItem = {
+  id: string;
+  kind: string;
+  title: string;
+  detail: string | null;
+  url: string | null;
+  skills: string[];
+  status: string;
+  strength: EvidenceStrength;
+  occurredAt: string;
+};
+
+export type EvidenceSkill = {
+  skill: string;
+  tracked: boolean;
+  done: boolean;
+  evidenceCount: number;
+  state: EvidenceState;
+  strength: EvidenceStrength;
+  lastEvidenceAt: string | null;
+};
+
+export type EvidenceLedger = {
+  items: EvidenceItem[];
+  skills: EvidenceSkill[];
+  totals: {
+    evidence: number;
+    skillsTracked: number;
+    demonstrated: number;
+    unsupported: number;
+    learning: number;
+    untrackedSkills: number;
+    evidencePercent: number;
+  };
+};
+
+export type EligibilityStatus = "eligible" | "not-eligible" | "unknown" | "note";
+
+export type EligibilityCheckRow = {
+  code: string;
+  label: string;
+  status: EligibilityStatus;
+  requirement: string;
+  profile?: string | null;
+  detail: string;
+};
+
+export type EligibilityVerdict = "eligible" | "not-eligible" | "needs-review" | "no-requirements";
+
+export type EligibilityReport = {
+  verdict: EligibilityVerdict;
+  checks: EligibilityCheckRow[];
+  eligible: number;
+  notEligible: number;
+  unknown: number;
+  notes: number;
+};
+
+export type EligibilityFacts = {
+  graduationYear?: number | null;
+  degree?: string | null;
+  branch?: string | null;
+  needsSponsorship?: boolean | null;
+  availableMonths?: number | null;
+};
+
 export type ResumeTailorSuggestion = {
   section: string;
   title: string;
@@ -1715,6 +1785,14 @@ export const api = {
 
   growthKinds: async () =>
     (await request<{ kinds: GrowthKindMeta[] }>("/growth/kinds")).kinds,
+
+  evidenceLedger: () => request<EvidenceLedger>("/evidence/ledger"),
+
+  eligibilityCheck: (input: { text: string; facts?: EligibilityFacts }) =>
+    request<EligibilityReport>("/eligibility/check", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
 
   growthOverview: () => request<GrowthOverview>("/growth/overview"),
 

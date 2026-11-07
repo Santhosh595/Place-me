@@ -59,13 +59,16 @@ async fn call(
     (status, String::from_utf8_lossy(&body).to_string())
 }
 
-async fn json(app: &axum::Router, method: &str, path: &str, body: Option<serde_json::Value>) -> serde_json::Value {
+async fn json(
+    app: &axum::Router,
+    method: &str,
+    path: &str,
+    body: Option<serde_json::Value>,
+) -> serde_json::Value {
     let (status, body) = call(app, method, path, body).await;
-    assert!(
-        status.is_success(),
-        "{method} {path} -> {status}: {body}"
-    );
-    serde_json::from_str(&body).unwrap_or_else(|e| panic!("{method} {path} is not JSON: {e}\n{body}"))
+    assert!(status.is_success(), "{method} {path} -> {status}: {body}");
+    serde_json::from_str(&body)
+        .unwrap_or_else(|e| panic!("{method} {path} is not JSON: {e}\n{body}"))
 }
 
 async fn manual_total(app: &axum::Router) -> i64 {
@@ -96,7 +99,11 @@ async fn creating_and_moving_an_application_records_activity() {
         })),
     )
     .await;
-    assert_eq!(manual_total(&app).await, 1, "creating an application must count");
+    assert_eq!(
+        manual_total(&app).await,
+        1,
+        "creating an application must count"
+    );
 
     let id = created["id"].as_str().expect("id");
     json(
@@ -116,7 +123,11 @@ async fn creating_and_moving_an_application_records_activity() {
         Some(serde_json::json!({ "status": "applied" })),
     )
     .await;
-    assert_eq!(manual_total(&app).await, 2, "an unchanged status must not double-count");
+    assert_eq!(
+        manual_total(&app).await,
+        2,
+        "an unchanged status must not double-count"
+    );
 
     let summary = json(&app, "GET", "/progress/summary", None).await;
     assert_eq!(summary["streak"]["activeToday"], true, "{summary}");

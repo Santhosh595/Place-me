@@ -14,6 +14,8 @@ use crate::report;
 use crate::routes;
 use crate::routes_apps;
 use crate::routes_college;
+use crate::routes_eligibility;
+use crate::routes_evidence;
 use crate::routes_extra;
 use crate::routes_gap;
 use crate::routes_growth;
@@ -291,6 +293,12 @@ pub fn router(state: AppState) -> Router {
         .route("/growth/overview", get(routes_growth::overview))
         .route("/growth/kinds", get(routes_growth::kinds))
         .route("/growth/share", get(routes_growth::share))
+        // --- student eligibility ---
+        .route("/eligibility/check", post(routes_eligibility::check_post))
+        // --- evidence ledger ---
+        // A projection over growth proof, tagged resources and skills, so the
+        // ledger cannot disagree with the pages that own those rows.
+        .route("/evidence/ledger", get(routes_evidence::ledger))
         // --- applications ---
         .route(
             "/applications",
@@ -596,6 +604,8 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/growth/overview"),
     ("GET", "/growth/kinds"),
     ("GET", "/growth/share"),
+    ("POST", "/eligibility/check"),
+    ("GET", "/evidence/ledger"),
     ("GET", "/college/records"),
     ("POST", "/college/records/extract"),
     ("GET", "/college/records/{id}"),

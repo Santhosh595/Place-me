@@ -224,6 +224,11 @@ mod low_confidence_tests {
             checked_at: String::new(),
             domain: None,
             domain_incomplete: false,
+            rule_pack: place_me_trust::types::RulePackInfo {
+                version: place_me_trust::config::rule_pack::VERSION.to_string(),
+                updated: place_me_trust::config::rule_pack::UPDATED.to_string(),
+                rules: 9,
+            },
         }
     }
 

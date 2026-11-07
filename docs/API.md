@@ -128,6 +128,23 @@ the normal per-address rate limit; keep the app on loopback or behind TLS.
 `PATCH` preserves terminal user state: marking an item `applied` or `dismissed`
 survives a later sync of the same source.
 
+### Eligibility
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `POST` | `/eligibility/check` | Read one posting's eligibility text against the facts supplied. |
+
+Body: `{ "text": "...", "facts": { "graduationYear": 2027, "degree": "B.Tech",
+"branch": "CSE", "needsSponsorship": false, "availableMonths": 6 } }`. Every fact
+is optional. When `graduationYear` is omitted the stored profile value is used.
+
+The response has `verdict` (`eligible`, `not-eligible`, `needs-review`, or
+`no-requirements`) and one row per rule found: `code`, `label`, `status`
+(`eligible`, `not-eligible`, `unknown`, `note`), the `requirement` quoted from the
+posting, the `profile` fact compared, and a plain `detail`. A missing fact is
+`unknown`, never a pass; an unpaid role is a `note`, not a rejection. Nothing is
+saved. Work authorization is a reading of the text, not a legal determination.
+
 ### Trust
 
 | Method | Path | Notes |
@@ -181,6 +198,22 @@ confirm the role on the employer's own page.
 | `POST` | `/resources` | Create. |
 | `PATCH` | `/resources/{id}` | Partial update. |
 | `DELETE` | `/resources/{id}` | Delete. |
+
+### Evidence
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/evidence/ledger` | Proof items, per-skill coverage and totals. |
+
+The ledger is a projection over existing rows, not a second store. It reads
+growth proof records (`brag`, `skill_evidence`, `case_study`, `github_audit`,
+`public_profile`, `offer`), learning resources with `skillTags`, and tracked
+skills. A done skill with no linked proof is returned as `unsupported`; evidence
+for a skill with no tracked row is returned as `untracked`, not counted as
+demonstrated.
+
+Items carry `strength`: `strong`, `medium`, `light`, or `learning`. It is a label,
+not a score. Resources count as learning evidence, not as demonstrated proof.
 
 ### Applications, companies, profile, reminders
 
