@@ -36,6 +36,13 @@ pub async fn require_api_key(
     // A browser session set by `/auth/login` is enough on its own. This is the
     // privacy gate, not an account system: one reader, one password.
     if crate::app_lock::has_session(&state, &request) {
+        if !is_safe_origin(&request) {
+            return problem(
+                StatusCode::FORBIDDEN,
+                "csrf_blocked",
+                "cross-site request blocked",
+            );
+        }
         return next.run(request).await;
     }
 
@@ -104,6 +111,68 @@ fn is_public_path(path: &str) -> bool {
 /// Length is compared first, which is not a secret: a key of the wrong length is
 /// rejected outright and the length of a key the caller already holds is not
 /// information they lack.
+pub fn is_safe_origin(request: &Request) -> bool {
+    let method = request.method();
+    if method == axum::http::Method::GET
+        || method == axum::http::Method::HEAD
+        || method == axum::http::Method::OPTIONS
+    {
+        return true;
+    }
+    if let Some(site) = request.headers().get("sec-fetch-site").and_then(|v| v.to_str().ok()) {
+        if site != "same-origin" && site != "same-site" && site != "none" {
+            return false;
+        }
+    }
+    if let Some(origin) = request.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+        let origin = origin.trim();
+        if origin == "null" {
+            return false;
+        }
+        let parsed = match origin.parse::<axum::http::uri::Uri>() {
+            Ok(u) => u,
+            Err(_) => return false,
+        };
+        let origin_host = parsed.host().unwrap_or("").to_ascii_lowercase();
+        if origin_host.is_empty() {
+            return false;
+        }
+        let request_host = host_is_loopback(request)
+            .then(|| {
+                request
+                    .headers()
+                    .get(header::HOST)
+                    .and_then(|v| v.to_str().ok())
+                    .map(|h| h.to_ascii_lowercase())
+                    .unwrap_or_default()
+            })
+            .unwrap_or_default();
+        if request_host.is_empty() {
+            let is_loopback_origin = origin_host == "localhost"
+                || origin_host
+                    .parse::<std::net::IpAddr>()
+                    .map(|ip| ip.is_loopback())
+                    .unwrap_or(false);
+            if !is_loopback_origin {
+                return false;
+            }
+            return true;
+        }
+        let origin_authority = parsed
+            .authority()
+            .map(|a| a.as_str().to_ascii_lowercase())
+            .unwrap_or_default();
+        if !request_host.is_empty() && !origin_authority.is_empty() {
+            let req_host_only = request_host.split(':').next().unwrap_or(&request_host);
+            let orig_host_only = origin_authority.split(':').next().unwrap_or(&origin_authority);
+            if req_host_only != orig_host_only {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
@@ -307,6 +376,27 @@ mod tests {
         assert!(is_public_path("/auth/status"));
         assert!(is_public_path("/auth/login"));
         assert!(!is_public_path("/applications"));
+    }
+
+    #[test]
+    fn safe_methods_pass_csrf_check_without_origin() {
+        let req = Request::builder()
+            .method("GET")
+            .uri("/")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        assert!(is_safe_origin(&req));
+    }
+
+    #[test]
+    fn cross_site_post_is_blocked() {
+        let req = Request::builder()
+            .method("POST")
+            .uri("/")
+            .header("sec-fetch-site", "cross-site")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        assert!(!is_safe_origin(&req));
     }
 
     fn host_request(host: Option<&str>) -> Request {
