@@ -583,7 +583,9 @@ mod tests {
                     .method("PUT")
                     .uri("/auth/password")
                     .header("content-type", "application/json")
-                    .body(axum::body::Body::from(r#"{"newPassword":"open-sesame-please-now"}"#))
+                    .body(axum::body::Body::from(
+                        r#"{"newPassword":"open-sesame-please-now"}"#,
+                    ))
                     .unwrap(),
             ))
             .await
@@ -646,7 +648,9 @@ mod tests {
                     .method("POST")
                     .uri("/auth/login")
                     .header("content-type", "application/json")
-                    .body(axum::body::Body::from(r#"{"password":"open-sesame-please-now"}"#))
+                    .body(axum::body::Body::from(
+                        r#"{"password":"open-sesame-please-now"}"#,
+                    ))
                     .unwrap(),
             ))
             .await
@@ -673,7 +677,9 @@ mod tests {
                     .uri("/auth/disable")
                     .header("content-type", "application/json")
                     .header(header::COOKIE, &cookie)
-                    .body(axum::body::Body::from(r#"{"password":"open-sesame-please-now"}"#))
+                    .body(axum::body::Body::from(
+                        r#"{"password":"open-sesame-please-now"}"#,
+                    ))
                     .unwrap(),
             ))
             .await

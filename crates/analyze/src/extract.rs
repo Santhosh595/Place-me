@@ -126,16 +126,110 @@ pub async fn extract(bytes: &[u8], kind: Detected) -> Result<Extracted, ExtractE
     match kind {
         Detected::Pdf => {
             // A PDF pdftotext cannot read is not automatically fatal: if it is a
-            // scan, OCR is the correct path, not an error. So a parse failure
-            // becomes empty text and falls through to the OCR attempt below.
-            let text = run("pdftotext", &["-q", "-layout", "-", "-"], bytes)
-                .await?
-                .unwrap_or_default();
+            // scan, OCR is the correct path, not an error. Parse failures become
+            // empty text and fall through to OCR. A missing binary is tolerated:
+            // we still try to read the embedded text layer with `lopdf`.
+            let from_tool = match run("pdftotext", &["-q", "-layout", "-", "-"], bytes).await {
+                Ok(Some(text)) => text,
+                Ok(None) => String::new(),
+                Err(ExtractError::ToolMissing { tool: "pdftotext" }) => String::new(),
+                Err(error) => return Err(error),
+            };
+            let from_lopdf = lopdf_text(bytes);
+            let from_literals = pdf_text_literals(bytes);
+            let text = if from_tool.chars().count() >= MIN_TEXT_LAYER_CHARS {
+                from_tool
+            } else if from_literals.chars().count() >= MIN_TEXT_LAYER_CHARS {
+                from_literals
+            } else if from_lopdf.chars().count() >= MIN_TEXT_LAYER_CHARS {
+                from_lopdf
+            } else if from_tool.chars().count() >= from_lopdf.chars().count() {
+                from_tool
+            } else if from_lopdf.chars().count() >= from_literals.chars().count() {
+                from_lopdf
+            } else {
+                from_literals
+            };
             if text.chars().count() >= MIN_TEXT_LAYER_CHARS {
                 return Ok(Extracted {
                     text,
                     method: Method::TextLayer,
                 });
+            }
+
+            fn lopdf_text(bytes: &[u8]) -> String {
+                let Ok(document) = lopdf::Document::load_mem(bytes) else {
+                    return String::new();
+                };
+                let mut pages = String::new();
+                for page in document.get_pages().keys() {
+                    if let Ok(text) = document.extract_text(&[*page]) {
+                        if !pages.is_empty() {
+                            pages.push('\n');
+                        }
+                        pages.push_str(&text);
+                    }
+                }
+                pages
+            }
+
+            fn pdf_text_literals(bytes: &[u8]) -> String {
+                let source = String::from_utf8_lossy(bytes);
+                let chars: Vec<char> = source.chars().collect();
+                let mut out = String::new();
+                let mut i = 0usize;
+                while i < chars.len() {
+                    if chars[i] != '(' {
+                        i += 1;
+                        continue;
+                    }
+                    i += 1;
+                    let mut token = String::new();
+                    while i < chars.len() {
+                        match chars[i] {
+                            '\\' => {
+                                i += 1;
+                                if i >= chars.len() {
+                                    break;
+                                }
+                                let escaped = match chars[i] {
+                                    'n' => '\n',
+                                    'r' => '\r',
+                                    't' => '\t',
+                                    'b' => '\u{0008}',
+                                    'f' => '\u{000c}',
+                                    c => c,
+                                };
+                                token.push(escaped);
+                                i += 1;
+                            }
+                            ')' => {
+                                i += 1;
+                                break;
+                            }
+                            c => {
+                                token.push(c);
+                                i += 1;
+                            }
+                        }
+                    }
+
+                    let mut j = i;
+                    while j < chars.len() && chars[j].is_ascii_whitespace() {
+                        j += 1;
+                    }
+                    let is_text_draw =
+                        (j + 1 < chars.len() && chars[j] == 'T' && chars[j + 1] == 'j')
+                            || (j + 1 < chars.len() && chars[j] == 'T' && chars[j + 1] == 'J')
+                            || (j < chars.len() && (chars[j] == '\'' || chars[j] == '"'));
+                    if is_text_draw && !token.trim().is_empty() {
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(token.trim());
+                    }
+                }
+                out
             }
             match ocr_pdf(bytes).await {
                 Ok(o) => Ok(o),

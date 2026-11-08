@@ -119,12 +119,20 @@ pub fn is_safe_origin(request: &Request) -> bool {
     {
         return true;
     }
-    if let Some(site) = request.headers().get("sec-fetch-site").and_then(|v| v.to_str().ok()) {
+    if let Some(site) = request
+        .headers()
+        .get("sec-fetch-site")
+        .and_then(|v| v.to_str().ok())
+    {
         if site != "same-origin" && site != "same-site" && site != "none" {
             return false;
         }
     }
-    if let Some(origin) = request.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+    if let Some(origin) = request
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+    {
         let origin = origin.trim();
         if origin == "null" {
             return false;
@@ -137,16 +145,16 @@ pub fn is_safe_origin(request: &Request) -> bool {
         if origin_host.is_empty() {
             return false;
         }
-        let request_host = host_is_loopback(request)
-            .then(|| {
-                request
-                    .headers()
-                    .get(header::HOST)
-                    .and_then(|v| v.to_str().ok())
-                    .map(|h| h.to_ascii_lowercase())
-                    .unwrap_or_default()
-            })
-            .unwrap_or_default();
+        let request_host = if host_is_loopback(request) {
+            request
+                .headers()
+                .get(header::HOST)
+                .and_then(|v| v.to_str().ok())
+                .map(|h| h.to_ascii_lowercase())
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         if request_host.is_empty() {
             let is_loopback_origin = origin_host == "localhost"
                 || origin_host
@@ -164,7 +172,10 @@ pub fn is_safe_origin(request: &Request) -> bool {
             .unwrap_or_default();
         if !request_host.is_empty() && !origin_authority.is_empty() {
             let req_host_only = request_host.split(':').next().unwrap_or(&request_host);
-            let orig_host_only = origin_authority.split(':').next().unwrap_or(&origin_authority);
+            let orig_host_only = origin_authority
+                .split(':')
+                .next()
+                .unwrap_or(&origin_authority);
             if req_host_only != orig_host_only {
                 return false;
             }
