@@ -95,6 +95,37 @@ pub fn is_known_icon(name: &str) -> bool {
     ICON_NAMES.contains(&name)
 }
 
+pub fn is_safe_scheme(s: &str) -> bool {
+    let s = s.trim();
+    if s.is_empty() || s.len() > 512 {
+        return false;
+    }
+    if s.starts_with("http://") || s.starts_with("https://") {
+        return false;
+    }
+    if !s.contains(':') {
+        return false;
+    }
+    let (scheme, _) = match s.split_once(':') {
+        Some(pair) => pair,
+        None => return false,
+    };
+    if scheme.is_empty() {
+        return false;
+    }
+    if !scheme
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '-' || c == '.')
+    {
+        return false;
+    }
+    let lower = scheme.to_ascii_lowercase();
+    if lower == "javascript" || lower == "data" || lower == "file" || lower == "vbscript" {
+        return false;
+    }
+    true
+}
+
 /// The catalogue, embedded at build time from `data/apps.json`.
 ///
 /// Data, not code, for the same reason `data/skills.json` is: adding an app
