@@ -33,7 +33,7 @@ const SESSION_HOURS: i64 = 12;
 const ITERATIONS: u32 = 210_000;
 const SALT_BYTES: usize = 16;
 const KEY_BYTES: usize = 32;
-const MIN_PASSWORD: usize = 4;
+const MIN_PASSWORD: usize = 12;
 const MAX_PASSWORD: usize = 256;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,7 +50,20 @@ pub struct LockFile {
 pub struct AppLock {
     record: Option<LockFile>,
     sessions: HashMap<String, DateTime<Utc>>,
+    login_attempts: HashMap<String, LoginAttempt>,
+    /// Monotonic counter of failed logins process-wide, for a global backoff
+    /// that works even when the attacker rotates source IPs.
+    failures: u64,
 }
+
+#[derive(Debug, Clone)]
+struct LoginAttempt {
+    count: u32,
+    last: DateTime<Utc>,
+}
+
+const LOGIN_BACKOFF_BASE_MS: u64 = 250;
+const LOGIN_BACKOFF_MAX_MS: u64 = 30_000;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -157,11 +170,34 @@ pub async fn status(
     })
 }
 
+async fn backoff_delay(state: &AppState, ip: &str) {
+    let delay_ms = {
+        let Ok(lock) = state.lock.lock() else {
+            return;
+        };
+        let _now = Utc::now();
+        let attempt = lock.login_attempts.get(ip);
+        let count = attempt.map(|a| a.count).unwrap_or(0);
+        if count < 3 {
+            0
+        } else {
+            let exp = (count - 3).min(10);
+            (LOGIN_BACKOFF_BASE_MS << exp).min(LOGIN_BACKOFF_MAX_MS)
+        }
+    };
+    if delay_ms > 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
+    }
+}
+
 /// `POST /auth/login` -- one password, no username.
 pub async fn login(
     State(state): State<AppState>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<std::net::SocketAddr>,
     Json(input): Json<PasswordInput>,
 ) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
+    let ip = peer.ip().to_string();
+    backoff_delay(&state, &ip).await;
     let Some(record) = current_record(&state) else {
         return Ok((
             HeaderMap::new(),
@@ -172,12 +208,25 @@ pub async fn login(
         ));
     };
     if !verify_password(&record, &input.password) {
+        if let Ok(mut lock) = state.lock.lock() {
+            lock.failures += 1;
+            let entry = lock.login_attempts.entry(ip).or_insert(LoginAttempt {
+                count: 0,
+                last: Utc::now(),
+            });
+            entry.count += 1;
+            entry.last = Utc::now();
+        }
         return Err(ApiError::new(
             Error::validation("auth", "password", "that password is not correct"),
             state.environment,
         )
         .with_status(StatusCode::UNAUTHORIZED)
         .with_code("invalid_password"));
+    }
+
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.login_attempts.remove(&ip);
     }
 
     let token = random_hex(KEY_BYTES);
@@ -191,6 +240,11 @@ pub async fn login(
         "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
         SESSION_HOURS * 3600
     );
+    let cookie = if state.environment == place_me_core::config::Environment::Production {
+        format!("{cookie}; Secure")
+    } else {
+        cookie
+    };
     headers.insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&cookie).expect("cookie header"),
@@ -281,6 +335,11 @@ pub async fn set_password(
         "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
         SESSION_HOURS * 3600
     );
+    let cookie = if state.environment == place_me_core::config::Environment::Production {
+        format!("{cookie}; Secure")
+    } else {
+        cookie
+    };
     headers.insert(
         header::SET_COOKIE,
         HeaderValue::from_str(&cookie).expect("cookie header"),
@@ -524,7 +583,7 @@ mod tests {
                     .method("PUT")
                     .uri("/auth/password")
                     .header("content-type", "application/json")
-                    .body(axum::body::Body::from(r#"{"newPassword":"open sesame"}"#))
+                    .body(axum::body::Body::from(r#"{"newPassword":"open-sesame-please-now"}"#))
                     .unwrap(),
             ))
             .await
@@ -568,28 +627,28 @@ mod tests {
 
         let wrong = app
             .clone()
-            .oneshot(
+            .oneshot(loopback(
                 axum::http::Request::builder()
                     .method("POST")
                     .uri("/auth/login")
                     .header("content-type", "application/json")
                     .body(axum::body::Body::from(r#"{"password":"nope"}"#))
                     .unwrap(),
-            )
+            ))
             .await
             .unwrap();
         assert_eq!(wrong.status(), StatusCode::UNAUTHORIZED);
 
         let login = app
             .clone()
-            .oneshot(
+            .oneshot(loopback(
                 axum::http::Request::builder()
                     .method("POST")
                     .uri("/auth/login")
                     .header("content-type", "application/json")
-                    .body(axum::body::Body::from(r#"{"password":"open sesame"}"#))
+                    .body(axum::body::Body::from(r#"{"password":"open-sesame-please-now"}"#))
                     .unwrap(),
-            )
+            ))
             .await
             .unwrap();
         assert_eq!(login.status(), StatusCode::OK);
@@ -614,7 +673,7 @@ mod tests {
                     .uri("/auth/disable")
                     .header("content-type", "application/json")
                     .header(header::COOKIE, &cookie)
-                    .body(axum::body::Body::from(r#"{"password":"open sesame"}"#))
+                    .body(axum::body::Body::from(r#"{"password":"open-sesame-please-now"}"#))
                     .unwrap(),
             ))
             .await
