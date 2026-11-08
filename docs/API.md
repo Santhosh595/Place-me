@@ -128,6 +128,57 @@ the normal per-address rate limit; keep the app on loopback or behind TLS.
 `PATCH` preserves terminal user state: marking an item `applied` or `dismissed`
 survives a later sync of the same source.
 
+### Eligibility
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `POST` | `/eligibility/check` | Read one posting's eligibility text against the facts supplied. |
+
+Body: `{ "text": "...", "facts": { "graduationYear": 2027, "degree": "B.Tech",
+"branch": "CSE", "needsSponsorship": false, "availableMonths": 6 } }`. Every fact
+is optional. When `graduationYear` is omitted the stored profile value is used.
+
+The response has `verdict` (`eligible`, `not-eligible`, `needs-review`, or
+`no-requirements`) and one row per rule found: `code`, `label`, `status`
+(`eligible`, `not-eligible`, `unknown`, `note`), the `requirement` quoted from the
+posting, the `profile` fact compared, and a plain `detail`. A missing fact is
+`unknown`, never a pass; an unpaid role is a `note`, not a rejection. Nothing is
+saved. Work authorization is a reading of the text, not a legal determination.
+
+### Trust
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `POST` | `/trust/analyze` | Score a message and optional URL. Body matches `AnalyzeRequest`. |
+
+`AnalyzeRequest` fields: `message`, optional `url`, `senderEmail`, `company`,
+`knownCompanies`, `postedAt`, `firstSeenAt`, `duplicateCount` and `source`.
+
+Every response includes a `rulePack` (`version`, `updated`, `rules`) so a stored
+verdict can be tied to the rules that produced it. Each `reason` may include an
+`evidence` array; each item is a concrete observation such as a quoted payment
+request, sender domain, DNS answer or posting age. Empty evidence means the rule
+fired from an absence, not from a quotable detail.
+
+`postedAt` accepts an ISO-8601 date or instant. A listing older than 45 days adds
+a low-weight `stale_posting` reason. `duplicateCount >= 2` adds
+`reposted_posting`. Neither is scored as fraud on its own; they are prompts to
+confirm the role on the employer's own page.
+
+### Outcome analytics
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/analytics/outcomes` | Application funnel, rates and per-source segments. |
+
+Computed from the current application rows, not a stored projection. `totals`
+includes `tracked`, `open`, `applied`, `responded`, `interviewed`, `offered`,
+`rejected`, `withdrawn`, the three rates, `staleWishlist` (wishlist rows older
+than 14 days), `overdueNextSteps` and `withoutNextStep`. Rates are percentages
+over `applied`; when `applied` is zero the rate is `0` and the UI shows a dash
+rather than a meaningful-looking percentage. `bySource` and `byResume` group
+case-insensitively and include a `(not recorded)` / `(not linked)` bucket.
+
 ### Progress
 
 | Method | Path | Notes |
@@ -161,6 +212,22 @@ survives a later sync of the same source.
 | `POST` | `/resources` | Create. |
 | `PATCH` | `/resources/{id}` | Partial update. |
 | `DELETE` | `/resources/{id}` | Delete. |
+
+### Evidence
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/evidence/ledger` | Proof items, per-skill coverage and totals. |
+
+The ledger is a projection over existing rows, not a second store. It reads
+growth proof records (`brag`, `skill_evidence`, `case_study`, `github_audit`,
+`public_profile`, `offer`), learning resources with `skillTags`, and tracked
+skills. A done skill with no linked proof is returned as `unsupported`; evidence
+for a skill with no tracked row is returned as `untracked`, not counted as
+demonstrated.
+
+Items carry `strength`: `strong`, `medium`, `light`, or `learning`. It is a label,
+not a score. Resources count as learning evidence, not as demonstrated proof.
 
 ### Applications, companies, profile, reminders
 

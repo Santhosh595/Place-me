@@ -19,6 +19,7 @@ const ROUTES = [
   "/roadmap", "/learning", "/gap", "/resources", "/review", "/insights", "/resume",
   "/resume/edit", "/workspace", "/perks", "/targets", "/sources", "/diagnostics",
   "/copilot", "/schedules", "/settings", "/hackathons", "/updates",
+  "/evidence", "/eligibility",
 ];
 
 const errors = [];

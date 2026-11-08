@@ -1924,6 +1924,7 @@ dependencies = [
 name = "place-me-analyze"
 version = "0.1.0"
 dependencies = [
+ "lopdf 0.36.0",
  "place-me-core",
  "place-me-trust",
  "reqwest",

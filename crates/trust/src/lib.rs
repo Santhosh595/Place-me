@@ -2,13 +2,14 @@
 //!
 //! Two entry points, differing only in whether they touch the network:
 //!
-//! - [`score`] is pure. It runs the seven content rules and returns a verdict.
-//!   No I/O, no clock beyond the response timestamp, fully deterministic.
+//! - [`score`] is pure. It runs the nine content rules and returns a verdict.
+//!   No I/O; the only clock use is turning an optional posting date into an age
+//!   and stamping the response.
 //! - [`analyze`] additionally runs domain intelligence for a supplied URL. Every
 //!   network call goes through [`ssrf`], and every failure degrades to
 //!   `domain_incomplete: true` rather than failing the request.
 //!
-//! The score model is additive and capped. Seven content rules and up to ten
+//! The score model is additive and capped. Nine content rules and up to ten
 //! domain signals contribute fixed weights from [`config`]; the sum is clamped to
 //! `0..=100` and mapped to a verdict by the thresholds in the same file. Weights
 //! are not percentages, and the reason is that a scam score is a policy decision:
@@ -31,7 +32,9 @@ use chrono::Utc;
 
 pub use domain::{DomainCache, ReputationProviders};
 pub use llm::{Assisted, ExplanationSource, LlmConfig, LlmError};
-pub use types::{AnalyzeRequest, AnalyzeResponse, DomainReport, Reason, Verdict};
+pub use types::{
+    AnalyzeRequest, AnalyzeResponse, DomainReport, Evidence, Reason, RulePackInfo, Verdict,
+};
 
 /// Score a message using the content rules only.
 ///
@@ -95,6 +98,11 @@ fn build_response(
         checked_at: Utc::now().to_rfc3339(),
         domain,
         domain_incomplete,
+        rule_pack: types::RulePackInfo {
+            version: config::rule_pack::VERSION.to_string(),
+            updated: config::rule_pack::UPDATED.to_string(),
+            rules: 9,
+        },
     }
 }
 
@@ -152,4 +160,16 @@ fn explain(reasons: &[Reason], verdict: Verdict) -> String {
         String::new()
     };
     format!("{lead}{}{more}", top.join(" "))
+}
+
+#[cfg(test)]
+mod rule_pack_tests {
+    use super::*;
+
+    #[test]
+    fn every_verdict_reports_the_rule_pack() {
+        let response = score(&AnalyzeRequest::default());
+        assert_eq!(response.rule_pack.version, config::rule_pack::VERSION);
+        assert_eq!(response.rule_pack.rules, 9);
+    }
 }

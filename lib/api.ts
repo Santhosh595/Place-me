@@ -343,6 +343,9 @@ export type Milestone = {
 
 export type Roadmap = {
   milestones: Milestone[];
+  current: Milestone | null;
+  next: Milestone | null;
+  counts: { done: number; inProgress: number; todo: number };
   completed: number;
   total: number;
   empty: boolean;
@@ -425,7 +428,19 @@ export type ResumeDoc = {
 
 export type TrustVerdict = "safe" | "cautious" | "suspicious" | "scam";
 
-export type TrustReason = { code: string; weight: number; detail: string };
+export type TrustEvidence = {
+  kind: string;
+  label: string;
+  value: string;
+  url?: string;
+};
+
+export type TrustReason = {
+  code: string;
+  weight: number;
+  detail: string;
+  evidence?: TrustEvidence[];
+};
 
 export type DomainReport = {
   domain: string;
@@ -442,6 +457,12 @@ export type DomainReport = {
   findings: TrustReason[];
 };
 
+export type TrustRulePack = {
+  version: string;
+  updated: string;
+  rules: number;
+};
+
 export type TrustAnalysis = {
   verdict: TrustVerdict;
   score: number;
@@ -450,6 +471,7 @@ export type TrustAnalysis = {
   checkedAt: string;
   domain: DomainReport | null;
   domainIncomplete: boolean;
+  rulePack: TrustRulePack;
 };
 
 export type QuarantineItem = {
@@ -997,6 +1019,112 @@ export type GrowthOverview = {
 
 export type GrowthShare = { text: string; profileId: string; updatedAt: string };
 
+
+export type EvidenceStrength = "strong" | "medium" | "light" | "learning" | "none";
+export type EvidenceState = "demonstrated" | "unsupported" | "learning" | "untracked";
+
+export type EvidenceItem = {
+  id: string;
+  kind: string;
+  title: string;
+  detail: string | null;
+  url: string | null;
+  skills: string[];
+  status: string;
+  strength: EvidenceStrength;
+  occurredAt: string;
+};
+
+export type EvidenceSkill = {
+  skill: string;
+  tracked: boolean;
+  done: boolean;
+  evidenceCount: number;
+  state: EvidenceState;
+  strength: EvidenceStrength;
+  lastEvidenceAt: string | null;
+};
+
+export type EvidenceLedger = {
+  items: EvidenceItem[];
+  skills: EvidenceSkill[];
+  totals: {
+    evidence: number;
+    skillsTracked: number;
+    demonstrated: number;
+    unsupported: number;
+    learning: number;
+    untrackedSkills: number;
+    evidencePercent: number;
+  };
+};
+
+export type OutcomeTotals = {
+  tracked: number;
+  open: number;
+  applied: number;
+  responded: number;
+  interviewed: number;
+  offered: number;
+  rejected: number;
+  withdrawn: number;
+  responseRate: number;
+  interviewRate: number;
+  offerRate: number;
+  staleWishlist: number;
+  overdueNextSteps: number;
+  withoutNextStep: number;
+};
+
+export type OutcomeSegment = {
+  key: string;
+  label: string;
+  tracked: number;
+  applied: number;
+  responded: number;
+  interviewed: number;
+  offered: number;
+  responseRate: number;
+  offerRate: number;
+};
+
+export type OutcomeAnalytics = {
+  today: string;
+  totals: OutcomeTotals;
+  bySource: OutcomeSegment[];
+  byResume: OutcomeSegment[];
+};
+
+export type EligibilityStatus = "eligible" | "not-eligible" | "unknown" | "note";
+
+export type EligibilityCheckRow = {
+  code: string;
+  label: string;
+  status: EligibilityStatus;
+  requirement: string;
+  profile?: string | null;
+  detail: string;
+};
+
+export type EligibilityVerdict = "eligible" | "not-eligible" | "needs-review" | "no-requirements";
+
+export type EligibilityReport = {
+  verdict: EligibilityVerdict;
+  checks: EligibilityCheckRow[];
+  eligible: number;
+  notEligible: number;
+  unknown: number;
+  notes: number;
+};
+
+export type EligibilityFacts = {
+  graduationYear?: number | null;
+  degree?: string | null;
+  branch?: string | null;
+  needsSponsorship?: boolean | null;
+  availableMonths?: number | null;
+};
+
 export type ResumeTailorSuggestion = {
   section: string;
   title: string;
@@ -1484,6 +1612,9 @@ export const api = {
     senderEmail?: string;
     company?: string;
     knownCompanies?: string[];
+    postedAt?: string;
+    duplicateCount?: number;
+    source?: string;
   }) =>
     request<TrustAnalysis>("/trust/analyze", {
       method: "POST",
@@ -1693,6 +1824,16 @@ export const api = {
 
   growthKinds: async () =>
     (await request<{ kinds: GrowthKindMeta[] }>("/growth/kinds")).kinds,
+
+  evidenceLedger: () => request<EvidenceLedger>("/evidence/ledger"),
+
+  outcomeAnalytics: () => request<OutcomeAnalytics>("/analytics/outcomes"),
+
+  eligibilityCheck: (input: { text: string; facts?: EligibilityFacts }) =>
+    request<EligibilityReport>("/eligibility/check", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
 
   growthOverview: () => request<GrowthOverview>("/growth/overview"),
 

@@ -163,6 +163,7 @@ impl Analyzer {
             sender_email: None,
             company,
             known_companies: Vec::new(),
+            ..AnalyzeRequest::default()
         };
         let rules = place_me_trust::analyze(&req, cache, rep).await;
 
@@ -223,6 +224,11 @@ mod low_confidence_tests {
             checked_at: String::new(),
             domain: None,
             domain_incomplete: false,
+            rule_pack: place_me_trust::types::RulePackInfo {
+                version: place_me_trust::config::rule_pack::VERSION.to_string(),
+                updated: place_me_trust::config::rule_pack::UPDATED.to_string(),
+                rules: 9,
+            },
         }
     }
 

@@ -26,7 +26,7 @@ futures = { workspace = true, features = ["async-await"] }
 chrono-tz.workspace = true
 chrono = { workspace = true, features = ["clock", "serde", "std"] }
 reqwest.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal", "io-std", "io-util"] }
 sqlx.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

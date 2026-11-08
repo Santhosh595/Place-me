@@ -26,6 +26,17 @@ export default function AppsPage() {
 
   const all = [...(apps.data?.builtin ?? []), ...(apps.data?.custom ?? [])];
 
+  function isSafeScheme(s: string): boolean {
+    const t = s.trim();
+    if (!t || t.length > 512) return false;
+    if (/^(https?|javascript|data|file|blob|about|vbscript):/i.test(t)) return false;
+    const colon = t.indexOf(":");
+    if (colon <= 0) return false;
+    const scheme = t.slice(0, colon);
+    if (!/^[a-z0-9+\-.]+$/i.test(scheme)) return false;
+    return true;
+  }
+
   async function launch(app: AppEntry) {
     setOpening(app.id);
     setError(null);
@@ -35,9 +46,9 @@ export default function AppsPage() {
       setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
     }
     const web = () => window.open(app.webUrl, "_blank", "noopener,noreferrer");
-    if (app.appScheme) {
+    if (app.appScheme && isSafeScheme(app.appScheme)) {
       const before = Date.now();
-      window.location.href = app.appScheme;
+      window.location.href = app.appScheme.trim();
       window.setTimeout(() => {
         if (document.visibilityState === "visible" && Date.now() - before < (apps.data?.handoverGraceMs ?? 800)) {
           web();

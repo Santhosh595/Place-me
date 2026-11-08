@@ -90,6 +90,13 @@ pub async fn create(
         .create(state.now(), &body)
         .await
         .map_err(ApiError::from)?;
+    crate::routes::record_activity(
+        &state,
+        "growth_created",
+        &created.id,
+        format!("Saved {}: {}.", created.kind, created.title),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(created)))
 }
 
@@ -100,11 +107,21 @@ pub async fn update(
     Json(body): Json<GrowthInput>,
 ) -> ApiResult<Json<GrowthItem>> {
     checked(&state, &body)?;
+    let previous = repo(&state).get(&id).await.map_err(ApiError::from)?;
     let updated = repo(&state)
         .update(state.now(), &id, &body)
         .await
         .map_err(ApiError::from)?
         .ok_or_else(|| ApiError::not_found("growth record", &id, state.environment))?;
+    if previous.is_some_and(|before| before.status != "done") && updated.status == "done" {
+        crate::routes::record_activity(
+            &state,
+            "growth_done",
+            &updated.id,
+            format!("Completed {}: {}.", updated.kind, updated.title),
+        )
+        .await;
+    }
     Ok(Json(updated))
 }
 

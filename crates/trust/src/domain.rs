@@ -35,7 +35,7 @@ use url::Url;
 
 use crate::config;
 use crate::ssrf::{self, Blocked};
-use crate::types::{DomainReport, Reason};
+use crate::types::{DomainReport, Evidence, Reason};
 
 /// Per-domain cache with a 24h TTL.
 ///
@@ -316,11 +316,18 @@ fn finish(report: &mut DomainReport) {
 
     if let Some(age) = report.age_days {
         if age < 30 {
-            f.push(Reason::new(
-                "domain_young",
-                config::domain_weights::YOUNG_DOMAIN,
-                format!("Domain was registered {age} days ago."),
-            ));
+            f.push(
+                Reason::new(
+                    "domain_young",
+                    config::domain_weights::YOUNG_DOMAIN,
+                    format!("Domain was registered {age} days ago."),
+                )
+                .with_evidence(Evidence::new(
+                    "dns",
+                    "Domain age",
+                    format!("{} was registered {age} days ago", report.domain),
+                )),
+            );
         }
     }
     if report.privacy_redacted {
@@ -342,33 +349,57 @@ fn finish(report: &mut DomainReport) {
     // "could not check" (see `DomainReport::unchecked_records`).
     if !reserved {
         if report.has_mx == Some(false) {
-            f.push(Reason::new(
-                "no_mx",
-                config::domain_weights::NO_MX,
-                "Domain has no MX record, so it cannot receive email.",
-            ));
+            f.push(
+                Reason::new(
+                    "no_mx",
+                    config::domain_weights::NO_MX,
+                    "Domain has no MX record, so it cannot receive email.",
+                )
+                .with_evidence(Evidence::new(
+                    "dns",
+                    "MX record",
+                    "No record found",
+                )),
+            );
         }
         if report.has_spf == Some(false) {
-            f.push(Reason::new(
-                "no_spf",
-                config::domain_weights::NO_SPF,
-                "Domain has no SPF record.",
-            ));
+            f.push(
+                Reason::new(
+                    "no_spf",
+                    config::domain_weights::NO_SPF,
+                    "Domain has no SPF record.",
+                )
+                .with_evidence(Evidence::new(
+                    "dns",
+                    "SPF record",
+                    "No record found",
+                )),
+            );
         }
         if report.has_dmarc == Some(false) {
-            f.push(Reason::new(
-                "no_dmarc",
-                config::domain_weights::NO_DMARC,
-                "Domain has no DMARC policy.",
-            ));
+            f.push(
+                Reason::new(
+                    "no_dmarc",
+                    config::domain_weights::NO_DMARC,
+                    "Domain has no DMARC policy.",
+                )
+                .with_evidence(Evidence::new(
+                    "dns",
+                    "DMARC record",
+                    "No record found",
+                )),
+            );
         }
     }
     if !report.reachable {
-        f.push(Reason::new(
-            "unreachable",
-            config::domain_weights::UNREACHABLE,
-            "The site did not respond.",
-        ));
+        f.push(
+            Reason::new(
+                "unreachable",
+                config::domain_weights::UNREACHABLE,
+                "The site did not respond.",
+            )
+            .with_evidence(Evidence::new("http", "Site response", "No response")),
+        );
     }
     if report.reachable && !report.cert_valid {
         f.push(Reason::new(

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use place_me_core::ids::{MilestoneId, SkillId};
 use place_me_core::roadmap::{
-    completed_fraction, template, week_label, week_range_ok, Milestone, MilestoneStatus,
+    completed_fraction, stage, template, week_label, week_range_ok, Milestone, MilestoneStatus,
     MilestoneTag, RoadmapTemplate, TEMPLATES,
 };
 
@@ -49,8 +49,22 @@ impl From<Milestone> for MilestoneView {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RoadmapCounts {
+    pub done: i64,
+    pub in_progress: i64,
+    pub todo: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RoadmapView {
     pub milestones: Vec<MilestoneView>,
+    /// The started milestone, or the first todo when nothing is started. The
+    /// page shows this as "now" instead of leaving the progress bar to imply it.
+    pub current: Option<MilestoneView>,
+    /// The first unfinished step after `current`.
+    pub next: Option<MilestoneView>,
+    pub counts: RoadmapCounts,
     /// Two numbers, not a percentage: the page formats it, so there is no
     /// single "progress" value anywhere that could disagree with the list.
     pub completed: i64,
@@ -105,9 +119,23 @@ fn validate(
 pub async fn list(State(state): State<AppState>) -> ApiResult<Json<RoadmapView>> {
     let list = repo(&state).list().await.map_err(ApiError::from)?;
     let (completed, total) = completed_fraction(&list);
+    let stage = stage(&list);
+    let current = stage
+        .current
+        .map(|index| MilestoneView::from(list[index].clone()));
+    let next = stage
+        .next
+        .map(|index| MilestoneView::from(list[index].clone()));
     Ok(Json(RoadmapView {
         empty: list.is_empty(),
         milestones: list.into_iter().map(MilestoneView::from).collect(),
+        current,
+        next,
+        counts: RoadmapCounts {
+            done: stage.done,
+            in_progress: stage.in_progress,
+            todo: stage.todo,
+        },
         completed,
         total,
     }))
@@ -309,6 +337,7 @@ pub async fn patch(
         None => None,
     };
 
+    let previous = repo(&state).get(id).await.map_err(ApiError::from)?;
     let Some(updated) = repo(&state)
         .patch(
             state.now(),
@@ -343,6 +372,17 @@ pub async fn patch(
     else {
         return Err(ApiError::not_found("milestone", id, state.environment));
     };
+    if previous.is_some_and(|before| before.status != MilestoneStatus::Done)
+        && updated.status == MilestoneStatus::Done
+    {
+        crate::routes::record_activity(
+            &state,
+            "roadmap_done",
+            &id.0.to_string(),
+            format!("Completed roadmap milestone {}.", updated.title),
+        )
+        .await;
+    }
     Ok(Json(CreatedBody {
         milestone: updated.into(),
     }))

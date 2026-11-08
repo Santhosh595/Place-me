@@ -25,7 +25,7 @@ flowchart TD
     end
 
     subgraph Trust["Trust engine — crates/trust"]
-        RULES["7 deterministic rules<br/>fee 45 · lookalike 40 · mismatch 25<br/>stipend 25 · selected 15 · free-mail 12 · urgency 10"]
+        RULES["9 deterministic rules<br/>fee 45 · lookalike 40 · mismatch 25<br/>stipend 25 · stale 15 · selected 15<br/>free-mail 12 · repost 12 · urgency 10"]
         DOM["Domain intelligence<br/>DNS · DMARC/SPF · age · redirects"]
         SSRF["SSRF guard<br/>private IPs refused"]
     end
@@ -86,6 +86,11 @@ flowchart TD
 
 The score is a sum of rule weights, clamped to `0..=100`, mapped to a verdict by
 thresholds `scam >= 70`, `suspicious >= 40`, `cautious >= 20`.
+
+Every response reports the `rulePack` version and carries `evidence` on the
+reasons that have a concrete observation: the quoted fee request, the sender
+domain, the DNS answer, the posting age. Evidence is data rather than prose so the
+UI can render it and a stored report can be audited without parsing English.
 
 One property is enforced in code rather than left to the rules: **`safe` means
 no rule fired.** `verdict_for` takes a `has_reasons` flag; once anything fires,

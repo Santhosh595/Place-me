@@ -295,3 +295,40 @@ async fn a_milestone_can_link_a_skill_and_the_link_survives_a_read() {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["milestone"]["skillId"], Value::Null);
 }
+
+#[tokio::test]
+async fn the_current_stage_is_derived_from_the_same_list() {
+    let r = fresh().await;
+    let mut ids = Vec::new();
+    for title in ["Foundation", "Build", "Publish"] {
+        let (_, created) = call(&r, "POST", "/roadmap", Some(sample(title))).await;
+        ids.push(created["milestone"]["id"].as_str().unwrap().to_string());
+    }
+    let (status, _) = call(
+        &r,
+        "PATCH",
+        &format!("/roadmap/{}", ids[1]),
+        Some(json!({ "status": "in-progress" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (_, body) = call(&r, "GET", "/roadmap", None).await;
+    assert_eq!(body["current"]["title"], "Build", "{body}");
+    assert_eq!(body["next"]["title"], "Publish", "{body}");
+    assert_eq!(body["counts"]["inProgress"], 1, "{body}");
+    assert_eq!(body["counts"]["todo"], 2, "{body}");
+
+    let (status, _) = call(
+        &r,
+        "PATCH",
+        &format!("/roadmap/{}", ids[1]),
+        Some(json!({ "status": "done" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, body) = call(&r, "GET", "/roadmap", None).await;
+    assert_eq!(body["current"]["title"], "Foundation", "{body}");
+    assert_eq!(body["next"]["title"], "Publish", "{body}");
+    assert_eq!(body["counts"]["done"], 1, "{body}");
+}

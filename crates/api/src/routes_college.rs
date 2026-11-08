@@ -265,14 +265,19 @@ async fn read_text(bytes: &[u8], kind: Detected) -> (Option<String>, Method, Opt
         // columns, and losing the spacing loses the subject rows.
         let from_tool = run_pdftotext(bytes).await.unwrap_or_default();
         let from_lopdf = lopdf_text(bytes);
+        let from_literals = pdf_text_literals(bytes);
         best = if from_tool.chars().count() >= 40 {
             from_tool
+        } else if from_literals.chars().count() >= 40 {
+            from_literals
         } else if from_lopdf.chars().count() >= 40 {
             from_lopdf
         } else if from_tool.chars().count() >= from_lopdf.chars().count() {
             from_tool
-        } else {
+        } else if from_lopdf.chars().count() >= from_literals.chars().count() {
             from_lopdf
+        } else {
+            from_literals
         };
     }
     best = best.replace('\0', "");
@@ -322,6 +327,64 @@ fn lopdf_text(bytes: &[u8]) -> String {
         }
     }
     pages
+}
+
+fn pdf_text_literals(bytes: &[u8]) -> String {
+    let source = String::from_utf8_lossy(bytes);
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < chars.len() {
+        if chars[i] != '(' {
+            i += 1;
+            continue;
+        }
+        i += 1;
+        let mut token = String::new();
+        while i < chars.len() {
+            match chars[i] {
+                '\\' => {
+                    i += 1;
+                    if i >= chars.len() {
+                        break;
+                    }
+                    let escaped = match chars[i] {
+                        'n' => '\n',
+                        'r' => '\r',
+                        't' => '\t',
+                        'b' => '\u{0008}',
+                        'f' => '\u{000c}',
+                        c => c,
+                    };
+                    token.push(escaped);
+                    i += 1;
+                }
+                ')' => {
+                    i += 1;
+                    break;
+                }
+                c => {
+                    token.push(c);
+                    i += 1;
+                }
+            }
+        }
+
+        let mut j = i;
+        while j < chars.len() && chars[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        let is_text_draw = (j + 1 < chars.len() && chars[j] == 'T' && chars[j + 1] == 'j')
+            || (j + 1 < chars.len() && chars[j] == 'T' && chars[j + 1] == 'J')
+            || (j < chars.len() && (chars[j] == '\'' || chars[j] == '"'));
+        if is_text_draw && !token.trim().is_empty() {
+            if !out.is_empty() {
+                out.push('\n');
+            }
+            out.push_str(token.trim());
+        }
+    }
+    out
 }
 
 async fn run_pdftotext(bytes: &[u8]) -> Option<String> {

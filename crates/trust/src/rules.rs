@@ -16,11 +16,12 @@
 //!   internship offer that mentions one, so it parses the amount and compares it
 //!   against `config::stipend::PLAUSIBLE_MONTHLY_MAX`.
 
+use chrono::{DateTime, NaiveDate, Utc};
 use unicode_normalization::UnicodeNormalization;
 use url::Url;
 
 use crate::config;
-use crate::types::{AnalyzeRequest, Reason};
+use crate::types::{AnalyzeRequest, Evidence, Reason};
 
 /// Normalise text for keyword searching: lowercase, collapse whitespace.
 ///
@@ -52,6 +53,37 @@ fn bounded(s: &str) -> &str {
     }
 }
 
+/// A short, whitespace-collapsed excerpt around a match.
+///
+/// Evidence cards quote the phrase that fired rather than the whole message: the
+/// reader needs to recognise it, and the full text may contain personal details
+/// that should not travel into a stored report.
+fn excerpt(hay: &str, idx: usize, len: usize) -> String {
+    let start = floor_boundary(hay, idx.saturating_sub(40));
+    let end = ceil_boundary(hay, (idx + len + 40).min(hay.len()));
+    let mut out = String::new();
+    let mut prev_space = false;
+    for ch in hay[start..end].chars() {
+        if ch.is_whitespace() {
+            if !prev_space && !out.is_empty() {
+                out.push(' ');
+            }
+            prev_space = true;
+        } else {
+            out.push(ch);
+            prev_space = false;
+        }
+    }
+    let out = out.trim().to_string();
+    if start > 0 {
+        format!("...{out}")
+    } else if end < hay.len() {
+        format!("{out}...")
+    } else {
+        out
+    }
+}
+
 /// Run every content rule, returning the reasons in descending weight order.
 pub fn evaluate(req: &AnalyzeRequest) -> Vec<Reason> {
     let text = bounded(&req.message);
@@ -67,6 +99,8 @@ pub fn evaluate(req: &AnalyzeRequest) -> Vec<Reason> {
     lookalike_domain(req, &mut reasons);
     selected_without_process(&hay, &mut reasons);
     scarcity_pressure(&hay, &mut reasons);
+    stale_posting(req, &mut reasons);
+    reposted_posting(req, &mut reasons);
 
     // Strongest evidence first, so a UI that renders the first three reasons shows
     // the three that decided the verdict.
@@ -158,11 +192,18 @@ fn fee_or_payment(hay: &str, out: &mut Vec<Reason>) {
             if NEGATIONS.iter().any(|n| bounded_clause.contains(n)) {
                 continue;
             }
-            out.push(Reason::new(
-                "fee_or_payment",
-                config::weights::FEE_OR_PAYMENT,
-                format!("Message demands {phrasing}."),
-            ));
+            out.push(
+                Reason::new(
+                    "fee_or_payment",
+                    config::weights::FEE_OR_PAYMENT,
+                    format!("Message demands {phrasing}."),
+                )
+                .with_evidence(Evidence::new(
+                    "message",
+                    "Payment request",
+                    excerpt(hay, idx, pat.len()),
+                )),
+            );
             return; // One unnegated hit is enough; contribute the weight once.
         }
     }
@@ -185,11 +226,16 @@ fn free_mail_claiming_company(req: &AnalyzeRequest, hay: &str, out: &mut Vec<Rea
     if !is_free_mail(&domain) {
         return;
     }
-    out.push(Reason::new(
-        "free_mail_claiming_company",
-        config::weights::FREE_MAIL_CLAIMING_COMPANY,
-        format!("Claims to represent a company but is sent from the free-mail domain {domain}."),
-    ));
+    out.push(
+        Reason::new(
+            "free_mail_claiming_company",
+            config::weights::FREE_MAIL_CLAIMING_COMPANY,
+            format!(
+                "Claims to represent a company but is sent from the free-mail domain {domain}."
+            ),
+        )
+        .with_evidence(Evidence::new("sender", "Sender domain", domain)),
+    );
 }
 
 /// Rule 3: the sender's domain does not match the claimed company.
@@ -232,11 +278,17 @@ fn sender_domain_mismatch(req: &AnalyzeRequest, out: &mut Vec<Reason>) {
     if matches_claim {
         return;
     }
-    out.push(Reason::new(
-        "sender_domain_mismatch",
-        config::weights::SENDER_DOMAIN_MISMATCH,
-        format!("Sender domain {sender_label} does not match the claimed company {company}."),
-    ));
+    out.push(
+        Reason::new(
+            "sender_domain_mismatch",
+            config::weights::SENDER_DOMAIN_MISMATCH,
+            format!("Sender domain {sender_label} does not match the claimed company {company}."),
+        )
+        .with_evidence(
+            Evidence::new("sender", "Claimed company", company)
+                .with_url(req.url.clone().unwrap_or_default()),
+        ),
+    );
 }
 
 /// Rule 4: urgency language.
@@ -276,12 +328,19 @@ fn urgency_language(req: &AnalyzeRequest, hay: &str, out: &mut Vec<Reason>) {
     }
 
     for (pat, phrasing) in PATTERNS {
-        if hay.contains(pat) {
-            out.push(Reason::new(
-                "urgency_language",
-                config::weights::URGENCY_LANGUAGE,
-                format!("Uses {phrasing}."),
-            ));
+        if let Some(idx) = hay.find(pat) {
+            out.push(
+                Reason::new(
+                    "urgency_language",
+                    config::weights::URGENCY_LANGUAGE,
+                    format!("Uses {phrasing}."),
+                )
+                .with_evidence(Evidence::new(
+                    "message",
+                    "Urgency wording",
+                    excerpt(hay, idx, pat.len()),
+                )),
+            );
             return;
         }
     }
@@ -316,11 +375,18 @@ fn scarcity_pressure(hay: &str, out: &mut Vec<Reason>) {
     .any(|phrase| hay.contains(phrase));
 
     if pressured_action && loss_consequence {
-        out.push(Reason::new(
-            "scarcity_pressure",
-            config::weights::SCARCITY_PRESSURE,
-            "Combines limited seats or slots with a pressured deadline and a threat of losing the place.",
-        ));
+        out.push(
+            Reason::new(
+                "scarcity_pressure",
+                config::weights::SCARCITY_PRESSURE,
+                "Combines limited seats or slots with a pressured deadline and a threat of losing the place.",
+            )
+            .with_evidence(Evidence::new(
+                "message",
+                "Scarcity and deadline",
+                "Limited seats or slots plus a pressured deadline and a loss threat.",
+            )),
+        );
     }
 }
 
@@ -334,6 +400,88 @@ fn has_scarcity_claim(hay: &str) -> bool {
                 .any(|status| hay.contains(&format!("only {count} {unit} {status}")))
         })
     })
+}
+
+/// Rule 8: the listing itself is old.
+///
+/// Age is not fraud. It is the most common reason a plausible-looking application
+/// goes nowhere, because the role was filled weeks ago and the aggregator never
+/// took it down. The detail says exactly which date was used and how old it is, so
+/// the reader can check the employer's page instead of trusting the label.
+fn stale_posting(req: &AnalyzeRequest, out: &mut Vec<Reason>) {
+    const STALE_AFTER_DAYS: i64 = 45;
+    let (age, basis, raw) = match age_days(req.posted_at.as_deref()) {
+        Some((age, raw)) => (age, "posted", raw),
+        None => match age_days(req.first_seen_at.as_deref()) {
+            Some((age, raw)) => (age, "first seen by this app", raw),
+            None => return,
+        },
+    };
+    if age < STALE_AFTER_DAYS {
+        return;
+    }
+    let source = req
+        .source
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("the source");
+    out.push(
+        Reason::new(
+            "stale_posting",
+            config::weights::STALE_POSTING,
+            format!(
+                "{source} says this role was {basis} {age} days ago. Stale listings are often already filled, so confirm it is still open on the employer's own careers page."
+            ),
+        )
+        .with_evidence(
+            Evidence::new("posting", "Listing date", format!("{raw} ({age} days old)"))
+                .with_url(req.url.clone().unwrap_or_default()),
+        ),
+    );
+}
+
+/// Rule 9: the same role has been syndicated or re-listed.
+///
+/// A count of one is normal and silent. Two or more is worth surfacing because it
+/// changes where the reader should apply: the employer's page, not the repost.
+fn reposted_posting(req: &AnalyzeRequest, out: &mut Vec<Reason>) {
+    let Some(count) = req.duplicate_count else {
+        return;
+    };
+    if count < 2 {
+        return;
+    }
+    out.push(
+        Reason::new(
+            "reposted_posting",
+            config::weights::REPOSTED_POSTING,
+            format!(
+                "The same role appears on {count} sources. Reposts can be legitimate, but applying on the employer's own page avoids a stale or duplicate listing."
+            ),
+        )
+        .with_evidence(Evidence::new("posting", "Source count", format!("{count} sources"))),
+    );
+}
+
+/// Age in whole days for a date or instant, with the original text for evidence.
+///
+/// Accepts RFC 3339 instants and plain `YYYY-MM-DD` dates. Anything else returns
+/// `None`: an unparseable date is missing evidence, not "today".
+fn age_days(raw: Option<&str>) -> Option<(i64, String)> {
+    let raw = raw?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Ok(dt) = DateTime::parse_from_rfc3339(raw) {
+        let age = (Utc::now() - dt.with_timezone(&Utc)).num_days();
+        return (age >= 0).then_some((age, raw.to_string()));
+    }
+    if let Ok(date) = NaiveDate::parse_from_str(raw, "%Y-%m-%d") {
+        let age = (Utc::now().date_naive() - date).num_days();
+        return (age >= 0).then_some((age, raw.to_string()));
+    }
+    None
 }
 
 /// Rule 5: a stipend that does not survive arithmetic.
@@ -375,14 +523,21 @@ fn implausible_stipend(hay: &str, out: &mut Vec<Reason>) {
         if !amount_is_implausible(lower, window, &amount) {
             continue;
         }
-        out.push(Reason::new(
-            "implausible_stipend",
-            config::weights::IMPLAUSIBLE_STIPEND,
-            format!(
-                "Stated compensation of {} is far above plausible for a student role.",
-                amount.raw
-            ),
-        ));
+        out.push(
+            Reason::new(
+                "implausible_stipend",
+                config::weights::IMPLAUSIBLE_STIPEND,
+                format!(
+                    "Stated compensation of {} is far above plausible for a student role.",
+                    amount.raw
+                ),
+            )
+            .with_evidence(Evidence::new(
+                "message",
+                "Stated compensation",
+                amount.raw.clone(),
+            )),
+        );
         return;
     }
 }
@@ -612,18 +767,30 @@ fn lookalike_domain(req: &AnalyzeRequest, out: &mut Vec<Reason>) {
     if !host.is_ascii() {
         let normalized: String = host.chars().nfkc().collect();
         if normalized != host {
-            out.push(Reason::new(
-                "lookalike_domain",
-                config::weights::LOOKALIKE_DOMAIN,
-                format!("Domain {host} uses lookalike characters and normalises to {normalized}."),
-            ));
+            out.push(
+                Reason::new(
+                    "lookalike_domain",
+                    config::weights::LOOKALIKE_DOMAIN,
+                    format!(
+                        "Domain {host} uses lookalike characters and normalises to {normalized}."
+                    ),
+                )
+                .with_evidence(Evidence::new(
+                    "domain",
+                    "Lookalike domain",
+                    host.clone(),
+                )),
+            );
             return;
         }
-        out.push(Reason::new(
-            "lookalike_domain",
-            config::weights::LOOKALIKE_DOMAIN / 2,
-            format!("Domain {host} contains non-ASCII characters."),
-        ));
+        out.push(
+            Reason::new(
+                "lookalike_domain",
+                config::weights::LOOKALIKE_DOMAIN / 2,
+                format!("Domain {host} contains non-ASCII characters."),
+            )
+            .with_evidence(Evidence::new("domain", "Non-ASCII domain", host.clone())),
+        );
         return;
     }
 
@@ -638,20 +805,36 @@ fn lookalike_domain(req: &AnalyzeRequest, out: &mut Vec<Reason>) {
         // 6a. Apex label *equals* a known name but the TLD is unusual or there are
         //     extra labels.
         if label == *known && extra_labels_or_odd_tld(&apex) {
-            out.push(Reason::new(
-                "lookalike_domain",
-                config::weights::LOOKALIKE_DOMAIN,
-                format!("Domain {apex} impersonates {known}."),
-            ));
+            out.push(
+                Reason::new(
+                    "lookalike_domain",
+                    config::weights::LOOKALIKE_DOMAIN,
+                    format!("Domain {apex} impersonates {known}."),
+                )
+                .with_evidence(Evidence::new("domain", "Lookalike domain", apex.clone()))
+                .with_evidence(Evidence::new(
+                    "domain",
+                    "Known company",
+                    known.clone(),
+                )),
+            );
             return;
         }
         // 6b. Small edit distance from a known name (digit-for-letter swaps).
         if label != *known && edit_distance_at_most(&label, known, 2) {
-            out.push(Reason::new(
-                "lookalike_domain",
-                config::weights::LOOKALIKE_DOMAIN,
-                format!("Domain label {label} is a near-miss for the company {known}."),
-            ));
+            out.push(
+                Reason::new(
+                    "lookalike_domain",
+                    config::weights::LOOKALIKE_DOMAIN,
+                    format!("Domain label {label} is a near-miss for the company {known}."),
+                )
+                .with_evidence(Evidence::new("domain", "Lookalike label", label.clone()))
+                .with_evidence(Evidence::new(
+                    "domain",
+                    "Known company",
+                    known.clone(),
+                )),
+            );
             return;
         }
         // 6c. Known name bolted onto extra words: `linkedin-jobs.com`,
@@ -660,11 +843,19 @@ fn lookalike_domain(req: &AnalyzeRequest, out: &mut Vec<Reason>) {
             || label.starts_with(&format!("{known}-"))
             || label.ends_with(&format!("-{known}"))
         {
-            out.push(Reason::new(
-                "lookalike_domain",
-                config::weights::LOOKALIKE_DOMAIN,
-                format!("Domain {apex} uses the company name {known} with extra parts."),
-            ));
+            out.push(
+                Reason::new(
+                    "lookalike_domain",
+                    config::weights::LOOKALIKE_DOMAIN,
+                    format!("Domain {apex} uses the company name {known} with extra parts."),
+                )
+                .with_evidence(Evidence::new("domain", "Lookalike domain", apex.clone()))
+                .with_evidence(Evidence::new(
+                    "domain",
+                    "Known company",
+                    known.clone(),
+                )),
+            );
             return;
         }
     }
@@ -750,11 +941,18 @@ fn selected_without_process(hay: &str, out: &mut Vec<Reason>) {
     if PROCESS.iter().any(|p| hay.contains(p)) {
         return; // There is a process; not this pattern.
     }
-    out.push(Reason::new(
-        "selected_without_process",
-        config::weights::SELECTED_WITHOUT_PROCESS,
-        "Claims you were selected without any application, test or interview step.",
-    ));
+    let quote = SELECTED
+        .iter()
+        .find_map(|p| hay.find(p).map(|i| excerpt(hay, i, p.len())))
+        .unwrap_or_else(|| "Selection claim with no process language.".to_string());
+    out.push(
+        Reason::new(
+            "selected_without_process",
+            config::weights::SELECTED_WITHOUT_PROCESS,
+            "Claims you were selected without any application, test or interview step.",
+        )
+        .with_evidence(Evidence::new("message", "Selection claim", quote)),
+    );
 }
 
 // ---------- shared helpers ----------
@@ -1040,5 +1238,97 @@ mod unicode_window_tests {
             message,
             ..AnalyzeRequest::default()
         });
+    }
+}
+
+#[cfg(test)]
+mod evidence_and_posting_tests {
+    use super::*;
+
+    fn reasons(req: AnalyzeRequest) -> Vec<Reason> {
+        evaluate(&req)
+    }
+
+    #[test]
+    fn payment_reason_carries_the_quoted_request() {
+        let result = reasons(AnalyzeRequest {
+            message: "Please pay the registration fee of Rs 2500 to confirm your seat.".into(),
+            ..AnalyzeRequest::default()
+        });
+        let fee = result
+            .iter()
+            .find(|r| r.code == "fee_or_payment")
+            .expect("fee rule should fire");
+        assert_eq!(fee.evidence.len(), 1);
+        assert_eq!(fee.evidence[0].kind, "message");
+        assert!(fee.evidence[0].value.contains("registration fee"));
+    }
+
+    #[test]
+    fn a_long_stale_listing_is_flagged_with_its_age() {
+        let posted = (Utc::now() - chrono::Duration::days(90))
+            .format("%Y-%m-%d")
+            .to_string();
+        let result = reasons(AnalyzeRequest {
+            message: "We are hiring a backend intern.".into(),
+            posted_at: Some(posted),
+            source: Some("Example board".into()),
+            ..AnalyzeRequest::default()
+        });
+        let stale = result
+            .iter()
+            .find(|r| r.code == "stale_posting")
+            .expect("stale posting should fire");
+        assert_eq!(stale.weight, config::weights::STALE_POSTING);
+        assert!(stale.detail.contains("90 days"));
+        assert_eq!(stale.evidence[0].kind, "posting");
+    }
+
+    #[test]
+    fn a_recent_or_unknown_listing_is_not_called_stale() {
+        let recent = (Utc::now() - chrono::Duration::days(3))
+            .format("%Y-%m-%d")
+            .to_string();
+        for posted_at in [Some(recent), None] {
+            let result = reasons(AnalyzeRequest {
+                message: "We are hiring a backend intern.".into(),
+                posted_at,
+                ..AnalyzeRequest::default()
+            });
+            assert!(!result.iter().any(|r| r.code == "stale_posting"));
+        }
+    }
+
+    #[test]
+    fn a_syndicated_listing_is_a_prompt_not_a_verdict() {
+        let result = reasons(AnalyzeRequest {
+            message: "We are hiring a backend intern.".into(),
+            duplicate_count: Some(3),
+            ..AnalyzeRequest::default()
+        });
+        let repost = result
+            .iter()
+            .find(|r| r.code == "reposted_posting")
+            .expect("repost signal should fire");
+        assert_eq!(repost.weight, config::weights::REPOSTED_POSTING);
+        assert!(score_for(&result) < config::verdict::SUSPICIOUS);
+    }
+
+    #[test]
+    fn a_single_source_is_not_a_repost() {
+        let result = reasons(AnalyzeRequest {
+            message: "We are hiring a backend intern.".into(),
+            duplicate_count: Some(1),
+            ..AnalyzeRequest::default()
+        });
+        assert!(!result.iter().any(|r| r.code == "reposted_posting"));
+    }
+
+    fn score_for(reasons: &[Reason]) -> u16 {
+        reasons
+            .iter()
+            .map(|r| r.weight as u32)
+            .sum::<u32>()
+            .min(100) as u16
     }
 }
