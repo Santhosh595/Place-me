@@ -75,6 +75,21 @@ async fn fetch_public_json(url: reqwest::Url) -> Result<Value, String> {
         .build()
         .map_err(|e| format!("could not create the research client: {e}"))?;
 
+    // Only the two known public job-board endpoints are fetchable from the
+    // research tool. A prompt-injected URL is rejected here even though it
+    // would also be caught by the SSRF check, because the tool is meant to
+    // query job boards, not arbitrary hosts.
+    let host = url.host_str().unwrap_or_default();
+    if !matches!(host, "remotive.com" | "www.arbeitnow.com") {
+        return Err(format!("refusing to fetch non-job-board host {host}"));
+    }
+    if url.scheme() != "https" {
+        return Err("the research fetcher only uses https".into());
+    }
+    if !matches!(url.path(), "/api/remote-jobs" | "/api/job-board-api") {
+        return Err("the research fetcher does not serve that job-board path".into());
+    }
+
     let mut current = url;
     for _ in 0..3 {
         place_me_trust::ssrf::check_url(&current)
