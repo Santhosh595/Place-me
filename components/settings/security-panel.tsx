@@ -79,7 +79,7 @@ export function SecurityPanel() {
   }
 
   return (
-    <Panel>
+    <Panel id="settings-security">
       <PanelHead
         label="App lock"
         action={

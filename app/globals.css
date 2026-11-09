@@ -161,6 +161,11 @@ body[data-grain="off"]::after {
   display: none;
 }
 
+/* Copilot display toggles — default on; off hides the layer entirely. */
+html[data-animations="off"] [data-animation="on"] { display: none; }
+html[data-diagrams="off"] [data-diagram="on"] { display: none; }
+html[data-sources="off"] [data-sources="on"] { display: none; }
+
 [data-radius="soft"] main section,
 [data-radius="soft"] main button,
 [data-radius="soft"] main input,

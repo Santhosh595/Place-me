@@ -69,7 +69,7 @@ export function AppearancePanel() {
   if (!ready) return null;
 
   return (
-    <Panel>
+    <Panel id="settings-appearance">
       <PanelHead
         label="Appearance studio"
         action={
@@ -237,6 +237,26 @@ export function AppearancePanel() {
             </div>
           </Field>
         </div>
+
+        <Field label="Copilot display" hint="Controls what the Copilot answer shows. All three default on.">
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              ["showAnimations", "animations"],
+              ["showDiagrams", "diagrams"],
+              ["showSources", "sources"],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => update({ [key]: !value[key] })}
+                aria-pressed={value[key]}
+                className={cn("h-8 border px-3 font-mono text-[9px] uppercase tracking-[0.1em]", value[key] ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-2")}
+              >
+                {label} {value[key] ? "on" : "off"}
+              </button>
+            ))}
+          </div>
+        </Field>
 
         <p className="border-t border-line pt-3 text-[10.5px] leading-relaxed text-ink-3">
           Saved in this browser, not the database. It applies across every page and survives a reload.

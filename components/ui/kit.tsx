@@ -43,13 +43,27 @@ export function Panel({
   children,
   className,
   as: Tag = "section",
+  id,
+  ["data-sources"]: dataSources,
+  ["data-diagram"]: dataDiagram,
+  ["data-animation"]: dataAnimation,
 }: {
   children: ReactNode;
   className?: string;
   as?: "section" | "div" | "article" | "aside";
+  id?: string;
+  "data-sources"?: string;
+  "data-diagram"?: string;
+  "data-animation"?: string;
 }) {
   return (
-    <Tag className={cn("min-w-0 border border-line bg-surface/80 backdrop-blur-[2px]", className)}>
+    <Tag
+      id={id}
+      data-sources={dataSources}
+      data-diagram={dataDiagram}
+      data-animation={dataAnimation}
+      className={cn("min-w-0 border border-line bg-surface/80 backdrop-blur-[2px]", className)}
+    >
       {children}
     </Tag>
   );

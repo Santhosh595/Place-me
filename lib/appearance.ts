@@ -13,6 +13,9 @@ export type Appearance = {
   textSize: TextSizeId;
   grid: boolean;
   grain: boolean;
+  showAnimations: boolean;
+  showDiagrams: boolean;
+  showSources: boolean;
 };
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -24,6 +27,9 @@ export const DEFAULT_APPEARANCE: Appearance = {
   textSize: "medium",
   grid: true,
   grain: true,
+  showAnimations: true,
+  showDiagrams: true,
+  showSources: true,
 };
 
 export const ACCENTS: { id: AccentId; label: string; swatch: string }[] = [
@@ -219,4 +225,7 @@ export function applyAppearance(value: Appearance, root = document.documentEleme
   root.dataset.textSize = value.textSize;
   root.dataset.grain = value.grain ? "on" : "off";
   document.body.dataset.grain = value.grain ? "on" : "off";
+  root.dataset.animations = value.showAnimations ? "on" : "off";
+  root.dataset.diagrams = value.showDiagrams ? "on" : "off";
+  root.dataset.sources = value.showSources ? "on" : "off";
 }

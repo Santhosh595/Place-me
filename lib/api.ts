@@ -213,7 +213,7 @@ export type AgentRun = {
   kind?: string;
   sessionId?: string | null;
   model?: string | null;
-  output?: { content?: string; model?: string } | null;
+  output?: { content?: string; model?: string; sources?: string[] } | null;
   error?: string | null;
   createdAt?: string;
   updatedAt?: string;

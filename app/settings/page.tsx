@@ -66,10 +66,31 @@ export default function SettingsPage() {
         }
       />
 
+      <nav className="flex flex-wrap gap-2" aria-label="Settings sections">
+        {[
+          ["provider", "Provider"],
+          ["health", "Data health"],
+          ["theme", "Theme"],
+          ["appearance", "Appearance"],
+          ["memory", "Memory"],
+          ["security", "Security"],
+          ["runtime", "Runtime"],
+          ["exports", "Exports"],
+        ].map(([id, label]) => (
+          <a
+            key={id}
+            href={`#settings-${id}`}
+            className="border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2 hover:border-line-strong hover:text-ink"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
           <Reveal>
-            <Panel>
+            <Panel id="settings-provider">
               <PanelHead
                 label="Model provider"
                 action={
@@ -142,7 +163,7 @@ export default function SettingsPage() {
           </Reveal>
 
           <Reveal delay={0.05}>
-            <Panel>
+            <Panel id="settings-health">
               <PanelHead
                 label="Data health"
                 action={
@@ -201,7 +222,7 @@ export default function SettingsPage() {
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
           <Reveal delay={0.04}>
-            <Panel>
+            <Panel id="settings-theme">
               <PanelHead label="Theme" />
               <div className="flex items-center justify-between gap-4 p-4">
                 <div>
@@ -228,7 +249,7 @@ export default function SettingsPage() {
           </Reveal>
 
           <Reveal delay={0.08}>
-            <Panel>
+            <Panel id="settings-runtime">
               <PanelHead label="Runtime" />
               {preferences.error ? (
                 <ErrorNote title="Runtime facts did not load" detail={describeError(preferences.error)} />
@@ -257,7 +278,7 @@ export default function SettingsPage() {
           </Reveal>
 
           <Reveal delay={0.12}>
-            <Panel>
+            <Panel id="settings-exports">
               <PanelHead label="Exports" />
               <ul className="divide-y divide-line">
                 {[

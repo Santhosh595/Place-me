@@ -102,6 +102,29 @@ function StepRow({ step }: { step: AgentStep }) {
   const preview = primary.length > 320 ? `${primary.slice(0, 320).trimEnd()}…` : primary;
   const toolCalls = step.toolCalls?.length ?? 0;
 
+  // Collapsed tool calls: hidden until the user deliberately opens them.
+  // The chip itself is the only affordance — no names leak in the summary.
+  if (isAssistant && toolCalls > 0) {
+    return (
+      <details className="border-b border-line px-4 py-2.5 last:border-b-0">
+        <summary className="flex cursor-pointer items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3 hover:text-ink">
+          <CaretDown size={10} weight="bold" aria-hidden />
+          {toolCalls} tool call{toolCalls === 1 ? "" : "s"}
+          <span className="ml-auto font-mono text-[10px] normal-case tracking-normal text-ink-3/70">details hidden</span>
+        </summary>
+        <ul className="mt-2 divide-y divide-line border border-line">
+          {step.toolCalls?.map((call, i) => (
+            <li key={call.id ?? i} className="flex items-center gap-2 px-3 py-2 font-mono text-[11px] text-ink-2">
+              <span className="h-1.5 w-1.5 bg-accent" aria-hidden />
+              {call.name}
+              <span className="truncate text-ink-3">{asText(call.arguments).slice(0, 80)}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    );
+  }
+
   return (
     <div
       data-kind={step.kind}
@@ -282,7 +305,7 @@ function ActivityRow({ item }: { item: Activity }) {
       data-activity={item.state}
       className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0"
     >
-      <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden>
+      <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden data-animation="on">
         {item.state === "working" ? (
           <span className="h-1.5 w-1.5 bg-accent motion-safe:animate-pulse" />
         ) : item.state === "waiting" ? (
@@ -361,9 +384,11 @@ function ResultBody({ text }: { text: string }) {
   const flush = () => {
     if (!paragraph.length) return;
     nodes.push(
-      <p key={`p-${nodes.length}`} className="text-[13.5px] leading-[1.75] text-white/80">
-        <Inline text={paragraph.join(" ")} />
-      </p>,
+      <div key={`p-${nodes.length}`} className="overflow-x-auto">
+        <p className="text-[13.5px] leading-[1.75] text-white/80">
+          <Inline text={paragraph.join(" ")} />
+        </p>
+      </div>,
     );
     paragraph = [];
   };
@@ -455,7 +480,7 @@ function ResultBlock({ content, model }: { content: string; model?: string | nul
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <div className="px-5 py-5">
+      <div className="px-5 py-5" data-diagram="on">
         <ResultBody text={content} />
       </div>
     </div>
@@ -488,6 +513,7 @@ export default function CopilotPage() {
   const [pollError, setPollError] = useState<string | null>(null);
   const [pinned, setPinned] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const [showActivity, setShowActivity] = useState(false);
   const [now, setNow] = useState(0);
   const composer = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
@@ -527,6 +553,21 @@ export default function CopilotPage() {
   const result =
     run?.status === "done" ? (run.output?.content ?? "").trim() : "";
   const resultModel = run?.output?.model ?? run?.model ?? null;
+  const toolCallCount = steps.reduce(
+    (n, s) => n + (s.kind === "tool" ? 1 : (s.toolCalls?.length ?? 0)),
+    0,
+  );
+  // Sources: server-collected cited URLs, with client-side fallback for old runs.
+  const citedUrls = useMemo(() => {
+    const serverSources = run?.output?.sources ?? [];
+    if (serverSources.length > 0) return serverSources.slice(0, 12);
+    const found = new Set<string>();
+    for (const step of steps) {
+      const text = step.kind === "tool" ? asText(step.result) : step.text ?? "";
+      for (const match of text.matchAll(/https?:\/\/[^\s),.;"]+/g)) found.add(match[0]);
+    }
+    return [...found].slice(0, 12);
+  }, [steps, run?.output?.sources]);
 
   const activity = useMemo(() => {
     const rows: Activity[] = [];
@@ -549,6 +590,14 @@ export default function CopilotPage() {
     }
     return rows;
   }, [steps, working]);
+
+  const currentVerb = useMemo(() => {
+    const last = activity[activity.length - 1];
+    if (waiting) return "Waiting for approval";
+    if (last?.state === "working") return last.verb;
+    if (working) return "Working";
+    return "";
+  }, [activity, waiting, working]);
 
   const loadSteps = useCallback(async (id: string) => {
     const next = await api.runSteps(id);
@@ -748,6 +797,10 @@ export default function CopilotPage() {
     setPinned(true);
   }
 
+  function toggleActivity() {
+    setShowActivity((value) => !value);
+  }
+
   function jumpToLatest() {
     const element = transcript.current;
     if (!element) return;
@@ -798,6 +851,24 @@ export default function CopilotPage() {
           ? "The backend did not answer"
           : "The copilot refused the request";
 
+  function ProviderBadge() {
+    return (
+      <div className="flex flex-col items-start gap-3 border-l border-line pl-6">
+        <Badge tone={ready ? "solid" : "line"}>
+          {ready ? "authorised" : "not configured"}
+        </Badge>
+        <div>
+          <p className="mono-num text-[13px] text-ink">
+            {active ? active.model : "—"}
+          </p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
+            {active ? active.label : "no provider"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -810,21 +881,7 @@ export default function CopilotPage() {
           </>
         }
         lede="An agent with twenty-three audited tools. Reads run immediately; changes pause as proposals and run once, after you approve them. One exception: a short memory note can save itself, and you can delete it in Settings."
-        aside={
-          <div className="flex flex-col items-start gap-3 border-l border-line pl-6">
-            <Badge tone={ready ? "solid" : "line"}>
-              {ready ? "authorised" : "not configured"}
-            </Badge>
-            <div>
-              <p className="mono-num text-[13px] text-ink">
-                {active ? active.model : "—"}
-              </p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
-                {active ? active.label : "no provider"}
-              </p>
-            </div>
-          </div>
-        }
+        aside={<ProviderBadge />}
       />
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -938,9 +995,30 @@ export default function CopilotPage() {
             </Reveal>
           ) : null}
 
+          {citedUrls.length > 0 ? (
+            <Panel data-sources="on">
+              <PanelHead label={`Sources · ${citedUrls.length}`} />
+              <ul className="divide-y divide-line">
+                {citedUrls.map((url) => (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-[12px] text-ink-2 hover:bg-raise/60 hover:text-ink"
+                    >
+                      <span className="truncate">{url}</span>
+                      <ArrowRight size={11} weight="bold" aria-hidden className="shrink-0" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
+
           <Panel>
             <PanelHead
-              label="Run activity"
+              label="Activity"
               action={
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {run ? (
@@ -949,10 +1027,10 @@ export default function CopilotPage() {
                       className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3"
                     >
                       {working
-                        ? `working · ${elapsed}s · ${steps.length} steps`
+                        ? `${elapsed}s`
                         : waiting
-                          ? `paused · ${steps.length} steps`
-                          : `${statusLabel} · ${steps.length} steps`}
+                          ? `paused`
+                          : `${statusLabel}`}
                     </span>
                   ) : null}
                   <Button
@@ -978,6 +1056,13 @@ export default function CopilotPage() {
                   </Button>
                   <Button
                     variant="quiet"
+                    onClick={toggleActivity}
+                    aria-expanded={showActivity}
+                  >
+                    {showActivity ? "Hide details" : "Show details"}
+                  </Button>
+                  <Button
+                    variant="quiet"
                     onClick={startNew}
                     disabled={!run || live || busy}
                   >
@@ -993,7 +1078,7 @@ export default function CopilotPage() {
                   waiting ? "bg-canvas" : "bg-raise/50",
                 )}
               >
-                <span className="relative flex h-2 w-2" aria-hidden>
+                <span className="relative flex h-2 w-2" aria-hidden data-animation="on">
                   {working ? (
                     <span className="absolute inline-flex h-full w-full bg-accent opacity-60 motion-safe:animate-ping" />
                   ) : null}
@@ -1004,11 +1089,11 @@ export default function CopilotPage() {
                     )}
                   />
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-2">
-                  {waiting ? "Paused for your approval" : "Copilot is working"}
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-2" data-animation="on">
+                  {waiting ? "Waiting for approval" : currentVerb || "Working"}
                 </span>
                 <span className="ml-auto font-mono text-[10px] text-ink-3">
-                  {working ? `${elapsed}s · ${steps.length} steps` : "waiting"}
+                  {working ? `${elapsed}s` : "waiting"}
                 </span>
               </div>
             ) : null}
@@ -1040,7 +1125,7 @@ export default function CopilotPage() {
                 >
                   {steps.length === 0 ? (
                     <div className="flex items-center gap-2 px-4 py-5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
-                      <span className="h-1.5 w-1.5 bg-accent motion-safe:animate-pulse" aria-hidden />
+                      <span className="h-1.5 w-1.5 bg-accent motion-safe:animate-pulse" aria-hidden data-animation="on" />
                       Starting the task
                     </div>
                   ) : (
@@ -1053,13 +1138,13 @@ export default function CopilotPage() {
                     </Stagger>
                   )}
                   {working ? (
-                    <div className="flex items-center gap-2 px-4 py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
+                    <div className="flex items-center gap-2 px-4 py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3" data-animation="on">
                       <span className="h-1.5 w-1.5 bg-accent motion-safe:animate-pulse" aria-hidden />
-                      Thinking about the next step
+                      {currentVerb || "Working"}…
                     </div>
                   ) : null}
                 </div>
-              ) : (
+              ) : showActivity ? (
                 <div
                   ref={transcript}
                   data-activity-feed="true"
@@ -1074,12 +1159,44 @@ export default function CopilotPage() {
                 >
                   {activity.length === 0 ? (
                     <div className="flex items-center gap-2 px-4 py-5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
-                      <span className="h-1.5 w-1.5 bg-accent motion-safe:animate-pulse" aria-hidden />
+                      <span className="h-1.5 w-1.5 bg-accent motion-safe:animate-pulse" aria-hidden data-animation="on" />
                       Starting the task
                     </div>
                   ) : (
                     activity.map((item) => <ActivityRow key={item.key} item={item} />)
                   )}
+                </div>
+              ) : (
+                <div className="px-4 py-6">
+                  <div className="flex items-center gap-3" data-animation="on" aria-live="polite">
+                    <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
+                      {working ? (
+                        <span className="absolute inline-flex h-full w-full bg-accent opacity-60 motion-safe:animate-ping" />
+                      ) : null}
+                      <span className={cn("relative inline-flex h-2.5 w-2.5", working ? "bg-accent" : result ? "bg-accent" : "bg-ink-3")} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink">
+                        {working ? currentVerb || "Working" : result ? "Done — see output above" : showActivity ? "Run details shown" : "Output above; details hidden"}
+                      </p>
+                      <p className="mt-1 max-w-[52ch] text-[12px] leading-relaxed text-ink-3">
+                        {working
+                          ? "Processing… the answer will appear above when it’s ready. Press “Show details” only if you want the step-by-step log."
+                          : result
+                            ? "This is the content. Tool calls, provider and model stayed at the top — no repeats here."
+                            : "Send a task. While it runs you’ll see only Searching / Thinking — no tool-call list."}
+                      </p>
+                    </div>
+                    {working ? (
+                      <span className="ml-auto shrink-0 font-mono text-[10px] text-ink-3">{elapsed}s</span>
+                    ) : null}
+                  </div>
+                  {!result && !working ? (
+                    <p className="mt-5 border-t border-line pt-4 text-[12px] leading-relaxed text-ink-3">
+                      Output appears above the Activity panel. Below here you only get a verb + animation — 
+                      the full log is behind <button type="button" onClick={toggleActivity} className="underline decoration-line-strong underline-offset-2 hover:text-ink">Show details</button> or <button type="button" onClick={toggleExpanded} className="underline decoration-line-strong underline-offset-2 hover:text-ink">Expand</button>.
+                    </p>
+                  ) : null}
                 </div>
               )}
               {!pinned && steps.length > 0 ? (

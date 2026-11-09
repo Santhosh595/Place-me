@@ -60,7 +60,7 @@ export function MemoryPanel() {
   const rows = memories.data ?? [];
 
   return (
-    <Panel>
+    <Panel id="settings-memory">
       <PanelHead
         label="Agent memory"
         action={<Badge tone="line">{memories.loading ? "—" : rows.length}</Badge>}
