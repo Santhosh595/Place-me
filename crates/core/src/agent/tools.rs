@@ -464,7 +464,12 @@ pub fn system_prompt_with_memories(today: &str, memories: &[AgentMemory]) -> Str
          to add that record first. Reminders pause for approval like every other write.\n\
          {remembered}\
          When you are finished, reply with a short plain-text summary of what you \
-         found and what you changed. Do not return JSON."
+         found and what you changed. Do not return JSON. \
+         Always cite your sources: when you mention a specific resource, \
+         course, company, or posting, include its full https:// URL inline \
+         (e.g. Cisco Networking Academy: https://www.netacad.com). \
+         Never assert a URL you did not see in a tool result or that is not \
+         a well-known official site — if you are unsure of a link, say so."
     )
 }
 

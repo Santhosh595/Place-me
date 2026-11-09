@@ -1420,10 +1420,29 @@ async fn advance(
                 return finish(repo, run_id, state).await;
             }
             let content = text.unwrap_or_default();
+            // Sources: every URL the model cited in its answer or tool results,
+            // collected server-side (no regex dep: scan split on "http" marker).
+            let mut seen = std::collections::HashSet::new();
+            let mut sources: Vec<String> = Vec::new();
+            let collect = |s: &str, seen: &mut std::collections::HashSet<String>, out: &mut Vec<String>| {
+                let mut rest = s;
+                while let Some(idx) = rest.find("http") {
+                    let tail = &rest[idx..];
+                    let end = tail.find(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ')' || c == ',' || c == ';' || c == '<' || c == '>').unwrap_or(tail.len());
+                    let url = tail[..end].trim_end_matches(|c| c == '.' || c == ']' || c == '}').to_string();
+                    if url.starts_with("http://") || url.starts_with("https://") {
+                        if seen.insert(url.clone()) { out.push(url); }
+                    }
+                    rest = &tail[end.min(tail.len())..];
+                }
+            };
+            collect(&content, &mut seen, &mut sources);
+            for step in &steps { if let Some(t) = step.get("result").and_then(|v| v.as_str()) { collect(t, &mut seen, &mut sources); } }
+            sources.truncate(12);
             repo.finish_run(
                 run_id,
                 RunStatus::Done,
-                Some(&json!({"content": content, "model": reply.model})),
+                Some(&json!({"content": content, "model": reply.model, "sources": sources})),
                 None,
                 state.now(),
             )
