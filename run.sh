@@ -184,6 +184,26 @@ log "Waiting for the frontend to be ready"
 wait_for "http://127.0.0.1:${FRONTEND_PORT}/" "the frontend" 120 \
   || die "the frontend did not answer /. Its output is above."
 
+# If install.sh left a pending popup URL, open it now that the frontend answers.
+POPUP_FILE="${DATA_DIR}/install-popup.url"
+if [[ -f "${POPUP_FILE}" ]]; then
+  POPUP_URL="$(cat "${POPUP_FILE}" 2>/dev/null || true)"
+  rm -f "${POPUP_FILE}" 2>/dev/null || true
+  if [[ -n "${POPUP_URL}" && -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+    for CHROME in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
+      if command -v "$CHROME" >/dev/null 2>&1; then
+        nohup "$CHROME" --app="$POPUP_URL" >/dev/null 2>&1 &
+        break
+      fi
+    done
+    if ! command -v google-chrome >/dev/null 2>&1 && ! command -v google-chrome-stable >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1 && ! command -v brave-browser >/dev/null 2>&1 && ! command -v microsoft-edge >/dev/null 2>&1; then
+      command -v xdg-open >/dev/null 2>&1 && nohup xdg-open "$POPUP_URL" >/dev/null 2>&1 &
+    fi
+  elif [[ -n "${POPUP_URL}" ]]; then
+    log "Install popup: ${POPUP_URL}"
+  fi
+fi
+
 cat <<EOF
 
   Place Me is running.

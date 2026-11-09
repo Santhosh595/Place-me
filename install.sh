@@ -110,15 +110,29 @@ install_rust() {
 open_app() {
   [ "$NO_OPEN" = "1" ] && return 0
   [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  local url="$1"
   local chrome
   for chrome in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
     if command -v "$chrome" >/dev/null 2>&1; then
-      nohup "$chrome" --app="$APP_URL" >/dev/null 2>&1 &
+      nohup "$chrome" --app="$url" >/dev/null 2>&1 &
       return 0
     fi
   done
   if command -v xdg-open >/dev/null 2>&1; then
-    nohup xdg-open "$APP_URL" >/dev/null 2>&1 &
+    nohup xdg-open "$url" >/dev/null 2>&1 &
+  fi
+}
+
+open_install_popup() {
+  # The frontend is only running after the build, so the popup page is served
+  # by the local Next server. Before it is up, keep the terminal as the source
+  # of truth and open the popup once the server answers.
+  local popup_url="${APP_URL}/download?stage=$1"
+  if curl -fsS -o /dev/null --max-time 2 "$popup_url" 2>/dev/null; then
+    open_app "$popup_url"
+  else
+    # Server not up yet; open the popup after it becomes ready in run.sh.
+    printf '%s' "$popup_url" >"${DATA_DIR:-$HOME/.local/share/place-me}/install-popup.url" 2>/dev/null || true
   fi
 }
 
@@ -133,8 +147,13 @@ wait_for() {
 }
 
 install_git
+open_install_popup 0
 install_node
+open_install_popup 1
 install_rust
+open_install_popup 2
+
+open_install_popup 2
 
 if [ -d "$ROOT/.git" ]; then
   log "Updating $ROOT"
@@ -146,6 +165,7 @@ else
   log "Cloning Place Me into $ROOT"
   git clone --branch "$BRANCH" "$REPO_URL" "$ROOT"
 fi
+open_install_popup 3
 
 cd "$ROOT"
 unset PYTHONPATH || true
@@ -153,12 +173,15 @@ mkdir -p "$DATA_DIR"
 chmod 700 "$DATA_DIR" 2>/dev/null || true
 
 log "Installing frontend dependencies"
+open_install_popup 3.5
 npm ci
 
 log "Building the backend"
+open_install_popup 4
 cargo build --release -p place-me-cli
 
 log "Building the frontend"
+open_install_popup 4.5
 PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" npm run build
 
 mkdir -p "$HOME/.local/bin"
@@ -187,11 +210,14 @@ if [ "$FOREGROUND" = "1" ]; then
 fi
 
 log "Starting Place Me"
+open_install_popup 5
 PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >>"${DATA_DIR}/run.log" 2>&1 &
 printf '%s\n' "$!" >"${DATA_DIR}/install-supervisor.pid"
 chmod 600 "${DATA_DIR}/install-supervisor.pid" 2>/dev/null || true
+open_install_popup 5.5
 
 if wait_for "http://${BACKEND_BIND}/health" backend && wait_for "${APP_URL}/" frontend; then
+  open_install_popup 6
   cat <<EOF
 
   Place Me is installed and running.

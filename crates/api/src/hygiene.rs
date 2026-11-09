@@ -73,10 +73,16 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         "Strict-Transport-Security",
         HeaderValue::from_static("max-age=31536000; includeSubDomains; preload"),
     );
+    // This policy is intentionally stricter than the Next.js frontend's (which
+    // must allow 'unsafe-inline' for RSC streaming and the pre-paint scripts in
+    // components/shell/*). The one exception: frame-src must allow 'self' for
+    // the resume preview, which the UI embeds in an iframe (see
+    // routes_profile::get_resume_preview). All other directives stay locked
+    // down. Nothing user-supplied is ever used as a script source.
     response.headers_mut().insert(
         "content-security-policy",
         HeaderValue::from_static(
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
         ),
     );
     response

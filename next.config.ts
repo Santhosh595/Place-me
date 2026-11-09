@@ -31,8 +31,23 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           {
             key: "Content-Security-Policy",
+            // Next.js emits inline scripts for RSC streaming (self.__next_f.push)
+            // and the layout's pre-paint theme/appearance scripts, with no
+            // per-request nonce available from next.config.ts headers(). Without
+            // 'unsafe-inline' the browser blocks them, the RSC stream never
+            // finishes, and pages render blank. A nonce-based policy would
+            // require middleware to generate it per request and attach it to
+            // every <script> tag (including Next's own); hashes rotate on every
+            // build. For this loopback, single-user app the tradeoff is
+            // acceptable: no user-generated scripts are ever injected, only
+            // Next's framework output and the app's own static sources.
+            //
+            // frame-src must allow 'self': /resume embeds /api/resume/preview
+            // (a backend-generated HTML document) in an iframe. child-src
+            // 'none' would have blocked it. worker-src/object/child remain
+            // locked down otherwise.
             value:
-              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
           },
           {
             key: "Strict-Transport-Security",
