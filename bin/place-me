@@ -21,11 +21,20 @@ done
 ROOT="$(cd "$(dirname "$SOURCE")/.." && pwd)"
 cd "$ROOT"
 
+# Use the same per-checkout settings as run.sh.
+if [[ -f .env ]]; then
+  set -a; . ./.env; set +a
+fi
+
 DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
 PIDFILE="${PLACE_ME_PIDFILE:-${DATA_DIR}/run.pids}"
 SUPERVISOR_FILE="${DATA_DIR}/run.pid"
+PORTFILE="${DATA_DIR}/run.ports"
 FRONTEND_PORT="${PORT:-3000}"
 BACKEND_PORT="${PLACE_ME_PORT:-4000}"
+if [[ -f "$PORTFILE" ]]; then
+  . "$PORTFILE"
+fi
 
 case "${1:-help}" in
   start)
@@ -66,9 +75,14 @@ case "${1:-help}" in
     stopped=0
     stop_pid() {
       local pid="$1"
-      [[ -n "$pid" && -d "/proc/${pid}" ]] || return 0
+      [[ -n "$pid" ]] || return 0
+      kill -0 "$pid" 2>/dev/null || return 0
       local cmd
-      cmd="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
+      if [[ -r "/proc/${pid}/cmdline" ]]; then
+        cmd="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
+      else
+        cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+      fi
       case "$cmd" in
         *run.sh*|*place-me*|*next-server*|*next\ start*|*npm*start*) ;;
         *) return 0 ;;
@@ -80,14 +94,16 @@ case "${1:-help}" in
     if [[ -f "$PIDFILE" ]]; then
       while IFS= read -r pid; do stop_pid "$pid"; done < "$PIDFILE"
     fi
-    rm -f "$SUPERVISOR_FILE" "$PIDFILE"
+    rm -f "$SUPERVISOR_FILE" "$PIDFILE" "$PORTFILE"
     if [[ "$stopped" == "1" ]]; then printf 'Stopped.\n'; else printf 'Nothing was running.\n'; fi
     ;;
   open)
     if command -v xdg-open >/dev/null; then
       exec xdg-open "http://127.0.0.1:${FRONTEND_PORT}"
+    elif command -v open >/dev/null; then
+      exec open "http://127.0.0.1:${FRONTEND_PORT}"
     else
-      printf 'Open http://127.0.0.1:%s\n' "$FRONTEND_PORT"
+      printf 'Open http://127.0.0.1:%s\n' "${FRONTEND_PORT}"
     fi
     ;;
   version)
