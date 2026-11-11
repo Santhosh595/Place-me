@@ -45,12 +45,17 @@ repository untouched. Remove the autostart file to turn login startup off.
 To run a second checkout beside the first, give it its own data directory,
 ports and browser profile. Nothing in the repository assumes one instance.
 
+Put these in the second checkout's `.env`:
+
 ```bash
-export PLACE_ME_DATA_DIR="$HOME/.local/share/place-me-dev"
-export PLACE_ME_PORT=4100
-export PORT=3100
-./run.sh
+PLACE_ME_DATA_DIR=$HOME/.local/share/place-me-dev
+PLACE_ME_PORT=4100
+PORT=3100
+PLACE_ME_CHROME_PROFILE=$HOME/.local/share/place-me-dev/chrome-profile
 ```
+
+`run.sh` reads `.env` before resolving ports. If `4100` or `3100` is busy it
+moves to the next free port and prints the URL it actually used.
 
 The browser profile must differ too. `bin/place-me-app` reads
 `PLACE_ME_CHROME_PROFILE`; without it, two instances on `127.0.0.1` share the
@@ -127,12 +132,22 @@ updater have not been exercised end-to-end on a Windows machine.
 | Backend | `127.0.0.1:4000` | must match `PLACE_ME_API_ORIGIN` |
 | Frontend | `127.0.0.1:3000` | override with `PORT` |
 
-If either port is already in use, `run.sh` refuses immediately and names the
-process holding it rather than half-starting.
+If either port is already in use, `run.sh` selects the next free port and
+prints the actual frontend URL. Set `PLACE_ME_PORT` and `PORT` to pin exact
+ports. To inspect or reclaim a listener:
 
-`run.sh` writes `${PLACE_ME_DATA_DIR}/run.pid` (the supervisor) and `run.pids`
-(the two children). Update and stop commands only signal PIDs from those files,
-and only after checking the process command line. It never kills by name.
+```bash
+ss -ltnp | grep -E ':(3000|3100|4000|4100)\b'
+lsof -nP -iTCP:3000 -sTCP:LISTEN
+kill <PID>
+```
+
+`run.sh` writes `${PLACE_ME_DATA_DIR}/run.pid` (the supervisor), `run.pids`
+(the two children), and `run.ports` (the actual ports after auto-selection).
+Update, status, open, and stop commands read `run.ports`, so they follow a
+frontend or backend that moved to the next free port. They only signal PIDs from
+the PID files, and only after checking the process command line. It never kills
+by name.
 
 ## Updating
 
@@ -289,7 +304,7 @@ advertised, and drives create → Add to resume → delete for a hackathon.
 
 | Symptom | Cause |
 |---|---|
-| `FATAL: frontend port 3000 is already in use` | another `next-server` is running; `ss -ltnp \| grep :3000` |
+| frontend is not on the expected port | the port was busy, so `run.sh` used the next free one; check its startup banner, or `ss -ltnp \| grep next-server` |
 | every page shows `Application error`, 400 on `/_next/static/chunks/*` | the running server predates the last build; restart the frontend |
 | frontend 200 but all data empty | backend on `:4000` is down or uses a different `--db`; check `/health` |
 | sync all is disabled | no source is enabled; use **Set up & sync** on Opportunities or **Set up public sources** on Sources |
