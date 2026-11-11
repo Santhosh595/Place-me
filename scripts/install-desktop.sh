@@ -55,7 +55,7 @@ Terminal=false
 Categories=Office;Education;
 Keywords=career;jobs;internship;resume;
 StartupNotify=true
-StartupWMClass=127.0.0.1
+StartupWMClass=PlaceMe
 Actions=Stop;
 
 [Desktop Action Stop]
