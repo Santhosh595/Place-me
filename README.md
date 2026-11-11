@@ -27,13 +27,17 @@ Windows PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/Santhosh595/place-me/main/install.ps1 | iex"
 ```
 
-The installer is self-contained. It installs missing prerequisites, clones or
-updates the app, builds both halves, creates a launcher, starts the processes,
-and opens the app.
+The installer installs missing Node.js and Rust prerequisites, clones or updates
+the app, builds both halves, creates a launcher, starts the processes, and opens
+the app. Linux also installs missing Git and C build tools.
 
-- Linux: installs `git` with the system package manager when needed, and uses a
-  portable Node.js and Rust toolchain under `~/.local/share/place-me/toolchain`
-  when the system copies are missing or too old.
+- Linux: installs `git` and C build tools with the system package manager when
+  needed, and uses a portable Node.js and Rust toolchain under
+  `~/.local/share/place-me/toolchain` when the system copies are missing or too
+  old.
+- macOS: requires Xcode Command Line Tools (`xcode-select --install`); the
+  installer adds portable Node.js and Rust when the system copies are missing or
+  too old.
 - Windows: installs Git, Node.js LTS, Rust, and the Visual Studio C++ build
   tools with `winget`, then creates desktop and Start-menu shortcuts.
 
@@ -203,6 +207,35 @@ For frontend development:
 ```bash
 PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run dev
 ```
+
+### Running beside another checkout
+
+`run.sh` loads `.env`, then resolves the ports. The defaults are backend `4000`
+and frontend `3000`. If either is busy, it moves to the next free port and prints
+the actual URL instead of refusing to start.
+
+Pin a checkout to its own ports and data directory with a local `.env`:
+
+```bash
+PLACE_ME_PORT=4100
+PORT=3100
+PLACE_ME_DATA_DIR=$HOME/.local/share/place-me-dev
+PLACE_ME_CHROME_PROFILE=$HOME/.local/share/place-me-dev/chrome-profile
+```
+
+The Unix launchers read `.env`. On Windows, set the same values as environment
+variables before running `install.ps1` or `run.ps1`; `run.ps1` does not
+auto-select a free port.
+
+To find or stop a process that is holding a port:
+
+```bash
+ss -ltnp | grep -E ':(3000|3100|4000|4100)\b'
+lsof -nP -iTCP:3000 -sTCP:LISTEN
+kill <PID>          # normal shutdown first
+```
+
+Only use `kill -9 <PID>` if the process does not exit after a normal `kill`.
 
 For a single-host production install, use the bundle in `deploy/`: systemd
 units, a Caddy TLS proxy, environment examples, and an update script. Read
