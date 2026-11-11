@@ -28,10 +28,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-BACKEND_PORT="${PLACE_ME_PORT:-4000}"
-BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
-FRONTEND_PORT="${PORT:-3000}"
+PRINT_PORTS=0
+[[ "${1:-}" == "--print-ports" ]] && PRINT_PORTS=1
+
 SKIP_BUILD="${PLACE_ME_SKIP_BUILD:-0}"
+DEFAULT_BACKEND_PORT=4000
+DEFAULT_FRONTEND_PORT=3000
 
 # `PYTHONPATH` is exported by some agent shells and breaks the Rust build's
 # proc-macro/linking step with a pydantic_core mismatch. Never inherit it.
@@ -52,6 +54,52 @@ elif [[ -f .env.example ]]; then
   set -a; . ./.env.example; set +a
 fi
 
+# Ports are resolved after .env so the values in .env actually win. If the
+# requested port is busy, move to the next free one instead of failing; the
+# frontend build below is re-checked against the final backend origin.
+port_in_use() {  # port_in_use <port>
+  local port="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn 2>/dev/null | grep -qE "[:.]${port}[[:space:]]"
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
+
+next_free_port() {  # next_free_port <start-port> <label>
+  local port="$1" label="$2" i
+  for ((i = 0; i < 100; i++)); do
+    if ! port_in_use "$((port + i))"; then
+      printf '%s' "$((port + i))"
+      return 0
+    fi
+  done
+  die "no free ${label} port in ${port}-$((port + 99))"
+}
+
+REQUESTED_BACKEND_PORT="${PLACE_ME_PORT:-${DEFAULT_BACKEND_PORT}}"
+REQUESTED_FRONTEND_PORT="${PORT:-${DEFAULT_FRONTEND_PORT}}"
+BACKEND_PORT="$(next_free_port "${REQUESTED_BACKEND_PORT}" backend)"
+FRONTEND_PORT="$(next_free_port "${REQUESTED_FRONTEND_PORT}" frontend)"
+while [[ "${FRONTEND_PORT}" == "${BACKEND_PORT}" ]]; do
+  FRONTEND_PORT="$(next_free_port "$((FRONTEND_PORT + 1))" frontend)"
+done
+BACKEND_BIND="127.0.0.1:${BACKEND_PORT}"
+export PLACE_ME_PORT="${BACKEND_PORT}"
+export PORT="${FRONTEND_PORT}"
+if [[ "${PRINT_PORTS}" == "1" ]]; then
+  printf 'backend=%s frontend=%s\n' "${BACKEND_PORT}" "${FRONTEND_PORT}"
+  exit 0
+fi
+if [[ "${BACKEND_PORT}" != "${REQUESTED_BACKEND_PORT}" ]]; then
+  warn "Backend port ${REQUESTED_BACKEND_PORT} is busy; using ${BACKEND_PORT}"
+fi
+if [[ "${FRONTEND_PORT}" != "${REQUESTED_FRONTEND_PORT}" ]]; then
+  warn "Frontend port ${REQUESTED_FRONTEND_PORT} is busy; using ${FRONTEND_PORT}"
+fi
+
 # The frontend resolves the backend through this. Set it here rather than relying
 # on next.config.ts's default so the two can never drift apart silently.
 #
@@ -70,11 +118,14 @@ unset NEXT_PUBLIC_PLACE_ME_MOCK || true
 DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
 PIDFILE="${PLACE_ME_PIDFILE:-${DATA_DIR}/run.pids}"
 SUPERVISOR_FILE="${DATA_DIR}/run.pid"
+PORTFILE="${DATA_DIR}/run.ports"
 mkdir -p "${DATA_DIR}"
 : > "${PIDFILE}"
 chmod 600 "${PIDFILE}" 2>/dev/null || true
 printf '%s\n' "$$" > "${SUPERVISOR_FILE}"
 chmod 600 "${SUPERVISOR_FILE}" 2>/dev/null || true
+printf 'BACKEND_PORT=%s\nFRONTEND_PORT=%s\n' "${BACKEND_PORT}" "${FRONTEND_PORT}" > "${PORTFILE}"
+chmod 600 "${PORTFILE}" 2>/dev/null || true
 
 record_pid() {
   printf '%s\n' "$1" >> "${PIDFILE}"
@@ -88,7 +139,7 @@ cleanup() {
   done
   wait 2>/dev/null || true
   if [[ -f "${SUPERVISOR_FILE}" ]] && [[ "$(cat "${SUPERVISOR_FILE}" 2>/dev/null)" == "$$" ]]; then
-    rm -f "${SUPERVISOR_FILE}" "${PIDFILE}"
+    rm -f "${SUPERVISOR_FILE}" "${PIDFILE}" "${PORTFILE}"
   fi
 }
 trap cleanup EXIT INT TERM
@@ -189,7 +240,7 @@ POPUP_FILE="${DATA_DIR}/install-popup.url"
 if [[ -f "${POPUP_FILE}" ]]; then
   POPUP_URL="$(cat "${POPUP_FILE}" 2>/dev/null || true)"
   rm -f "${POPUP_FILE}" 2>/dev/null || true
-  if [[ -n "${POPUP_URL}" && -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+  if [[ -n "${POPUP_URL}" ]] && { [[ -n "${DISPLAY:-}" ]] || [[ -n "${WAYLAND_DISPLAY:-}" ]]; }; then
     for CHROME in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
       if command -v "$CHROME" >/dev/null 2>&1; then
         nohup "$CHROME" --app="$POPUP_URL" >/dev/null 2>&1 &
@@ -197,7 +248,11 @@ if [[ -f "${POPUP_FILE}" ]]; then
       fi
     done
     if ! command -v google-chrome >/dev/null 2>&1 && ! command -v google-chrome-stable >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1 && ! command -v brave-browser >/dev/null 2>&1 && ! command -v microsoft-edge >/dev/null 2>&1; then
-      command -v xdg-open >/dev/null 2>&1 && nohup xdg-open "$POPUP_URL" >/dev/null 2>&1 &
+      if command -v xdg-open >/dev/null 2>&1; then
+        nohup xdg-open "$POPUP_URL" >/dev/null 2>&1 &
+      elif command -v open >/dev/null 2>&1; then
+        nohup open "$POPUP_URL" >/dev/null 2>&1 &
+      fi
     fi
   elif [[ -n "${POPUP_URL}" ]]; then
     log "Install popup: ${POPUP_URL}"
@@ -217,4 +272,6 @@ cat <<EOF
 EOF
 
 # Stay up until interrupted; if either child exits, take the other down with it.
-wait -n
+while [[ "$(jobs -pr | wc -l)" -ge 2 ]]; do
+  sleep 1
+done
