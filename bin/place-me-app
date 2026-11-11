@@ -16,13 +16,27 @@ done
 ROOT="$(cd "$(dirname "$SOURCE")/.." && pwd)"
 cd "$ROOT"
 
+# Use the same per-checkout settings as run.sh.
+if [[ -f .env ]]; then
+  set -a; . ./.env; set +a
+fi
+
 DATA_DIR="${PLACE_ME_DATA_DIR:-${HOME}/.local/share/place-me}"
+PORTFILE="${DATA_DIR}/run.ports"
 FRONTEND_PORT="${PORT:-3000}"
 BACKEND_PORT="${PLACE_ME_PORT:-4000}"
 LOG="${DATA_DIR}/run.log"
-URL="http://127.0.0.1:${FRONTEND_PORT}"
 APP_CLASS="${PLACE_ME_APP_CLASS:-PlaceMe}"
 CHROME_PROFILE="${PLACE_ME_CHROME_PROFILE:-}"
+
+load_ports() {
+  if [[ -f "$PORTFILE" ]]; then
+    . "$PORTFILE"
+  fi
+  URL="http://127.0.0.1:${FRONTEND_PORT}"
+}
+
+load_ports
 
 fail() {
   printf 'Place Me could not start: %s\n' "$*" >&2
@@ -41,14 +55,20 @@ ready() {
 
 if ! ready; then
   mkdir -p "$DATA_DIR"
-  setsid -f env PLACE_ME_SKIP_BUILD=1 "$ROOT/run.sh" >>"$LOG" 2>&1 ||
-    fail "the background starter did not launch. See $LOG"
+  if command -v setsid >/dev/null 2>&1; then
+    setsid -f env PLACE_ME_SKIP_BUILD=1 "$ROOT/run.sh" >>"$LOG" 2>&1 ||
+      fail "the background starter did not launch. See $LOG"
+  else
+    nohup env PLACE_ME_SKIP_BUILD=1 "$ROOT/run.sh" >>"$LOG" 2>&1 &
+  fi
 fi
 
-for _ in $(seq 1 180); do
+for ((i = 0; i < 180; i++)); do
+  load_ports
   if ready; then break; fi
   sleep 0.5
 done
+load_ports
 ready || fail "the app did not become ready at $URL. See $LOG"
 
 if [[ -n "$CHROME_PROFILE" ]]; then
@@ -79,6 +99,8 @@ elif command -v chromium-browser >/dev/null 2>&1; then
   chrome chromium-browser
 elif command -v xdg-open >/dev/null 2>&1; then
   exec xdg-open "$URL"
+elif command -v open >/dev/null 2>&1; then
+  exec open "$URL"
 else
   printf 'Open %s\n' "$URL"
 fi
