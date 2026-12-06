@@ -50,6 +50,7 @@ pub mod routes_extra;
 pub mod routes_gap;
 pub mod routes_growth;
 mod routes_hackathons;
+pub mod routes_mcp;
 pub mod routes_mission;
 pub mod routes_outcomes;
 pub mod routes_pipeline;

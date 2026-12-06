@@ -1451,8 +1451,7 @@ mod tests {
     fn mcp_token_is_read_from_env_and_listed_present_but_not_as_value() {
         // `from_map` takes pre-normalized dotted keys (see the api_key test);
         // the env-name -> dotted-key step is `normalize_key`, tested below.
-        let c = Config::from_map(map(&[("secrets.mcp_token", "mcp-secret-123")]))
-            .expect("valid");
+        let c = Config::from_map(map(&[("secrets.mcp_token", "mcp-secret-123")])).expect("valid");
         assert_eq!(c.secrets.mcp_token.as_deref(), Some("mcp-secret-123"));
         let present = c.secrets.present();
         assert!(present.contains(&"PLACE_ME_MCP_TOKEN"));

@@ -33,6 +33,14 @@ pub async fn require_api_key(
         return next.run(request).await;
     }
 
+    // /mcp enforces its own PLACE_ME_MCP_TOKEN inside the handler and fails
+    // closed (503) when none is configured. Web connectors hold neither an
+    // app-lock session nor API_KEY, so the global gate would lock them out —
+    // and a session/API_KEY must never silently authorise MCP either.
+    if request.uri().path() == "/mcp" {
+        return next.run(request).await;
+    }
+
     // A browser session set by `/auth/login` is enough on its own. This is the
     // privacy gate, not an account system: one reader, one password.
     if crate::app_lock::has_session(&state, &request) {
@@ -222,7 +230,7 @@ pub fn is_safe_origin(state: &AppState, request: &Request) -> bool {
     true
 }
 
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -235,7 +243,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 /// The token from `Authorization: Bearer ...`.
-fn bearer_token(request: &Request) -> Option<String> {
+pub(crate) fn bearer_token(request: &Request) -> Option<String> {
     let value = request
         .headers()
         .get(header::AUTHORIZATION)?

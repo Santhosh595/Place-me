@@ -74,10 +74,13 @@ mod tests {
     #[tokio::test]
     async fn initialize_advertises_tools_and_never_answers_notifications() {
         let pool = pool().await;
-        let response =
-            place_me_db::mcp_tools::handle_line(&pool, &data_dir(), r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#)
-                .await
-                .expect("response");
+        let response = place_me_db::mcp_tools::handle_line(
+            &pool,
+            &data_dir(),
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#,
+        )
+        .await
+        .expect("response");
         let value: Value = serde_json::from_str(&response).unwrap();
         assert_eq!(value["result"]["serverInfo"]["name"], "place-me");
 
@@ -93,10 +96,13 @@ mod tests {
     #[tokio::test]
     async fn tools_list_is_read_only_with_twelve_tools() {
         let pool = pool().await;
-        let response =
-            place_me_db::mcp_tools::handle_line(&pool, &data_dir(), r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
-                .await
-                .expect("response");
+        let response = place_me_db::mcp_tools::handle_line(
+            &pool,
+            &data_dir(),
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+        )
+        .await
+        .expect("response");
         let value: Value = serde_json::from_str(&response).unwrap();
         let tools = value["result"]["tools"].as_array().expect("tools");
         assert_eq!(tools.len(), 12);

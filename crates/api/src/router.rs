@@ -33,6 +33,15 @@ use crate::state::AppState;
 /// Builds the full router.
 pub fn router(state: AppState) -> Router {
     Router::new()
+        // --- MCP (HTTP transport; auth is the handler's own token check) ---
+        // Registered here, before any `.layer()`, so no body-limit layer above
+        // the upload routes can squeeze a job-description-sized tool call.
+        .route(
+            "/mcp",
+            axum::routing::post(crate::routes_mcp::mcp_post)
+                .get(crate::routes_mcp::mcp_get)
+                .delete(crate::routes_mcp::mcp_delete),
+        )
         // --- health ---
         .route("/health", get(routes::health))
         .route("/ready", get(routes::health))
@@ -684,6 +693,9 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/updates/status"),
     ("POST", "/updates/check"),
     ("POST", "/updates/apply"),
+    ("POST", "/mcp"),
+    ("GET", "/mcp"),
+    ("DELETE", "/mcp"),
 ];
 
 #[cfg(test)]

@@ -418,13 +418,11 @@ fn check_eligibility(args: &Value) -> Result<Value, String> {
         .transpose()
         .map_err(|e| format!("facts are not valid: {e}"))?
         .unwrap_or_default();
-    Ok(
-        serde_json::to_value(check(&EligibilityRequest {
-            text: text.to_string(),
-            facts,
-        }))
-        .unwrap_or(Value::Null),
-    )
+    Ok(serde_json::to_value(check(&EligibilityRequest {
+        text: text.to_string(),
+        facts,
+    }))
+    .unwrap_or(Value::Null))
 }
 
 async fn get_profile_summary(pool: &SqlitePool) -> Result<Value, String> {
@@ -622,7 +620,9 @@ async fn get_insights(pool: &SqlitePool) -> Result<Value, String> {
     let mut applications_by_status = serde_json::Map::new();
     for a in &applications {
         let key = a.status.as_str().to_string();
-        let entry = applications_by_status.entry(key).or_insert_with(|| json!(0));
+        let entry = applications_by_status
+            .entry(key)
+            .or_insert_with(|| json!(0));
         *entry = json!(entry.as_i64().unwrap_or(0) + 1);
     }
 
@@ -651,9 +651,7 @@ mod tests {
     use place_me_core::profile_doc::{Entry, ProfileDoc};
 
     async fn pool() -> SqlitePool {
-        let pool = crate::pool::open_in_memory()
-            .await
-            .expect("in-memory db");
+        let pool = crate::pool::open_in_memory().await.expect("in-memory db");
         sqlx::migrate!("./migrations")
             .run(&pool)
             .await
@@ -778,10 +776,7 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{tool} failed: {e}"));
             let text = serde_json::to_string(&out).expect("serialise");
             for secret in ["Sunny Kumar", "IIT Example", "sunny@example.com", "98765"] {
-                assert!(
-                    !text.contains(secret),
-                    "{tool} leaked {secret:?}: {text}"
-                );
+                assert!(!text.contains(secret), "{tool} leaked {secret:?}: {text}");
             }
         }
         let _ = std::fs::remove_dir_all(&dir);
