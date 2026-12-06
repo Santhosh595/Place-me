@@ -158,6 +158,10 @@ pub struct Secrets {
     pub smtp_from: Option<String>,
     pub discord_webhook: Option<String>,
     pub ntfy_url: Option<String>,
+    /// Bearer token for the HTTP MCP endpoint (`POST /mcp`). Deliberately
+    /// separate from `api_key`: revoking an AI connector must not kill other
+    /// API access, and vice versa. `None` (or empty) disables `/mcp` (503).
+    pub mcp_token: Option<String>,
 }
 
 impl Secrets {
@@ -177,6 +181,7 @@ impl Secrets {
             .chain(self.smtp_password.iter())
             .chain(self.smtp_from.iter())
             .chain(self.discord_webhook.iter())
+            .chain(self.mcp_token.iter())
             .chain(self.ntfy_url.iter())
             .map(String::as_str)
             .collect()
@@ -195,6 +200,7 @@ impl Secrets {
             ("SMTP_USERNAME", self.smtp_username.is_some()),
             ("SMTP_PASSWORD", self.smtp_password.is_some()),
             ("DISCORD_WEBHOOK", self.discord_webhook.is_some()),
+            ("PLACE_ME_MCP_TOKEN", self.mcp_token.is_some()),
             ("NTFY_URL", self.ntfy_url.is_some()),
         ] {
             if present {
@@ -584,6 +590,12 @@ impl Config {
             smtp_password: values.get("secrets.smtp_password").cloned(),
             smtp_from: values.get("secrets.smtp_from").cloned(),
             discord_webhook: values.get("secrets.discord_webhook").cloned(),
+            // An empty env value is "not configured", never a usable token:
+            // the endpoint must fail closed (503), not compare against "".
+            mcp_token: values
+                .get("secrets.mcp_token")
+                .cloned()
+                .filter(|v| !v.trim().is_empty()),
             ntfy_url: values.get("secrets.ntfy_url").cloned(),
         };
 
@@ -1035,12 +1047,18 @@ fn is_known_secret_key(key: &str) -> bool {
             | "SMTP_FROM"
             | "DISCORD_WEBHOOK"
             | "NTFY_URL"
+            | "PLACE_ME_MCP_TOKEN"
     )
 }
 
 /// `PLACE_ME_DB_POOL_SIZE` -> `db_pool_size`; `GITHUB_TOKEN` ->
 /// `secrets.github_token`.
 fn normalize_key(key: &str) -> String {
+    // Checked before the PLACE_ME_ strip below, which would otherwise turn
+    // this into a bare `mcp_token` leaf that matches no section.
+    if key == "PLACE_ME_MCP_TOKEN" {
+        return "secrets.mcp_token".to_string();
+    }
     if let Some(rest) = key.strip_prefix("PLACE_ME_") {
         let lower = rest.to_ascii_lowercase();
 
@@ -1427,6 +1445,26 @@ mod tests {
         let c = Config::from_map(map(&[("secrets.github_token", "ghp_secret")])).expect("valid");
         assert_eq!(c.secrets.github_token.as_deref(), Some("ghp_secret"));
         assert!(c.secrets.present().contains(&"GITHUB_TOKEN"));
+    }
+
+    #[test]
+    fn mcp_token_is_read_from_env_and_listed_present_but_not_as_value() {
+        // `from_map` takes pre-normalized dotted keys (see the api_key test);
+        // the env-name -> dotted-key step is `normalize_key`, tested below.
+        let c = Config::from_map(map(&[("secrets.mcp_token", "mcp-secret-123")]))
+            .expect("valid");
+        assert_eq!(c.secrets.mcp_token.as_deref(), Some("mcp-secret-123"));
+        let present = c.secrets.present();
+        assert!(present.contains(&"PLACE_ME_MCP_TOKEN"));
+        assert!(!present.iter().any(|n| n.contains("mcp-secret")));
+        assert!(c.secrets.values().contains(&"mcp-secret-123"));
+        assert_eq!(normalize_key("PLACE_ME_MCP_TOKEN"), "secrets.mcp_token");
+    }
+
+    #[test]
+    fn empty_mcp_token_is_treated_as_unconfigured() {
+        let c = Config::from_map(map(&[("secrets.mcp_token", "  ")])).expect("valid");
+        assert_eq!(c.secrets.mcp_token, None);
     }
 
     #[test]
