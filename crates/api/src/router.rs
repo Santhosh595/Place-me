@@ -345,6 +345,7 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/status", get(crate::app_lock::status))
         .route("/auth/login", post(crate::app_lock::login))
         .route("/auth/logout", post(crate::app_lock::logout))
+        .route("/auth/logout-all", post(crate::app_lock::logout_all))
         .route(
             "/auth/password",
             axum::routing::put(crate::app_lock::set_password),
@@ -651,9 +652,11 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("PATCH", "/agent/schedules/{id}"),
     ("DELETE", "/agent/schedules/{id}"),
     ("POST", "/agent/schedules/{id}/run"),
+    ("GET", "/workspace/docs/{id}/file"),
     ("GET", "/auth/status"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),
+    ("POST", "/auth/logout-all"),
     ("PUT", "/auth/password"),
     ("POST", "/auth/disable"),
     ("GET", "/agent/runs"),

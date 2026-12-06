@@ -161,6 +161,11 @@ pub struct ApiError {
     /// with "internal error:", which is accurate for a bug and wrong for "no
     /// provider is configured".
     message_override: Option<Box<str>>,
+    /// `Retry-After` seconds for 429s (login lockout). Boxed so the struct
+    /// stays under clippy's `result_large_err` threshold — a bare field here
+    /// pushed every handler signature over it. Emitted as both the body's
+    /// `retryAfterSecs` and the `Retry-After` header.
+    retry_after_override: Option<Box<u64>>,
 }
 
 impl ApiError {
@@ -172,6 +177,7 @@ impl ApiError {
             field_override: None,
             code_override: None,
             message_override: None,
+            retry_after_override: None,
         }
     }
 
@@ -206,6 +212,7 @@ impl ApiError {
             field_override: Some(field.into()),
             code_override: None,
             message_override: None,
+            retry_after_override: None,
         }
     }
 
@@ -224,6 +231,13 @@ impl ApiError {
     /// the envelope's code and status stay honest while the sentence stays useful.
     pub fn with_message(mut self, message: impl Into<String>) -> Self {
         self.message_override = Some(message.into().into_boxed_str());
+        self
+    }
+
+    /// A `Retry-After` hint in seconds, for 429s. `into_response_with_id`
+    /// emits it as both the body's `retryAfterSecs` and the header.
+    pub fn with_retry_after(mut self, secs: u64) -> Self {
+        self.retry_after_override = Some(Box::new(secs));
         self
     }
 
@@ -268,8 +282,17 @@ impl ApiError {
         if let Some(message) = self.message_override {
             body.message = message.to_string();
         }
+        if let Some(secs) = self.retry_after_override.as_deref() {
+            body.retry_after_secs = Some(*secs);
+        }
 
         let mut response = (status, Json(ErrorEnvelope { error: body })).into_response();
+
+        if let Some(secs) = self.retry_after_override.as_deref() {
+            if let Ok(v) = secs.to_string().parse() {
+                response.headers_mut().insert("retry-after", v);
+            }
+        }
 
         if let Some(secs) = response.extensions().get::<RetryHint>().map(|h| h.0) {
             if let Ok(v) = secs.to_string().parse() {
@@ -554,6 +577,17 @@ mod tests {
                 .and_then(|v| v.to_str().ok()),
             Some("req-42")
         );
+    }
+
+    #[test]
+    fn a_caller_supplied_retry_after_reaches_body_and_header() {
+        let err = ApiError::from(Error::validation("auth", "password", "locked"))
+            .with_status(StatusCode::TOO_MANY_REQUESTS)
+            .with_code("locked_out")
+            .with_retry_after(120);
+        let resp = err.into_response_with_id("req-lock");
+        assert_eq!(resp.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(resp.headers().get("retry-after").unwrap(), "120");
     }
 
     #[test]

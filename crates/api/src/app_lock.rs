@@ -30,7 +30,10 @@ use crate::state::AppState;
 const LOCK_FILE: &str = "app-lock.json";
 const COOKIE: &str = "place_me_session";
 const SESSION_HOURS: i64 = 12;
-const ITERATIONS: u32 = 210_000;
+/// OWASP's 2023 guidance for PBKDF2-HMAC-SHA256 is 600,000 iterations.
+/// Records carry their own count, so existing passwords keep verifying at
+/// their stored cost until the next password change upgrades them.
+const ITERATIONS: u32 = 600_000;
 const SALT_BYTES: usize = 16;
 const KEY_BYTES: usize = 32;
 const MIN_PASSWORD: usize = 12;
@@ -297,6 +300,49 @@ async fn backoff_delay(state: &AppState, ip: &str) {
     }
 }
 
+/// What the lockout schedule and idle rule do, as pure functions.
+///
+/// Extracted so the numbers are asserted rather than eyeballed: a lockout
+/// that never triggers, or an idle timeout that silently became 12h, must
+/// fail a test instead of shipping.
+#[cfg(test)]
+mod schedule_tests {
+    use super::*;
+
+    #[test]
+    fn lockout_starts_at_the_threshold_and_doubles_to_a_cap() {
+        assert_eq!(lockout_duration(LOCKOUT_THRESHOLD - 1), None);
+        assert_eq!(lockout_duration(LOCKOUT_THRESHOLD), Some(60));
+        assert_eq!(lockout_duration(LOCKOUT_THRESHOLD * 2), Some(120));
+        assert_eq!(lockout_duration(1_000_000), Some(LOCKOUT_MAX_SECS));
+    }
+
+    #[test]
+    fn idle_sessions_expire_inside_the_absolute_cap() {
+        let mut sessions: HashMap<String, Session> = HashMap::new();
+        let issued = Utc::now();
+        sessions.insert(
+            "tok".into(),
+            Session {
+                expires_at: issued + Duration::hours(SESSION_HOURS),
+                last_seen: issued,
+            },
+        );
+        // 44 idle minutes: still live.
+        retain_live_sessions(
+            &mut sessions,
+            issued + Duration::minutes(SESSION_IDLE_MINUTES - 1),
+        );
+        assert!(sessions.contains_key("tok"));
+        // Past the idle limit, well before the 12h absolute expiry: gone.
+        retain_live_sessions(
+            &mut sessions,
+            issued + Duration::minutes(SESSION_IDLE_MINUTES + 1),
+        );
+        assert!(!sessions.contains_key("tok"));
+    }
+}
+
 /// `POST /auth/login` -- one password, no username.
 pub async fn login(
     State(state): State<AppState>,
@@ -305,6 +351,29 @@ pub async fn login(
 ) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
     let ip = peer.ip().to_string();
     backoff_delay(&state, &ip).await;
+    // Global lockout first: during it, even the correct password is refused
+    // (429). Checking only after verify would let an attacker keep guessing
+    // at full speed until the one guess that works.
+    {
+        let remaining = state
+            .lock
+            .lock()
+            .ok()
+            .and_then(|lock| lockout_remaining(&lock, Utc::now()));
+        if let Some(secs) = remaining {
+            return Err(ApiError::new(
+                Error::validation(
+                    "auth",
+                    "password",
+                    "too many failed attempts; try again later",
+                ),
+                state.environment,
+            )
+            .with_status(StatusCode::TOO_MANY_REQUESTS)
+            .with_code("locked_out")
+            .with_retry_after(secs.max(1) as u64));
+        }
+    }
     let Some(record) = current_record(&state) else {
         return Ok((
             HeaderMap::new(),
@@ -317,6 +386,10 @@ pub async fn login(
     if !verify_password(&record, &input.password) {
         if let Ok(mut lock) = state.lock.lock() {
             lock.failures += 1;
+            lock.consecutive_failures += 1;
+            if let Some(secs) = lockout_duration(lock.consecutive_failures) {
+                lock.locked_until = Some(Utc::now() + Duration::seconds(secs));
+            }
             let entry = lock.login_attempts.entry(ip).or_insert(LoginAttempt {
                 count: 0,
                 last: Utc::now(),
@@ -360,12 +433,49 @@ pub async fn logout(
         }
     }
     let mut headers = HeaderMap::new();
-    let cookie = format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
-    headers.insert(
-        header::SET_COOKIE,
-        HeaderValue::from_str(&cookie).expect("cookie header"),
-    );
+    clear_session_header(&mut headers, &state);
     (headers, StatusCode::NO_CONTENT)
+}
+
+/// `POST /auth/logout-all` -- end every session, everywhere, and sign this
+/// browser back in on a fresh token.
+///
+/// The lost-phone lever: the password must be re-entered, so a session alone
+/// (e.g. tabs left open on the missing device) cannot use it. Pair with
+/// removing the device from the Tailscale admin console.
+pub async fn logout_all(
+    State(state): State<AppState>,
+    Json(input): Json<PasswordInput>,
+) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
+    let Some(record) = current_record(&state) else {
+        return Ok((
+            HeaderMap::new(),
+            Json(AuthStatus {
+                enabled: false,
+                authenticated: true,
+            }),
+        ));
+    };
+    if !verify_password(&record, &input.password) {
+        return Err(ApiError::new(
+            Error::validation("auth", "password", "that password is not correct"),
+            state.environment,
+        )
+        .with_status(StatusCode::UNAUTHORIZED)
+        .with_code("invalid_password"));
+    }
+    if let Ok(mut lock) = state.lock.lock() {
+        lock.sessions.clear();
+    }
+    let mut headers = HeaderMap::new();
+    issue_session(&state, &mut headers);
+    Ok((
+        headers,
+        Json(AuthStatus {
+            enabled: true,
+            authenticated: true,
+        }),
+    ))
 }
 
 /// `PUT /auth/password` -- set or change the password, and enable the gate.

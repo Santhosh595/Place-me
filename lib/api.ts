@@ -1485,6 +1485,12 @@ export const api = {
 
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 
+  logoutAll: (password: string) =>
+    request<AuthStatus>("/auth/logout-all", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+
   setPassword: (input: { currentPassword?: string; newPassword: string }) =>
     request<AuthStatus>("/auth/password", {
       method: "PUT",

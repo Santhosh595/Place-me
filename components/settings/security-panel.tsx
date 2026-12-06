@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LockKey, SignOut } from "@phosphor-icons/react";
+import { Copy, DeviceMobile, LockKey, SignOut } from "@phosphor-icons/react";
 import { api, describeError } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { Badge, Button, Panel, PanelHead, Skeleton } from "@/components/ui/kit";
@@ -22,6 +22,7 @@ export function SecurityPanel() {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [disablePassword, setDisablePassword] = useState("");
+  const [revokePassword, setRevokePassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -33,8 +34,8 @@ export function SecurityPanel() {
       setError("The two new passwords do not match.");
       return;
     }
-    if (next.length < 4) {
-      setError("Use at least four characters.");
+    if (next.length < 12) {
+      setError("Use at least twelve characters — the server requires it.");
       return;
     }
     setBusy(true);
@@ -78,6 +79,30 @@ export function SecurityPanel() {
     }
   }
 
+  async function revokeAll(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy || !revokePassword) return;
+    if (
+      !window.confirm(
+        "Sign out every other browser and device? This browser stays signed in; all others must enter the password again.",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      await api.logoutAll(revokePassword);
+      setRevokePassword("");
+      setNote("Every other session was ended. Lost a phone? Also remove it from your Tailscale devices.");
+    } catch (cause) {
+      setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Panel id="settings-security">
       <PanelHead
@@ -98,7 +123,8 @@ export function SecurityPanel() {
           <p className="text-[11.5px] leading-relaxed text-ink-3">
             One password for this install. It is stored as a PBKDF2 hash in the data
             directory, never sent anywhere, and there is no account, email or reset
-            flow. The session lasts about twelve hours.
+            flow. Sessions end after 45 minutes idle (twelve hours at the absolute
+            maximum), and repeated wrong passwords lock login temporarily.
           </p>
         </div>
 
@@ -159,6 +185,30 @@ export function SecurityPanel() {
             ) : null}
           </div>
         </form>
+
+        {enabled ? (
+          <form onSubmit={revokeAll} className="flex flex-col gap-3 border-t border-line pt-3">
+            <Field
+              label="Sign out everywhere"
+              hint="Ends every session on every device. This browser stays signed in."
+            >
+              <Input
+                type="password"
+                value={revokePassword}
+                onChange={(event) => setRevokePassword(event.target.value)}
+                autoComplete="current-password"
+                disabled={busy}
+                placeholder="Current password"
+              />
+            </Field>
+            {error ? <FormError>{error}</FormError> : null}
+            {note ? <FormNotice>{note}</FormNotice> : null}
+            <Button type="submit" variant="quiet" disabled={busy || !revokePassword}>
+              Sign out everywhere
+            </Button>
+          </form>
+        ) : null}
+
 
         {enabled ? (
           <form onSubmit={disable} className="flex flex-col gap-3 border-t border-line pt-3">
