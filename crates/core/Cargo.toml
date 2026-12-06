@@ -19,6 +19,7 @@ aho-corasick.workspace = true
 regex = "1"
 directories.workspace = true
 dotenvy.workspace = true
+http.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
 utoipa.workspace = true
 

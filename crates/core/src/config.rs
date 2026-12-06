@@ -122,6 +122,17 @@ pub struct Config {
     pub request_timeout_secs: u64,
     pub page_size: u32,
     pub closing_soon_days: i64,
+    /// Public origin browsers reach this install through, e.g.
+    /// `https://your-pc.<tailnet>.ts.net` behind Tailscale Serve. `None` means
+    /// local-loopback only. When set, session cookies derive their `Secure`
+    /// flag from it (explicit config, never from forwarded headers) and the
+    /// CSRF check allowlists exactly this origin. A bare scheme+authority;
+    /// validated in [`Config::validate`].
+    pub public_origin: Option<String>,
+    /// Explicit override for the session cookie `Secure` flag. `None` derives
+    /// it from `public_origin` being https (or `app_env == production` when no
+    /// public origin is configured, preserving the pre-existing behaviour).
+    pub cookie_secure: Option<bool>,
     /// Rejected: leaking these would put SMTP credentials in logs.
     pub secrets: Secrets,
     pub notify: NotifyConfig,
@@ -150,6 +161,27 @@ pub struct Secrets {
 }
 
 impl Secrets {
+    /// Every configured secret value, for log scrubbing.
+    ///
+    /// A token reaches a log line through an upstream error string or a URL
+    /// more often than through a struct field. The tracing layer masks these
+    /// exact values on the way out (see `cli::service::init_tracing_with_secrets`).
+    pub fn values(&self) -> Vec<&str> {
+        self.github_token
+            .iter()
+            .chain(self.api_key.iter())
+            .chain(self.telegram_bot_token.iter())
+            .chain(self.telegram_chat_id.iter())
+            .chain(self.smtp_host.iter())
+            .chain(self.smtp_username.iter())
+            .chain(self.smtp_password.iter())
+            .chain(self.smtp_from.iter())
+            .chain(self.discord_webhook.iter())
+            .chain(self.ntfy_url.iter())
+            .map(String::as_str)
+            .collect()
+    }
+
     /// Names of every secret that is set, for `place-me doctor` and for the
     /// `doctor` section of `/verify`. Values are never included.
     pub fn present(&self) -> Vec<&'static str> {
@@ -369,6 +401,8 @@ impl Default for Config {
             request_timeout_secs: defaults::REQUEST_TIMEOUT_SECS,
             page_size: defaults::PAGE_SIZE,
             closing_soon_days: defaults::CLOSING_SOON_DAYS,
+            public_origin: None,
+            cookie_secure: None,
             secrets: Secrets::default(),
             notify: NotifyConfig::default(),
             scoring: ScoringConfig::default(),
@@ -444,8 +478,14 @@ impl Config {
         }
 
         // Environment always wins over the file.
+        //
+        // Bare `APP_ENV` is swept alongside `PLACE_ME_*`: `.env.example` and the
+        // systemd units document it (not `PLACE_ME_APP_ENV`), and an operator who
+        // sets it must actually get production behaviour — the API-key
+        // requirement, hidden internals, `Secure` cookies. Silently ignoring it
+        // left a "production" install running as development.
         for (key, value) in std::env::vars() {
-            if key.starts_with("PLACE_ME_") || is_known_secret_key(&key) {
+            if key.starts_with("PLACE_ME_") || key == "APP_ENV" || is_known_secret_key(&key) {
                 merged.insert(normalize_key(&key), value);
             }
         }
@@ -481,6 +521,14 @@ impl Config {
                 },
             },
         };
+
+        let public_origin = values
+            .get("public_origin")
+            .map(|v| v.trim().trim_end_matches('/').to_string())
+            .filter(|v| !v.is_empty());
+        let cookie_secure = values
+            .get("cookie_secure")
+            .and_then(|v| v.trim().parse::<bool>().ok());
 
         let timezone = get_str(&values, "timezone", || defaults.timezone.clone());
         let data_dir = values.get("data_dir").map(PathBuf::from);
@@ -731,6 +779,8 @@ impl Config {
             request_timeout_secs,
             page_size,
             closing_soon_days,
+            public_origin,
+            cookie_secure,
             secrets,
             notify,
             scoring,
@@ -836,7 +886,48 @@ impl Config {
             ));
         }
 
+        if let Some(origin) = &self.public_origin {
+            if let Err(why) = validate_public_origin(origin) {
+                problems.push(("public_origin".into(), why));
+            }
+        }
+        for origin in &self.cors.allowed_origins {
+            if let Err(why) = validate_public_origin(origin) {
+                problems.push(("cors.allowed_origins".into(), why));
+            }
+        }
+        if self.cors.allow_any_origin && self.app_env == Environment::Production {
+            problems.push((
+                "cors.allow_any_origin".into(),
+                "reflecting any origin in production exposes the API to every website".into(),
+            ));
+        }
+
         problems
+    }
+
+    /// Whether session cookies must carry `Secure`.
+    ///
+    /// Explicit config wins, then the `public_origin` scheme, then the legacy
+    /// production-env rule. Deliberately **never** inferred from request
+    /// headers: behind Serve → Next → Rust every hop arrives from loopback, so
+    /// a forwarded-proto check would trust a value any local hop could forge.
+    pub fn cookie_secure_resolved(&self) -> bool {
+        if let Some(v) = self.cookie_secure {
+            return v;
+        }
+        match &self.public_origin {
+            Some(origin) => origin.starts_with("https://"),
+            None => self.app_env == Environment::Production,
+        }
+    }
+
+    /// The `scheme://authority` of the configured public origin, lowercased,
+    /// for exact matching against a request's `Origin` header.
+    pub fn public_origin_normalized(&self) -> Option<String> {
+        self.public_origin
+            .as_deref()
+            .map(|o| normalize_origin(o).unwrap_or_else(|| o.to_ascii_lowercase()))
     }
 
     /// Resolved timezone, or a loud error if it is misconfigured. Every code path
@@ -1016,6 +1107,53 @@ fn get_str(
     default: impl FnOnce() -> String,
 ) -> String {
     values.get(key).cloned().unwrap_or_else(default)
+}
+
+/// A public origin must be a bare `scheme://authority` — no path, query,
+/// fragment or userinfo — because it is compared byte-for-byte (after
+/// normalization) against the browser's `Origin` header, which never carries
+/// any of those. Accepting a path here would make the allowlist silently
+/// never match.
+pub fn validate_public_origin(origin: &str) -> Result<(), String> {
+    let trimmed = origin.trim().trim_end_matches('/');
+    let uri: http::Uri = trimmed
+        .parse()
+        .map_err(|e| format!("`{origin}` is not a valid origin: {e}"))?;
+    match uri.scheme_str() {
+        Some("http") | Some("https") => {}
+        _ => return Err(format!("`{origin}` must start with http:// or https://")),
+    }
+    if uri.authority().is_none() {
+        return Err(format!("`{origin}` has no host"));
+    }
+    if uri.path() != "/" && !uri.path().is_empty() {
+        return Err(format!(
+            "`{origin}` must be a bare origin (scheme + authority), with no path"
+        ));
+    }
+    if uri.query().is_some() || trimmed.contains('#') {
+        return Err(format!("`{origin}` must not carry a query or fragment"));
+    }
+    Ok(())
+}
+
+/// `scheme://authority` lowercased, with a default port dropped (443 for
+/// https, 80 for http) so `https://host` matches an `Origin` header that
+/// happens to spell the port out. `None` when the input is not an http(s)
+/// origin at all.
+pub fn normalize_origin(origin: &str) -> Option<String> {
+    let uri: http::Uri = origin.trim().trim_end_matches('/').parse().ok()?;
+    let scheme = uri.scheme_str()?.to_ascii_lowercase();
+    if scheme != "http" && scheme != "https" {
+        return None;
+    }
+    let authority = uri.authority()?;
+    let host = authority.host().to_ascii_lowercase();
+    let expected_port: u16 = if scheme == "https" { 443 } else { 80 };
+    match authority.port_u16() {
+        Some(port) if port != expected_port => Some(format!("{scheme}://{host}:{port}")),
+        _ => Some(format!("{scheme}://{host}")),
+    }
 }
 
 #[cfg(test)]
@@ -1381,6 +1519,91 @@ mod tests {
             ..refused
         };
         assert!(accepted.validate().is_empty(), "{:?}", accepted.validate());
+    }
+
+    #[test]
+    fn a_bare_app_env_is_swept_and_honoured() {
+        // `.env.example` and the systemd units say `APP_ENV=production`, not
+        // `PLACE_ME_APP_ENV`. If the sweep ignored the bare name, a production
+        // install ran as development: no API-key requirement, internals leaked,
+        // cookies without `Secure`.
+        assert_eq!(normalize_key("APP_ENV"), "app_env");
+        assert_eq!(normalize_key("PLACE_ME_APP_ENV"), "app_env");
+        let c = Config::from_map(map(&[
+            ("app_env", "production"),
+            ("secrets.api_key", "a-long-random-key"),
+        ]))
+        .expect("valid");
+        assert_eq!(c.app_env, Environment::Production);
+    }
+
+    #[test]
+    fn public_origin_must_be_a_bare_origin() {
+        let ok = Config::from_map(map(&[("public_origin", "https://your-pc.example.ts.net")]))
+            .expect("valid");
+        assert_eq!(
+            ok.public_origin.as_deref(),
+            Some("https://your-pc.example.ts.net")
+        );
+        assert!(ok.cookie_secure_resolved(), "https implies Secure cookies");
+
+        // Trailing slash is normalized away rather than rejected.
+        let slashed =
+            Config::from_map(map(&[("public_origin", "https://pc.example.com/")])).expect("valid");
+        assert_eq!(
+            slashed.public_origin.as_deref(),
+            Some("https://pc.example.com")
+        );
+
+        for bad in [
+            "your-pc.example.com",
+            "https://pc.example.com/api",
+            "ftp://pc.example.com",
+            "https://pc.example.com?x=1",
+        ] {
+            let err = Config::from_map(map(&[("public_origin", bad)])).expect_err("must fail");
+            assert!(err.to_string().contains("public_origin"), "{bad}: {err}");
+        }
+    }
+
+    #[test]
+    fn normalize_origin_drops_only_the_default_port() {
+        assert_eq!(
+            normalize_origin("https://PC.Example.COM:443"),
+            Some("https://pc.example.com".into())
+        );
+        assert_eq!(
+            normalize_origin("http://localhost:3000"),
+            Some("http://localhost:3000".into())
+        );
+        assert_eq!(normalize_origin("not a uri"), None);
+    }
+
+    #[test]
+    fn cookie_secure_resolution_is_explicit_config_only() {
+        let mut c = Config::default();
+        assert!(!c.cookie_secure_resolved());
+        c.app_env = Environment::Production;
+        assert!(c.cookie_secure_resolved(), "legacy production rule");
+        c.cookie_secure = Some(false);
+        assert!(!c.cookie_secure_resolved(), "explicit false wins");
+        c.cookie_secure = None;
+        c.public_origin = Some("http://192.168.1.10:3000".into());
+        assert!(
+            !c.cookie_secure_resolved(),
+            "an http public origin wins over the production rule"
+        );
+    }
+
+    #[test]
+    fn production_refuses_a_wildcard_cors_origin() {
+        let err = Config::from_map(map(&[
+            ("app_env", "production"),
+            ("secrets.api_key", "a-long-random-key"),
+            ("cors.allow_any_origin", "true"),
+        ]))
+        .expect_err("must fail");
+        assert!(err.to_string().contains("allow_any_origin"), "{err}");
     }
 
     #[test]
