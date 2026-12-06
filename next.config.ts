@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // The service worker must never be HTTP-cached, or a phone can be
+        // stuck on an old worker for up to 24h after an update. `no-cache`
+        // forces revalidation; the worker file itself is tiny.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

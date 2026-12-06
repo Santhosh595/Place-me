@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 type ButtonVariant = "primary" | "outline" | "quiet";
 
 const buttonBase =
-  "inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap border px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors duration-200 disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-11 sm:h-9 items-center justify-center gap-2 whitespace-nowrap border px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors duration-200 disabled:pointer-events-none disabled:opacity-40";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:

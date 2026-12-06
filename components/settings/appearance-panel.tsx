@@ -35,7 +35,7 @@ function Swatch({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "group flex min-w-0 items-center gap-2 border px-2 py-1.5 text-left transition-colors",
+        "group flex min-h-11 sm:min-h-0 min-w-0 items-center gap-2 border px-2 py-1.5 text-left transition-colors",
         active ? "border-accent bg-raise" : "border-line hover:border-line-strong",
       )}
     >

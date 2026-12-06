@@ -1,0 +1,108 @@
+# Phone access (Tailscale Serve + PWA)
+
+Your laptop stays the only server. Your phone is a secure window into it:
+
+```
+PHONE ── Tailscale VPN (your account only) ──► https://<pc>.<tailnet>.ts.net
+                                                   │  Tailscale Serve (HTTPS)
+LAPTOP ──────────────────────────────────────► Next.js 127.0.0.1:<port>
+                                                   │  /api rewrite (loopback)
+                                                Rust API 127.0.0.1:<port> ── SQLite on laptop
+```
+
+The database, uploads, and provider keys never leave the laptop. When the
+laptop is asleep or Place Me is stopped, the phone shows an "unreachable"
+page — that is correct behaviour, not data loss.
+
+**Never** use `tailscale funnel` or router port-forwarding for this: those
+publish the app to the whole internet, where the app-lock password is the
+only thing standing in the way. Serve keeps it inside your private tailnet.
+
+## One-time setup (in this order — fixes first, exposure last)
+
+1. **Set the app-lock password.** Settings → Security, 12+ characters.
+   This must exist *before* anything is exposed; the server now refuses to
+   start with a public origin configured but no password/API key.
+2. **Harden your Tailscale account.** It is now the root of trust:
+   - MFA on the identity provider you sign in with.
+   - Device approval ON (new devices need your OK).
+   - Key expiry ON (re-auth periodically).
+   - Tailscale SSH OFF unless you actually use it.
+3. **Install Tailscale** on the laptop and the phone, sign in with the same
+   account. On the phone, leave the VPN on.
+4. **ACL (optional but cheap).** In the Tailscale admin console → Access
+   Controls, restrict this machine so only your user/phone can reach
+   port 443, e.g.:
+
+   ```json
+   {
+     "acls": [
+       { "action": "accept", "src": ["you@example.com"], "dst": ["<laptop-hostname>:443"] }
+     ]
+   }
+   ```
+
+5. **Configure the origin** in `.env` (copy from `.env.example`):
+
+   ```bash
+   PLACE_ME_PUBLIC_ORIGIN=https://<laptop>.<tailnet>.ts.net
+   ```
+
+   The exact name is shown by `tailscale status`. Restart Place Me after
+   changing it (`place-me stop && place-me start`).
+6. **Publish it:**
+
+   ```bash
+   place-me remote on     # tailscale serve --bg --https=443 http://127.0.0.1:<frontend-port>
+   place-me remote status # diagnose from here
+   place-me remote off    # stop publishing (restart Place Me to fully revert)
+   ```
+
+7. **On the phone:** turn Tailscale on, open the origin URL, log in with the
+   app-lock password, then install: Android/Chrome shows an *Install*
+   prompt; iOS Safari needs Share → **Add to Home Screen**.
+
+## Security model (three layers)
+
+| Layer | Stops |
+|---|---|
+| Tailscale account + device approval | Anyone not signed into *your* tailnet cannot even connect |
+| Serve HTTPS (auto certificate) | Snooping on whatever network the phone is on |
+| Place Me app-lock (12+ chars, lockout, 45-min idle timeout) | A lost/unlocked phone, or anyone already on your tailnet |
+
+Plus: the backend and frontend bind loopback only (check with
+`ss -ltnp` — nothing should show `0.0.0.0`), API responses are
+`Cache-Control: no-store`, and the service worker caches only static
+assets, never `/api` data.
+
+## Lost-phone steps
+
+1. Tailscale admin console → Machines → remove the phone.
+2. Place Me → Settings → Security → **Sign out everywhere** (re-enter the
+   password; every session everywhere dies, yours included — you will be
+   signed back in on the current browser).
+3. If the password might be known: change it (same panel). Sync resumes
+   from the same laptop database; nothing on the phone holds your data
+   beyond what the browser cached, and `/api` is never cached.
+
+## Day to day
+
+- Keep the laptop plugged in and disable sleep while you want phone access.
+- After `place-me update`, re-run `place-me remote on` if the frontend
+  port changed — `remote status` shows the port it will publish.
+- Full-disk encryption on the laptop is assumed (SQLite and uploads are
+  plaintext at rest). Encrypt backups (`place-me backup` output) before
+  copying them anywhere.
+- Production builds only for the tailnet-facing instance
+  (`next build && next start`, which is what `run.sh` does) — never
+  `next dev`.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Phone can't load the URL | Tailscale VPN off on the phone; or Serve not running (`place-me remote status`) |
+| "Your laptop isn't answering" page | Laptop asleep, Place Me stopped, or the frontend port changed after an update |
+| Login loop / 403 on writes | `PLACE_ME_PUBLIC_ORIGIN` doesn't exactly match the URL you opened (scheme + host, no path) |
+| Cookie "forgot" you | 45 minutes idle, or 12h absolute session cap — log in again |
+| Locked out after typos | 5 wrong passwords → temporary lockout (60s doubling) — wait, then type carefully |

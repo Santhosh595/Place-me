@@ -209,6 +209,7 @@ export function SecurityPanel() {
           </form>
         ) : null}
 
+        <PhoneAccess enabled={enabled} />
 
         {enabled ? (
           <form onSubmit={disable} className="flex flex-col gap-3 border-t border-line pt-3">
@@ -229,5 +230,84 @@ export function SecurityPanel() {
         ) : null}
       </div>
     </Panel>
+  );
+}
+
+/**
+ * Phone access status: the configured public origin (Tailscale Serve URL)
+ * a phone should open, or an honest "local only" when none is configured.
+ *
+ * The URL comes from server config (`GET /remote-access`), never from the
+ * current page's address — on the laptop that would show a loopback URL,
+ * which is useless on a phone, and behind a proxy it could be spoofed.
+ */
+function PhoneAccess({ enabled }: { enabled: boolean }) {
+  const remote = useResource(() => api.remoteAccess());
+  const [copied, setCopied] = useState(false);
+  const origin = remote.data?.publicOrigin ?? null;
+
+  async function copyOrigin() {
+    if (!origin) return;
+    try {
+      await navigator.clipboard.writeText(origin);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard can be unavailable; the URL is visible to copy by hand */
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <div className="flex items-center gap-2">
+        <span className="text-accent">
+          <DeviceMobile size={15} weight="bold" aria-hidden />
+        </span>
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">
+          Phone access
+        </p>
+        <Badge tone={remote.data?.enabled ? "solid" : "quiet"}>
+          {remote.loading ? "…" : remote.data?.enabled ? "on" : "off"}
+        </Badge>
+      </div>
+
+      {remote.loading ? (
+        <Skeleton className="h-9 w-full" />
+      ) : origin ? (
+        <>
+          <p className="text-[11.5px] leading-relaxed text-ink-3">
+            Open this on your phone (Tailscale on, signed in as you). Then use
+            your browser&rsquo;s Share / menu →{" "}
+            <span className="text-ink">Add to Home Screen</span> to install
+            Place Me like an app. Your laptop must stay on and running.
+          </p>
+          <div className="flex items-stretch gap-2">
+            <code className="min-w-0 flex-1 truncate border border-line bg-canvas px-2.5 py-2 font-mono text-[12px] text-ink">
+              {origin}
+            </code>
+            <Button variant="outline" onClick={() => void copyOrigin()}>
+              <Copy size={12} weight="bold" aria-hidden />
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="text-[11.5px] leading-relaxed text-ink-3">
+          This install is reachable only from this machine. To use it from
+          your phone: set an app-lock password above, install Tailscale on
+          this computer and your phone, then run{" "}
+          <code className="font-mono text-ink">place-me remote on</code> — see{" "}
+          <code className="font-mono text-ink">docs/REMOTE_ACCESS.md</code>.
+        </p>
+      )}
+
+      {origin && !enabled && !remote.data?.authenticatedRequired ? (
+        <p className="border border-line-strong px-3 py-2 text-[11.5px] leading-relaxed text-ink">
+          Warning: a public origin is configured but no password or API key
+          protects it. The server refuses to start in this state — set a
+          password above before exposing this install.
+        </p>
+      ) : null}
+    </div>
   );
 }

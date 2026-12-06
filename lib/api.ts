@@ -207,6 +207,12 @@ export type AuthStatus = {
   authenticated: boolean;
 };
 
+export type RemoteAccess = {
+  enabled: boolean;
+  publicOrigin: string | null;
+  authenticatedRequired: boolean;
+};
+
 export type AgentRun = {
   id: string;
   status: "running" | "waiting" | "done" | "error" | "cancelled" | string;
@@ -1582,6 +1588,8 @@ export const api = {
   preferences: () => request<Preferences>("/preferences"),
 
   verify: () => request<VerifyReport>("/verify"),
+
+  remoteAccess: () => request<RemoteAccess>("/remote-access"),
 
   heatmap: (range = "180d") => request<Heatmap>(`/progress/heatmap?range=${range}`),
 

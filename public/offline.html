@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0b" />
+    <title>Place Me — laptop unreachable</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100dvh; display: grid; place-items: center;
+        background: #0a0a0b; color: #f3f3f5;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+      }
+      main { max-width: 420px; text-align: center; }
+      h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin: 16px 0 8px; }
+      p { color: #a6a6b0; font-size: 14px; line-height: 1.6; margin: 0 0 20px; }
+      button {
+        appearance: none; border: 1px solid #f3f3f5; background: #fafafa; color: #0a0a0b;
+        font: inherit; font-size: 13px; font-weight: 600; padding: 12px 20px; cursor: pointer;
+      }
+      .mark { border: 1px solid #f3f3f5; width: 44px; height: 44px; margin: 0 auto; position: relative; }
+      .mark::before, .mark::after { content: ""; position: absolute; background: #f3f3f5; }
+      .mark::before { left: 10px; right: 10px; top: 21px; height: 2px; }
+      .mark::after { top: 10px; bottom: 10px; left: 21px; width: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true"></div>
+      <h1>Your laptop isn&rsquo;t answering</h1>
+      <p>
+        Place Me runs on your computer — this phone is only a window into it.
+        Wake the laptop, make sure Place Me is running and Tailscale is on,
+        then try again. Nothing is wrong with your data; it&rsquo;s all still there.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // Recover automatically the moment the laptop answers again.
+      (function () {
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries += 1;
+          if (tries > 30) { clearInterval(timer); return; }
+          fetch("/", { method: "HEAD", cache: "no-store" })
+            .then(function (r) { if (r.ok) location.reload(); })
+            .catch(function () {});
+        }, 5000);
+      })();
+    </script>
+  </body>
+</html>

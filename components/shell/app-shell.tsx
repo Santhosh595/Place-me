@@ -12,6 +12,7 @@ import { useResource } from "@/lib/use-resource";
 import { AppLock } from "./app-lock";
 import { UpdateBadge } from "./update-badge";
 import { ThemeToggle } from "./theme-toggle";
+import { InstallPrompt } from "./install-prompt";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -277,7 +278,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </motion.aside>
 
       <div className="flex min-h-[100dvh] min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6 lg:pl-5 print:hidden">
+        <header className="safe-header sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6 lg:pl-5 print:hidden">
           <button
             ref={opener}
             type="button"
@@ -285,7 +286,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Open navigation"
             aria-expanded={open}
             aria-controls="mobile-nav"
-            className="grid h-8 w-8 place-items-center border border-line text-ink-2 transition-colors hover:border-accent hover:text-ink lg:hidden"
+            className="grid h-11 w-11 shrink-0 place-items-center border border-line text-ink-2 transition-colors hover:border-accent hover:text-ink lg:hidden"
           >
             <List size={16} weight="bold" />
           </button>
@@ -362,7 +363,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.32, ease: EASE }}
-              className="relative flex h-full w-[280px] flex-col border-r border-line bg-canvas px-3 py-5"
+              className="safe-drawer relative flex h-full w-[280px] flex-col border-r border-line bg-canvas px-3 py-5"
             >
               <div className="flex items-center justify-between px-2">
                 <Brand />
@@ -371,9 +372,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={closeNav}
                   aria-label="Close navigation"
-                  className="grid h-8 w-8 place-items-center border border-line text-ink-2"
+                  className="grid h-11 w-11 shrink-0 place-items-center border border-line text-ink-2"
                 >
-                  <X size={15} weight="bold" />
+                  <X size={16} weight="bold" />
                 </button>
               </div>
               <div className="mt-8 flex-1 overflow-y-auto">
@@ -384,6 +385,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      <InstallPrompt />
     </div>
   );
 }

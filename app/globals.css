@@ -676,6 +676,35 @@ html[data-sources="off"] [data-sources="on"] { display: none; }
   }
 }
 
+/*
+ * Safe-area insets (notched phones, installed PWA). `viewport-fit=cover`
+ * (app/layout.tsx viewport export) lets the shell extend under the notch;
+ * these utilities push the sticky header and the mobile drawer back out
+ * from under it. `env()` falls back to 0 on devices without cutouts.
+ */
+.safe-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-drawer {
+  padding-top: max(1.25rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+.safe-bottom {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/*
+ * Touch targets on coarse pointers: 44px minimum height for controls that
+ * are cosmetic squares on desktop (icon buttons, chips). Scoped to
+ * `pointer: coarse` so the dense desktop layout is untouched, and only to
+ * explicit utility classes — a blanket `button` rule would reflow things
+ * like the theme switch that are sized in CSS instead.
+ */
+@media (pointer: coarse) {
+  .h-9 { min-height: 44px; }
+  .theme-switch { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

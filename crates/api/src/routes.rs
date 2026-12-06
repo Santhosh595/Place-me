@@ -1423,6 +1423,35 @@ pub async fn verify(State(state): State<AppState>) -> ApiResult<Json<VerifyRepor
     ))
 }
 
+/// What the Settings → Phone access card shows: whether remote mode is on,
+/// the exact origin a phone should open, and whether auth is configured.
+///
+/// `publicOrigin` is config, not a guess from request headers — behind
+/// Tailscale Serve the `Host` is the public name, but deriving the origin
+/// from it would let a spoofed Host claim any origin. `null` means this
+/// install is loopback-only (local use), which is the default and safe state.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteAccess {
+    pub enabled: bool,
+    pub public_origin: Option<String>,
+    pub authenticated_required: bool,
+}
+
+pub async fn remote_access(State(state): State<AppState>) -> ApiResult<Json<RemoteAccess>> {
+    Ok(Json(RemoteAccess {
+        enabled: state.config.public_origin.is_some(),
+        public_origin: state.config.public_origin.clone(),
+        authenticated_required: crate::app_lock::is_enabled(&state)
+            || state
+                .config
+                .secrets
+                .api_key
+                .as_deref()
+                .is_some_and(|k| !k.trim().is_empty()),
+    }))
+}
+
 // ------------------------------------------------------------------ metrics
 
 /// `GET /metrics` (F-69).

@@ -321,6 +321,8 @@ pub fn router(state: AppState) -> Router {
         )
         // --- verify ---
         .route("/verify", get(routes::verify))
+        // --- remote access status (Settings → Phone access) ---
+        .route("/remote-access", get(routes::remote_access))
         // --- F5 preferences ---
         //
         // Registered *before* the CORS layer below, and that placement is load
@@ -632,6 +634,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/applications/{id}/history"),
     ("POST", "/applications/{id}/history"),
     ("GET", "/verify"),
+    ("GET", "/remote-access"),
     ("POST", "/import/opportunities"),
     // AI providers and settings, mounted under /agent and /api/agent.
     ("GET", "/agent/providers"),

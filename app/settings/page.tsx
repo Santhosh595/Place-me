@@ -80,7 +80,7 @@ export default function SettingsPage() {
           <a
             key={id}
             href={`#settings-${id}`}
-            className="border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2 hover:border-line-strong hover:text-ink"
+            className="inline-flex min-h-11 sm:min-h-0 items-center border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2 hover:border-line-strong hover:text-ink"
           >
             {label}
           </a>

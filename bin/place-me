@@ -8,6 +8,7 @@
 #   place-me status     health and process state
 #   place-me stop       stop the processes this checkout started
 #   place-me open       open the local UI
+#   place-me remote     phone access via Tailscale Serve (on|off|status)
 #   place-me version    print the checkout version and commit
 #   place-me mcp        serve read-only MCP tools over stdio
 set -euo pipefail
@@ -105,6 +106,66 @@ case "${1:-help}" in
     else
       printf 'Open http://127.0.0.1:%s\n' "${FRONTEND_PORT}"
     fi
+    ;;
+  remote)
+    # Phone access: Tailscale Serve in front of the loopback frontend.
+    # The backend stays on 127.0.0.1; Serve terminates https on the tailnet
+    # name and proxies to the local frontend port. Never `tailscale funnel`
+    # (that is public internet). See docs/REMOTE_ACCESS.md.
+    REMOTE_ORIGIN="${PLACE_ME_PUBLIC_ORIGIN:-}"
+    if [[ -z "$REMOTE_ORIGIN" && -f .env ]]; then
+      REMOTE_ORIGIN="$(grep -E '^PLACE_ME_PUBLIC_ORIGIN=' .env | tail -1 | cut -d= -f2- || true)"
+    fi
+    remote_status() {
+      if ! command -v tailscale >/dev/null 2>&1; then
+        printf 'tailscale  not installed (https://tailscale.com/download)\n'
+        return 0
+      fi
+      if ! tailscale status >/dev/null 2>&1; then
+        printf 'tailscale  installed but not logged in — run: tailscale up\n'
+        return 0
+      fi
+      printf 'tailscale  logged in\n'
+      tailscale serve status 2>/dev/null || printf 'serve      not configured\n'
+      if [[ -n "$REMOTE_ORIGIN" ]]; then
+        printf 'origin     %s\n' "$REMOTE_ORIGIN"
+      else
+        printf 'origin     (PLACE_ME_PUBLIC_ORIGIN is not set — local use only)\n'
+      fi
+      if curl -fsS --max-time 2 "http://127.0.0.1:${FRONTEND_PORT}/" >/dev/null 2>&1; then
+        printf 'frontend   running on 127.0.0.1:%s\n' "$FRONTEND_PORT"
+      else
+        printf 'frontend   not answering on 127.0.0.1:%s (start Place Me first)\n' "$FRONTEND_PORT"
+      fi
+    }
+    case "${2:-status}" in
+      on)
+        command -v tailscale >/dev/null 2>&1 || { printf 'place-me remote: tailscale is not installed. See docs/REMOTE_ACCESS.md.\n' >&2; exit 1; }
+        tailscale status >/dev/null 2>&1 || { printf 'place-me remote: tailscale is not logged in. Run `tailscale up` first.\n' >&2; exit 1; }
+        if [[ -z "$REMOTE_ORIGIN" ]]; then
+          printf 'place-me remote: set PLACE_ME_PUBLIC_ORIGIN=https://<this-machine>.<tailnet>.ts.net first (see docs/REMOTE_ACCESS.md), and set an app-lock password in Settings → Security. Refusing to guess an origin.\n' >&2
+          exit 1
+        fi
+        if ! curl -fsS --max-time 2 "http://127.0.0.1:${FRONTEND_PORT}/" >/dev/null 2>&1; then
+          printf 'place-me remote: the frontend is not answering on 127.0.0.1:%s. Start Place Me first.\n' "$FRONTEND_PORT" >&2
+          exit 1
+        fi
+        tailscale serve --bg --https=443 "http://127.0.0.1:${FRONTEND_PORT}"
+        printf '\nPhone URL: %s\nOpen it on your phone with Tailscale on, then Add to Home Screen.\n' "$REMOTE_ORIGIN"
+        ;;
+      off)
+        command -v tailscale >/dev/null 2>&1 || { printf 'place-me remote: tailscale is not installed.\n' >&2; exit 1; }
+        tailscale serve --https=443 off 2>/dev/null || tailscale serve off 2>/dev/null || true
+        printf 'Remote access off. The app is local-only again; restart Place Me to drop PLACE_ME_PUBLIC_ORIGIN.\n'
+        ;;
+      status)
+        remote_status
+        ;;
+      *)
+        printf 'usage: place-me remote <on|off|status>\n' >&2
+        exit 2
+        ;;
+    esac
     ;;
   version)
     printf 'place-me %s (%s)\n' \
