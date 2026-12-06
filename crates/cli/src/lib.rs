@@ -394,7 +394,7 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
         Command::Mcp => {
             let db_path = resolve_db_path(cli, &config);
             let db = service::Db::open(&db_path).await?;
-            mcp::serve(&db.pool).await
+            mcp::serve(&db.pool, &config.resolve_data_dir()?).await
         }
 
         Command::SeedDemo => {

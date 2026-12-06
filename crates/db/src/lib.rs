@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod error;
+pub mod mcp_tools;
 pub mod pool;
 pub mod repo_activity;
 pub mod repo_agent;
