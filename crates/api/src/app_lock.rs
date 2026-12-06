@@ -46,14 +46,32 @@ pub struct LockFile {
     pub hash: String,
 }
 
+#[derive(Debug)]
+pub struct Session {
+    /// Absolute expiry (issue + 12h). The cookie's `Max-Age` is this bound.
+    expires_at: DateTime<Utc>,
+    /// Last authenticated request. Idle past the limit kills the session even
+    /// though the absolute expiry is still hours away — a phone left unlocked
+    /// in a bag should not stay signed in all afternoon.
+    last_seen: DateTime<Utc>,
+}
+
 #[derive(Debug, Default)]
 pub struct AppLock {
     record: Option<LockFile>,
-    sessions: HashMap<String, DateTime<Utc>>,
+    sessions: HashMap<String, Session>,
     login_attempts: HashMap<String, LoginAttempt>,
-    /// Monotonic counter of failed logins process-wide, for a global backoff
-    /// that works even when the attacker rotates source IPs.
+    /// Failed logins process-wide since the last success. Drives the global
+    /// lockout, which works even when the attacker rotates source IPs (behind
+    /// Tailscale Serve every peer is loopback, so per-IP keys alone collapse
+    /// to one bucket anyway).
     failures: u64,
+    /// Consecutive failures since the last successful login. Reset on success;
+    /// this is what the lockout threshold reads.
+    consecutive_failures: u64,
+    /// When the current global lockout ends. Login attempts before this get
+    /// 429 without a password check at all.
+    locked_until: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone)]
@@ -64,6 +82,15 @@ struct LoginAttempt {
 
 const LOGIN_BACKOFF_BASE_MS: u64 = 250;
 const LOGIN_BACKOFF_MAX_MS: u64 = 30_000;
+/// Idle session lifetime: 45 minutes without a request ends the session,
+/// well inside the 12h absolute cap.
+const SESSION_IDLE_MINUTES: i64 = 45;
+/// Global lockout: this many consecutive failures triggers it …
+const LOCKOUT_THRESHOLD: u64 = 5;
+/// … starting at this long, doubling per further threshold crossed …
+const LOCKOUT_BASE_SECS: i64 = 60;
+/// … up to this cap.
+const LOCKOUT_MAX_SECS: i64 = 900;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -140,8 +167,88 @@ pub fn has_session(state: &AppState, request: &axum::extract::Request) -> bool {
         return false;
     };
     let now = Utc::now();
-    lock.sessions.retain(|_, expiry| *expiry > now);
-    lock.sessions.contains_key(&token)
+    retain_live_sessions(&mut lock.sessions, now);
+    match lock.sessions.get_mut(&token) {
+        Some(session) => {
+            // Sliding idle window: activity keeps the session alive, but
+            // `retain_live_sessions` has already evicted it if it sat idle
+            // past the limit, so reaching here means it is still live.
+            session.last_seen = now;
+            true
+        }
+        None => false,
+    }
+}
+
+/// Drops expired and idle-timed-out sessions. One place, so `has_session`
+/// and login cleanup can never disagree about what "live" means.
+fn retain_live_sessions(sessions: &mut HashMap<String, Session>, now: DateTime<Utc>) {
+    let idle_cutoff = now - Duration::minutes(SESSION_IDLE_MINUTES);
+    sessions.retain(|_, s| s.expires_at > now && s.last_seen >= idle_cutoff);
+}
+
+/// The one cookie shape. Login, set-password, logout and disable all build
+/// theirs through here so the flags can never drift: a clearing cookie
+/// without `Secure` would not clear a `Secure` cookie in some browsers, and
+/// the lock would look removed while the session token still sat in the jar.
+fn session_cookie(state: &AppState, token: &str, max_age_secs: i64) -> String {
+    let mut cookie =
+        format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age_secs}");
+    if state.config.cookie_secure_resolved() {
+        cookie.push_str("; Secure");
+    }
+    cookie
+}
+
+fn set_session_header(headers: &mut HeaderMap, state: &AppState, token: &str) {
+    let cookie = session_cookie(state, token, SESSION_HOURS * 3600);
+    headers.insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("cookie header"),
+    );
+}
+
+fn clear_session_header(headers: &mut HeaderMap, state: &AppState) {
+    let cookie = session_cookie(state, "", 0);
+    headers.insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("cookie header"),
+    );
+}
+
+/// Issues a fresh session for this browser and puts its cookie on `headers`.
+fn issue_session(state: &AppState, headers: &mut HeaderMap) {
+    let token = random_hex(KEY_BYTES);
+    let now = Utc::now();
+    if let Ok(mut lock) = state.lock.lock() {
+        retain_live_sessions(&mut lock.sessions, now);
+        lock.sessions.insert(
+            token.clone(),
+            Session {
+                expires_at: now + Duration::hours(SESSION_HOURS),
+                last_seen: now,
+            },
+        );
+    }
+    set_session_header(headers, state, &token);
+}
+
+/// How long the global lockout lasts after `consecutive` straight failures,
+/// or `None` below the threshold. Doubles per threshold crossed, capped.
+/// Pure, so the schedule is testable without sleeping.
+fn lockout_duration(consecutive: u64) -> Option<i64> {
+    if consecutive < LOCKOUT_THRESHOLD {
+        return None;
+    }
+    let doublings = ((consecutive - LOCKOUT_THRESHOLD) / LOCKOUT_THRESHOLD).min(10) as u32;
+    Some((LOCKOUT_BASE_SECS << doublings).min(LOCKOUT_MAX_SECS))
+}
+
+/// Seconds until login is possible again, if a lockout is active.
+fn lockout_remaining(lock: &AppLock, now: DateTime<Utc>) -> Option<i64> {
+    let until = lock.locked_until?;
+    let secs = (until - now).num_seconds();
+    (secs > 0).then_some(secs)
 }
 
 /// The answer `GET /auth/status` gives: with no lock, every request is allowed.
@@ -227,28 +334,12 @@ pub async fn login(
 
     if let Ok(mut lock) = state.lock.lock() {
         lock.login_attempts.remove(&ip);
+        lock.consecutive_failures = 0;
+        lock.locked_until = None;
     }
 
-    let token = random_hex(KEY_BYTES);
-    let expiry = Utc::now() + Duration::hours(SESSION_HOURS);
-    if let Ok(mut lock) = state.lock.lock() {
-        lock.sessions.retain(|_, expiry| *expiry > Utc::now());
-        lock.sessions.insert(token.clone(), expiry);
-    }
     let mut headers = HeaderMap::new();
-    let cookie = format!(
-        "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
-        SESSION_HOURS * 3600
-    );
-    let cookie = if state.environment == place_me_core::config::Environment::Production {
-        format!("{cookie}; Secure")
-    } else {
-        cookie
-    };
-    headers.insert(
-        header::SET_COOKIE,
-        HeaderValue::from_str(&cookie).expect("cookie header"),
-    );
+    issue_session(&state, &mut headers);
     Ok((
         headers,
         Json(AuthStatus {
@@ -325,25 +416,8 @@ pub async fn set_password(
     }
     // Setting a password signs this browser in, so the reader is not thrown
     // straight back to the unlock screen they just came from.
-    let token = random_hex(KEY_BYTES);
-    if let Ok(mut lock) = state.lock.lock() {
-        lock.sessions
-            .insert(token.clone(), Utc::now() + Duration::hours(SESSION_HOURS));
-    }
     let mut headers = HeaderMap::new();
-    let cookie = format!(
-        "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
-        SESSION_HOURS * 3600
-    );
-    let cookie = if state.environment == place_me_core::config::Environment::Production {
-        format!("{cookie}; Secure")
-    } else {
-        cookie
-    };
-    headers.insert(
-        header::SET_COOKIE,
-        HeaderValue::from_str(&cookie).expect("cookie header"),
-    );
+    issue_session(&state, &mut headers);
     Ok((
         headers,
         Json(AuthStatus {
@@ -393,11 +467,7 @@ pub async fn disable(
         lock.sessions.clear();
     }
     let mut headers = HeaderMap::new();
-    let cookie = format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
-    headers.insert(
-        header::SET_COOKIE,
-        HeaderValue::from_str(&cookie).expect("cookie header"),
-    );
+    clear_session_header(&mut headers, &state);
     Ok((
         headers,
         Json(AuthStatus {

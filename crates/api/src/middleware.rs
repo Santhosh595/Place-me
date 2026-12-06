@@ -36,7 +36,7 @@ pub async fn require_api_key(
     // A browser session set by `/auth/login` is enough on its own. This is the
     // privacy gate, not an account system: one reader, one password.
     if crate::app_lock::has_session(&state, &request) {
-        if !is_safe_origin(&request) {
+        if !is_safe_origin(&state, &request) || !host_is_trusted(&state, &request) {
             return problem(
                 StatusCode::FORBIDDEN,
                 "csrf_blocked",
@@ -106,12 +106,61 @@ fn is_public_path(path: &str) -> bool {
     matches!(path, "/health" | "/ready" | "/auth/status" | "/auth/login")
 }
 
+/// Whether the `Host` names a trusted authority: loopback, or exactly the
+/// configured public origin's authority.
+///
+/// Checked separately from `Origin` because the two headers answer different
+/// questions. `Origin` says which page is sending; `Host` says which name the
+/// request was addressed to. A DNS-rebinding page controls both, which is why
+/// neither is ever compared against the other — each is checked against
+/// config, and config is the only thing the attacker cannot influence.
+fn host_is_trusted(state: &AppState, request: &Request) -> bool {
+    if host_is_loopback(request) {
+        return true;
+    }
+    let Some(public) = state.config.public_origin_normalized() else {
+        return false;
+    };
+    let Some(public_authority) = public
+        .split_once("://")
+        .map(|(_, authority)| authority.to_ascii_lowercase())
+    else {
+        return false;
+    };
+    let host = request
+        .headers()
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(|h| h.trim().to_ascii_lowercase())
+        .or_else(|| {
+            request
+                .uri()
+                .authority()
+                .map(|a| a.as_str().to_ascii_lowercase())
+        });
+    match host {
+        Some(h) => normalize_authority(&h, &public) == Some(public_authority),
+        None => false,
+    }
+}
+
+/// Drops a default port from an authority so `host` and `host:443` compare
+/// equal against an https public origin.
+fn normalize_authority(authority: &str, origin: &str) -> Option<String> {
+    let default_port = if origin.starts_with("https://") {
+        ":443"
+    } else {
+        ":80"
+    };
+    Some(authority.trim_end_matches(default_port).to_string())
+}
+
 /// Compares two byte slices without an early exit.
 ///
 /// Length is compared first, which is not a secret: a key of the wrong length is
 /// rejected outright and the length of a key the caller already holds is not
 /// information they lack.
-pub fn is_safe_origin(request: &Request) -> bool {
+pub fn is_safe_origin(state: &AppState, request: &Request) -> bool {
     let method = request.method();
     if method == axum::http::Method::GET
         || method == axum::http::Method::HEAD
@@ -137,6 +186,21 @@ pub fn is_safe_origin(request: &Request) -> bool {
         if origin == "null" {
             return false;
         }
+        // The Origin is checked against config, never against the request's
+        // own Host header: a DNS-rebinding page sets both, so comparing them
+        // to each other proves nothing — that comparison is exactly what this
+        // allowlist replaced.
+        //
+        // Trusted: (a) the configured public origin, exactly; (b) any loopback
+        // origin, any port, so local dev on a dynamic port keeps working.
+        // Loopback is safe to accept here because a browser page on a remote
+        // origin cannot produce a loopback `Origin` — the browser stamps the
+        // header itself from the page's actual origin.
+        if let Some(public) = state.config.public_origin_normalized() {
+            if place_me_core::config::normalize_origin(origin).as_deref() == Some(public.as_str()) {
+                return true;
+            }
+        }
         let parsed = match origin.parse::<axum::http::uri::Uri>() {
             Ok(u) => u,
             Err(_) => return false,
@@ -145,41 +209,15 @@ pub fn is_safe_origin(request: &Request) -> bool {
         if origin_host.is_empty() {
             return false;
         }
-        let request_host = if host_is_loopback(request) {
-            request
-                .headers()
-                .get(header::HOST)
-                .and_then(|v| v.to_str().ok())
-                .map(|h| h.to_ascii_lowercase())
-                .unwrap_or_default()
-        } else {
-            String::new()
-        };
-        if request_host.is_empty() {
-            let is_loopback_origin = origin_host == "localhost"
-                || origin_host
-                    .parse::<std::net::IpAddr>()
-                    .map(|ip| ip.is_loopback())
-                    .unwrap_or(false);
-            if !is_loopback_origin {
-                return false;
-            }
-            return true;
+        let is_loopback_origin = origin_host == "localhost"
+            || origin_host
+                .parse::<std::net::IpAddr>()
+                .map(|ip| ip.is_loopback())
+                .unwrap_or(false);
+        if !is_loopback_origin {
+            return false;
         }
-        let origin_authority = parsed
-            .authority()
-            .map(|a| a.as_str().to_ascii_lowercase())
-            .unwrap_or_default();
-        if !request_host.is_empty() && !origin_authority.is_empty() {
-            let req_host_only = request_host.split(':').next().unwrap_or(&request_host);
-            let orig_host_only = origin_authority
-                .split(':')
-                .next()
-                .unwrap_or(&origin_authority);
-            if req_host_only != orig_host_only {
-                return false;
-            }
-        }
+        return true;
     }
     true
 }
@@ -389,25 +427,126 @@ mod tests {
         assert!(!is_public_path("/applications"));
     }
 
-    #[test]
-    fn safe_methods_pass_csrf_check_without_origin() {
+    async fn state_with_public_origin(origin: Option<&str>) -> AppState {
+        let config = place_me_core::config::Config {
+            public_origin: origin.map(str::to_string),
+            ..place_me_core::config::Config::default()
+        };
+        AppState::new(
+            std::sync::Arc::new(config),
+            place_me_db::pool::open_in_memory()
+                .await
+                .expect("in-memory db"),
+        )
+    }
+
+    fn post_with(origin: Option<&str>, host: Option<&str>) -> Request {
+        let mut builder = Request::builder().method("POST").uri("/");
+        if let Some(o) = origin {
+            builder = builder.header(header::ORIGIN, o);
+        }
+        if let Some(h) = host {
+            builder = builder.header(header::HOST, h);
+        }
+        builder.body(axum::body::Body::empty()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn safe_methods_pass_csrf_check_without_origin() {
+        let state = state_with_public_origin(None).await;
         let req = Request::builder()
             .method("GET")
             .uri("/")
             .body(axum::body::Body::empty())
             .unwrap();
-        assert!(is_safe_origin(&req));
+        assert!(is_safe_origin(&state, &req));
     }
 
-    #[test]
-    fn cross_site_post_is_blocked() {
+    #[tokio::test]
+    async fn cross_site_post_is_blocked() {
+        let state = state_with_public_origin(None).await;
         let req = Request::builder()
             .method("POST")
             .uri("/")
             .header("sec-fetch-site", "cross-site")
             .body(axum::body::Body::empty())
             .unwrap();
-        assert!(!is_safe_origin(&req));
+        assert!(!is_safe_origin(&state, &req));
+    }
+
+    #[tokio::test]
+    async fn only_the_configured_origin_and_loopback_pass_csrf() {
+        let local = state_with_public_origin(None).await;
+        assert!(is_safe_origin(
+            &local,
+            &post_with(Some("http://localhost:3123"), Some("localhost:3123"))
+        ));
+        assert!(!is_safe_origin(
+            &local,
+            &post_with(Some("https://evil.example"), Some("evil.example"))
+        ));
+
+        let remote = state_with_public_origin(Some("https://pc.example.ts.net")).await;
+        // The configured phone origin passes, with or without a default port.
+        assert!(is_safe_origin(
+            &remote,
+            &post_with(Some("https://pc.example.ts.net"), Some("pc.example.ts.net"))
+        ));
+        assert!(is_safe_origin(
+            &remote,
+            &post_with(
+                Some("https://pc.example.ts.net:443"),
+                Some("pc.example.ts.net")
+            )
+        ));
+        // A rebinding page whose Origin matches its own (spoofed) Host still
+        // fails: both headers are attacker-controlled, only config counts.
+        assert!(!is_safe_origin(
+            &remote,
+            &post_with(Some("https://evil.example"), Some("evil.example"))
+        ));
+        // The right host with the wrong scheme is a different origin.
+        assert!(!is_safe_origin(
+            &remote,
+            &post_with(Some("http://pc.example.ts.net"), Some("pc.example.ts.net"))
+        ));
+        // Loopback stays allowed alongside the public origin.
+        assert!(is_safe_origin(
+            &remote,
+            &post_with(Some("http://127.0.0.1:3000"), Some("127.0.0.1:3000"))
+        ));
+    }
+
+    #[tokio::test]
+    async fn host_trust_is_allowlist_based_not_self_consistent() {
+        let remote = state_with_public_origin(Some("https://pc.example.ts.net")).await;
+        assert!(host_is_trusted(
+            &remote,
+            &post_with(None, Some("pc.example.ts.net"))
+        ));
+        assert!(host_is_trusted(
+            &remote,
+            &post_with(None, Some("pc.example.ts.net:443"))
+        ));
+        assert!(host_is_trusted(
+            &remote,
+            &post_with(None, Some("localhost:3000"))
+        ));
+        assert!(!host_is_trusted(
+            &remote,
+            &post_with(None, Some("evil.example"))
+        ));
+        // A subdomain is not the configured authority.
+        assert!(!host_is_trusted(
+            &remote,
+            &post_with(None, Some("sub.pc.example.ts.net"))
+        ));
+
+        let local = state_with_public_origin(None).await;
+        assert!(!host_is_trusted(
+            &local,
+            &post_with(None, Some("pc.example.ts.net"))
+        ));
     }
 
     fn host_request(host: Option<&str>) -> Request {
