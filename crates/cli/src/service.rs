@@ -53,11 +53,20 @@ impl Db {
     }
 }
 
-/// Installs the tracing subscriber, once.
+/// Installs the tracing subscriber, once, scrubbing configured secrets from
+/// every line.
 ///
 /// Called from every subcommand; the second call is a no-op rather than an error,
 /// because `Config` may be inspected twice in one process during tests.
 pub fn init_tracing() {
+    init_tracing_with_secrets(&[]);
+}
+
+/// [`init_tracing`] with values to mask. The secret values come from loaded
+/// config, so a key that arrived via env var is scrubbed exactly like one in
+/// a config file. `hygiene::redact` existed with tests but had zero callers —
+/// an upstream error string quoting a token URL sailed straight into the log.
+pub fn init_tracing_with_secrets(secrets: &[String]) {
     use tracing_subscriber::{fmt, EnvFilter};
 
     // `PLACE_ME_LOG` overrides the default. An unparseable value falls back to
@@ -65,9 +74,45 @@ pub fn init_tracing() {
     // service from running.
     let filter = EnvFilter::try_from_env("PLACE_ME_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
 
+    /// A writer that masks configured secret values in each chunk before it
+    /// reaches stdout. Line-buffered by the fmt layer's `MakeWriter`, so a
+    /// secret split across chunks is not a practical concern here — and the
+    /// `redact` floor (8 chars) skips trivial values.
+    struct ScrubbingWriter {
+        secrets: std::sync::Arc<Vec<String>>,
+    }
+    impl std::io::Write for ScrubbingWriter {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            let text = String::from_utf8_lossy(buf);
+            let refs: Vec<&str> = self.secrets.iter().map(String::as_str).collect();
+            let (scrubbed, _) = place_me_api::hygiene::redact(&text, &refs);
+            std::io::stdout().write_all(scrubbed.as_bytes())?;
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            std::io::stdout().flush()
+        }
+    }
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for ScrubbingWriter {
+        type Writer = ScrubbingWriter;
+        fn make_writer(&'a self) -> Self::Writer {
+            ScrubbingWriter {
+                secrets: self.secrets.clone(),
+            }
+        }
+    }
+
+    let writer = ScrubbingWriter {
+        secrets: std::sync::Arc::new(secrets.to_vec()),
+    };
+
     // `try_init` fails if a subscriber is already installed, which is the desired
     // outcome: the first one wins and the log format stays consistent.
-    let _ = fmt().with_env_filter(filter).with_target(false).try_init();
+    let _ = fmt()
+        .with_env_filter(filter)
+        .with_target(false)
+        .with_writer(writer)
+        .try_init();
 }
 
 /// Pick `place-me-YYYYMMDD-HHMMSS.db` inside `dir`, adding `-1`, `-2` on a
@@ -244,7 +289,13 @@ pub async fn restore(db: Db, source: &Path, force: bool) -> Result<sqlx::SqliteP
 
 /// Runs the server until interrupted.
 pub async fn start(config: Arc<Config>, db: Db, bind: Option<String>) -> Result<(), Error> {
-    init_tracing();
+    let secrets: Vec<String> = config
+        .secrets
+        .values()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    init_tracing_with_secrets(&secrets);
 
     let addr: SocketAddr = match bind {
         Some(b) => b

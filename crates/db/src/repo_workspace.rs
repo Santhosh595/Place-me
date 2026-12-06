@@ -36,8 +36,16 @@ pub struct WorkspaceDoc {
     pub folder_id: Option<String>,
     pub title: String,
     pub organization: Option<String>,
-    /// Where the bytes live on disk. Never the bytes themselves.
+    /// Where the bytes live on disk. Never serialized to clients — an absolute
+    /// server path is information a remote reader does not need, and the file
+    /// route derives everything it serves from the id instead.
+    #[serde(skip)]
     pub storage_path: String,
+    /// Stored file extension (e.g. `pdf`, `txt`), derived from the validated
+    /// content kind at upload. This is the one piece of the storage name a
+    /// client legitimately needs: how to render the document.
+    #[serde(skip_deserializing)]
+    pub file_ext: String,
     pub doc_kind: String,
     pub bytes: i64,
     /// Text pulled out of the file, when any was.
@@ -529,6 +537,12 @@ impl SqliteWorkspaceRepo {
                     ready,
                 )| {
                     WorkspaceDoc {
+                        file_ext: storage_path
+                            .rsplit('.')
+                            .next()
+                            .filter(|_| storage_path.contains('.'))
+                            .unwrap_or("")
+                            .to_ascii_lowercase(),
                         id,
                         folder_id,
                         title,
@@ -662,7 +676,8 @@ mod tests {
             folder_id: None,
             title: title.to_string(),
             organization: None,
-            storage_path: format!("/tmp/{id}"),
+            storage_path: format!("/tmp/{id}.txt"),
+            file_ext: "txt".to_string(),
             doc_kind: kind.to_string(),
             bytes: 0,
             extracted_len: t.as_ref().map(|t| t.chars().count() as i64).unwrap_or(0),

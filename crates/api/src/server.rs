@@ -119,6 +119,38 @@ fn with_data_dir(
     }
 }
 
+/// Remote mode must never come up open.
+///
+/// With a public origin configured (Tailscale Serve in front), the peer is
+/// always loopback and the Host is the public name, so the loopback fallback
+/// in auth would either refuse everything or — worse — the operator would
+/// "fix" it by disabling the lock. Refuse at boot instead, naming both ways
+/// to authenticate. Checked here, where the data dir (and therefore the lock
+/// file) has been resolved, because config validation cannot see the lock.
+fn refuse_open_remote(
+    state: &crate::state::AppState,
+    config: &place_me_core::config::Config,
+) -> Result<(), ServeError> {
+    if config.public_origin.is_none() {
+        return Ok(());
+    }
+    let has_key = config
+        .secrets
+        .api_key
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|k| !k.is_empty());
+    if has_key || crate::app_lock::is_enabled(state) {
+        return Ok(());
+    }
+    Err(ServeError::Serve(
+        "PLACE_ME_PUBLIC_ORIGIN is set but neither an app-lock password nor API_KEY \
+         is configured; refusing to start exposed without authentication. \
+         Set a password in Settings → Security, or set API_KEY."
+            .into(),
+    ))
+}
+
 /// Runs the full service: open the database, build state, serve.
 ///
 /// This is the function `place-me start` calls. The pieces it assembles all exist
@@ -132,6 +164,7 @@ pub async fn run(
         crate::state::AppState::new(config.clone(), pool).with_environment(config.app_env),
         &config,
     );
+    refuse_open_remote(&state, &config)?;
     interrupt_agent_runs(&state).await;
 
     let app = crate::router::router(state).layer(
@@ -160,6 +193,7 @@ pub async fn run_with_worker(
         crate::state::AppState::new(config.clone(), pool).with_environment(config.app_env),
         &config,
     );
+    refuse_open_remote(&state, &config)?;
     interrupt_agent_runs(&state).await;
 
     let scheduler_state = state.clone();
@@ -295,6 +329,36 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
         assert_ne!(addr.port(), 0, "the OS must assign a real port");
+    }
+
+    #[tokio::test]
+    async fn a_public_origin_without_any_auth_is_refused() {
+        let pool = place_me_db::pool::open_in_memory().await.expect("db");
+        let config = place_me_core::config::Config {
+            public_origin: Some("https://pc.example.ts.net".into()),
+            ..place_me_core::config::Config::default()
+        };
+        let state = crate::state::AppState::new(std::sync::Arc::new(config.clone()), pool);
+        let err = refuse_open_remote(&state, &config).expect_err("must refuse");
+        assert!(err.to_string().contains("PUBLIC_ORIGIN"), "{err}");
+
+        // An API key satisfies the guard on its own.
+        let keyed = place_me_core::config::Config {
+            secrets: place_me_core::config::Secrets {
+                api_key: Some("a-long-random-key".into()),
+                ..config.secrets.clone()
+            },
+            ..config.clone()
+        };
+        let state =
+            crate::state::AppState::new(std::sync::Arc::new(keyed.clone()), state.pool.clone());
+        assert!(refuse_open_remote(&state, &keyed).is_ok());
+
+        // No public origin: the guard is inert (loopback install).
+        let local = place_me_core::config::Config::default();
+        let state =
+            crate::state::AppState::new(std::sync::Arc::new(local.clone()), state.pool.clone());
+        assert!(refuse_open_remote(&state, &local).is_ok());
     }
 
     #[tokio::test]

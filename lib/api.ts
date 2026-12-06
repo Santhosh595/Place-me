@@ -1259,7 +1259,7 @@ export type WorkspaceDoc = {
   folder_id: string | null;
   title: string;
   organization: string | null;
-  storage_path: string;
+  file_ext: string;
   doc_kind: string;
   bytes: number;
   extracted_text: string | null;

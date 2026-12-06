@@ -20,6 +20,8 @@ use axum::http::{header, HeaderValue, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
+use crate::state::AppState;
+
 /// Inbound request body cap (PRD Section 3: 1 MB default).
 pub const MAX_REQUEST_BODY_BYTES: usize = 1024 * 1024;
 
@@ -37,53 +39,91 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// handler future skipped the code that finishes the run.
 pub const AGENT_REQUEST_TIMEOUT: Duration = Duration::from_secs(610);
 
+/// Paths that are legitimately framed same-origin: the resume preview and
+/// workspace file viewer are embedded in iframes by the UI. Everything else
+/// gets `DENY` — an API JSON response has no business being framed by anyone,
+/// including ourselves.
+fn framing_allowed(path: &str) -> bool {
+    path == "/resume/preview" || (path.starts_with("/workspace/docs/") && path.ends_with("/file"))
+}
+
+const API_CSP_DENY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'";
+const API_CSP_FRAMEABLE: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'";
+
 /// Headers that apply to every API response, including errors produced by the
 /// body and timeout guards above.
 ///
 /// `nosniff` stops a browser from reinterpreting a JSON or text response as
 /// HTML. `no-referrer` keeps local URLs (which can contain ids) out of outbound
-/// requests when a response is opened directly.
-pub async fn security_headers(request: Request, next: Next) -> Response {
+/// requests when a response is opened directly. `no-store` by default: API
+/// responses carry the reader's profile, documents and application history,
+/// and no intermediary (or browser disk cache) should keep a copy — handlers
+/// that deliberately cache set their own `Cache-Control` first, and the
+/// calendar's `private, max-age=300` survives because we only fill the header
+/// when it is absent. HSTS is emitted only when a https `PUBLIC_ORIGIN` is
+/// configured — over plain loopback HTTP it is ignored by browsers, and the
+/// unconditional `preload` line was wrong for a deployment that is not on a
+/// preload list nobody controls.
+pub async fn security_headers(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let path = request.uri().path().to_string();
     let mut response = next.run(request).await;
-    response.headers_mut().insert(
+    let headers = response.headers_mut();
+    headers.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
     );
-    response.headers_mut().insert(
+    headers.insert(
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
-    response.headers_mut().insert(
+    let frameable = framing_allowed(&path);
+    headers.insert(
         header::X_FRAME_OPTIONS,
-        HeaderValue::from_static("SAMEORIGIN"),
+        HeaderValue::from_static(if frameable { "SAMEORIGIN" } else { "DENY" }),
     );
-    response.headers_mut().insert(
+    headers.insert(
         "Permissions-Policy",
         HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
     );
-    response.headers_mut().insert(
+    headers.insert(
         "Cross-Origin-Opener-Policy",
         HeaderValue::from_static("same-origin"),
     );
-    response.headers_mut().insert(
+    headers.insert(
         "x-permitted-cross-domain-policies",
         HeaderValue::from_static("none"),
     );
-    response.headers_mut().insert(
-        "Strict-Transport-Security",
-        HeaderValue::from_static("max-age=31536000; includeSubDomains; preload"),
-    );
+    if !headers.contains_key(header::CACHE_CONTROL) {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    let https_public = state
+        .config
+        .public_origin
+        .as_deref()
+        .is_some_and(|o| o.starts_with("https://"));
+    if https_public {
+        headers.insert(
+            "Strict-Transport-Security",
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        );
+    }
     // This policy is intentionally stricter than the Next.js frontend's (which
     // must allow 'unsafe-inline' for RSC streaming and the pre-paint scripts in
     // components/shell/*). The one exception: frame-src must allow 'self' for
     // the resume preview, which the UI embeds in an iframe (see
     // routes_profile::get_resume_preview). All other directives stay locked
     // down. Nothing user-supplied is ever used as a script source.
-    response.headers_mut().insert(
+    headers.insert(
         "content-security-policy",
-        HeaderValue::from_static(
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
-        ),
+        HeaderValue::from_static(if frameable {
+            API_CSP_FRAMEABLE
+        } else {
+            API_CSP_DENY
+        }),
     );
     response
 }
@@ -590,6 +630,16 @@ mod tests {
             !text.contains(&MAX_REQUEST_BODY_BYTES.to_string()),
             "message must not quote the 1 MB JSON cap for an upload rejection: {text}"
         );
+    }
+
+    #[test]
+    fn only_the_iframed_views_may_be_framed() {
+        assert!(framing_allowed("/resume/preview"));
+        assert!(framing_allowed("/workspace/docs/abc-123/file"));
+        assert!(!framing_allowed("/opportunities"));
+        assert!(!framing_allowed("/profile"));
+        assert!(!framing_allowed("/workspace/docs"));
+        assert!(!framing_allowed("/workspace/docs/abc-123"));
     }
 
     #[test]

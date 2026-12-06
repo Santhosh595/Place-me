@@ -337,7 +337,13 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
         Command::Sync { source, force } => {
             let db_path = resolve_db_path(cli, &config);
             let db = service::Db::open(&db_path).await?;
-            service::init_tracing();
+            let secrets: Vec<String> = config
+                .secrets
+                .values()
+                .into_iter()
+                .map(str::to_string)
+                .collect();
+            service::init_tracing_with_secrets(&secrets);
 
             let reports = sync::sync(&db, &config, source.as_deref(), *force).await?;
             let failed = reports.iter().filter(|r| r.error.is_some()).count();

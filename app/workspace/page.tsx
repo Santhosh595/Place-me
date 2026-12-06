@@ -56,8 +56,7 @@ function bytes(n: number): string {
 }
 
 function extension(doc: WorkspaceDoc): string {
-  const match = doc.storage_path.match(/\.([a-z0-9]+)$/i);
-  return match?.[1]?.toLowerCase() ?? "";
+  return doc.file_ext.toLowerCase();
 }
 
 function editable(doc: WorkspaceDoc): boolean {

@@ -203,6 +203,10 @@ pub async fn download_profile_upload(
     if let Ok(value) = disposition.parse::<header::HeaderValue>() {
         headers.insert(header::CONTENT_DISPOSITION, value);
     }
+    headers.insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
     Ok((headers, Bytes::copy_from_slice(&bytes)).into_response())
 }
 

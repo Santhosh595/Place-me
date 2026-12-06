@@ -1,5 +1,13 @@
 //! HTTP layer (F-09 to F-11).
 //!
+//! `clippy::result_large_err` is allowed crate-wide: `ApiError` carries the
+//! domain error plus per-request overrides, and has sat at clippy's 128-byte
+//! threshold since before the retry-after field. Boxing the error itself
+//! would churn every handler signature to save a memcpy on a path that ends
+//! in HTTP serialization. (An attribute on the `ApiResult` alias does not
+//! propagate to the ~200 signatures that use it, hence the crate level.)
+#![allow(clippy::result_large_err)]
+//!
 //! axum routes, the unified error envelope, and the middleware that every request
 //! passes through. Handlers stay thin: they parse input, call a service, and hand
 //! back a model. Anything that looks like business logic in a handler belongs in

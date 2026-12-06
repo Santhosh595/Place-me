@@ -15,12 +15,12 @@ use place_me_db::repo_workspace::{
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// 12 MB. Matches the cap the offer analyzer documents for itself: Axum's
-/// default is 2 MB, and a real scan once came back 422 because the framework
-/// refused it before the handler could check anything. That comment says the
-/// limit belongs in a layer, not in the handler, and this route is under the
-/// layer that applies to everything above it in the router.
-pub(crate) const MAX_UPLOAD_BYTES: usize = 12 * 1024 * 1024;
+/// 10 MB, unified across every upload route (offer analyzer, workspace,
+/// college extract, profile uploads). It must match the analyzer's cap and
+/// sit under the router's `DefaultBodyLimit` for these routes: Axum's default
+/// is 2 MB, and a real scan once came back 422 because the framework refused
+/// it before the handler could check anything.
+pub(crate) const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 
 /// Kind the reader picked at upload. Kept as their word, not a MIME sniff: a
 /// reader who files something as a transcript wants it filed as a transcript.
@@ -203,12 +203,25 @@ pub async fn patch_doc(
         .ok_or_else(|| ApiError::from(place_me_core::Error::Internal("not found".into())))
 }
 
+/// Whether `path` is inside the workspace docs directory.
+///
+/// The stored path comes from our own DB, but deleting whatever it names
+/// without a containment check means one corrupted row can unlink arbitrary
+/// files the process can reach. Canonicalize both sides; a path that does
+/// not exist, or resolves outside the docs dir, is refused.
+pub(crate) fn path_within_docs(state: &AppState, path: &str) -> Option<PathBuf> {
+    let dir = docs_dir(state).ok()?;
+    let dir = std::fs::canonicalize(&dir).ok()?;
+    let candidate = std::fs::canonicalize(path).ok()?;
+    candidate.starts_with(&dir).then_some(candidate)
+}
+
 pub async fn delete_doc(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let repo = SqliteWorkspaceRepo::new(state.pool.clone());
-    let path = {
+    let stored = {
         let docs = repo.list_docs().await.map_err(db_err)?;
         docs.into_iter()
             .find(|d| d.id == id)
@@ -218,15 +231,139 @@ pub async fn delete_doc(
     // The file goes first, then the row. Reversed, a failed delete leaves a row
     // pointing at a path nobody can read -- the workspace would list a file that
     // does not exist, and clicking it would fail.
-    if !path.is_empty() {
-        let _ = tokio::fs::remove_file(&path).await;
+    //
+    // Containment is enforced before unlinking (previously the comment
+    // promised this check and the code never did it). A path outside the
+    // docs dir is left alone — removing the row still proceeds, because the
+    // row pointing outside is itself the problem.
+    if !stored.is_empty() {
+        if let Some(path) = path_within_docs(&state, &stored) {
+            let _ = tokio::fs::remove_file(&path).await;
+        } else {
+            tracing::warn!("refusing to unlink a workspace path outside the docs directory");
+        }
     }
     let removed = repo.delete_doc(&id).await.map_err(db_err)?;
-    // If storage_path pointed at a path with a `..` in it, the file removal
-    // above did nothing (the path is trusted from our own DB, but the check is
-    // work), and removing the row would lose the reference entirely. Refusing is
-    // safer than deleting a row whose bytes may still be somewhere.
     Ok(Json(serde_json::json!({ "deleted": removed })))
+}
+
+/// Serve a stored document's bytes: `GET /workspace/docs/{id}/file`.
+///
+/// The UI has linked here (`api.workspaceFileUrl`) since the reader landed,
+/// but no route was registered — every PDF/image view 404'd. The security
+/// property is the route, copied from the profile download: lookup by id,
+/// MIME from the stored extension (itself derived from sniffed content at
+/// upload), a quoted filename with quotes/newlines stripped, `no-store`,
+/// and the file resolved inside the docs directory only.
+pub async fn download_doc(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> ApiResult<axum::response::Response> {
+    use axum::http::{header, HeaderMap, HeaderValue};
+    use axum::response::IntoResponse;
+
+    let repo = SqliteWorkspaceRepo::new(state.pool.clone());
+    let doc = repo
+        .list_docs()
+        .await
+        .map_err(db_err)?
+        .into_iter()
+        .find(|d| d.id == id)
+        .ok_or_else(|| ApiError::from(place_me_core::Error::not_found("document", &id)))?;
+    let path = path_within_docs(&state, &doc.storage_path)
+        .ok_or_else(|| ApiError::from(place_me_core::Error::not_found("document", &id)))?;
+    let bytes = tokio::fs::read(&path).await.map_err(|e| {
+        ApiError::from(place_me_core::Error::Internal(format!(
+            "could not read the stored file: {e}"
+        )))
+    })?;
+
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let (mime, inline) = match ext.as_str() {
+        "pdf" => ("application/pdf", true),
+        "png" => ("image/png", true),
+        "jpg" | "jpeg" => ("image/jpeg", true),
+        "webp" => ("image/webp", true),
+        "txt" | "md" => ("text/plain; charset=utf-8", true),
+        _ => ("application/octet-stream", false),
+    };
+    let safe_name = doc
+        .title
+        .replace(['"', '\r', '\n'], "_")
+        .chars()
+        .take(80)
+        .collect::<String>();
+    let safe_name = if safe_name.trim().is_empty() {
+        format!("{id}.{ext}")
+    } else if ext.is_empty() || safe_name.contains('.') {
+        safe_name
+    } else {
+        format!("{safe_name}.{ext}")
+    };
+    let disposition_kind = if inline { "inline" } else { "attachment" };
+
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_str(mime)
+            .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream")),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    if let Ok(value) =
+        format!("{disposition_kind}; filename=\"{safe_name}\"").parse::<HeaderValue>()
+    {
+        headers.insert(header::CONTENT_DISPOSITION, value);
+    }
+    Ok((headers, bytes).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_path_outside_the_docs_dir_is_refused() {
+        let dir = std::env::temp_dir().join(format!(
+            "place-me-workspace-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let docs = dir.join("workspace").join("docs");
+        std::fs::create_dir_all(&docs).expect("docs dir");
+        let inside = docs.join("doc.pdf");
+        std::fs::write(&inside, b"%PDF-1.7").expect("inside file");
+        let outside = dir.join("secret.txt");
+        std::fs::write(&outside, b"secret").expect("outside file");
+
+        let state = crate::state::AppState::new(
+            std::sync::Arc::new(place_me_core::config::Config {
+                data_dir: Some(dir.clone()),
+                ..place_me_core::config::Config::default()
+            }),
+            place_me_db::pool::open_in_memory()
+                .await
+                .expect("in-memory db"),
+        );
+        // `docs_dir` resolves through `resolve_data_dir`, which honours the
+        // configured `data_dir` — the test files above live under it.
+        assert!(
+            path_within_docs(&state, inside.to_str().expect("utf8")).is_some(),
+            "a file inside the docs dir resolves"
+        );
+        assert!(
+            path_within_docs(&state, outside.to_str().expect("utf8")).is_none(),
+            "a file outside the docs dir is refused"
+        );
+        assert!(
+            path_within_docs(&state, "/etc/hostname").is_none(),
+            "an arbitrary system path is refused"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 pub async fn upload_doc(
@@ -293,6 +430,42 @@ pub async fn upload_doc(
             ),
         )));
     }
+    // Type decided by content, never by the client-supplied filename or
+    // Content-Type — both are attacker-controlled. Before this check, any
+    // bytes (including an executable renamed `.pdf`) were stored verbatim,
+    // and the user-supplied extension landed directly in the stored path.
+    //
+    // Two admitted shapes: the sniffed binary types (PDF/PNG/JPEG/WebP), and
+    // plain-text notes, which the workspace edits in place. Text is admitted
+    // only when it is valid UTF-8 with no NUL byte and its *declared*
+    // extension is a text one — the declared extension may narrow what is
+    // admitted, never widen it, and the stored extension for text always
+    // comes from the validated set below, not the raw filename.
+    let user_ext = filename
+        .rsplit('.')
+        .next()
+        .filter(|_| filename.contains('.'))
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let sniffed = place_me_analyze::sniff::detect(&bytes);
+    let is_text = sniffed.is_none()
+        && matches!(
+            user_ext.as_str(),
+            "txt" | "md" | "rs" | "py" | "go" | "js" | "ts" | "json" | "csv"
+        )
+        && std::str::from_utf8(&bytes).is_ok()
+        && !bytes.contains(&0);
+    let detected = match (sniffed, is_text) {
+        (Some(kind), _) => Some(kind),
+        (None, true) => None,
+        (None, false) => {
+            return Err(ApiError::from(place_me_core::Error::validation(
+                "workspace",
+                "file",
+                "unsupported file type: upload a PDF, PNG, JPEG, WebP or a text file",
+            )))
+        }
+    };
 
     let title = if title.trim().is_empty() {
         // Fall back to the filename, then to something explicit. A document
@@ -306,16 +479,17 @@ pub async fn upload_doc(
         title.trim().to_string()
     };
 
-    // The extension decides extraction, and a failure is a success with no text:
-    // the file is still stored and still listed, it is just not searchable. That
-    // is the honest outcome -- a PDF the server cannot read is not a PDF the
-    // reader should be told is empty.
-    let ext = filename
-        .rsplit('.')
-        .next()
-        .filter(|e| e.len() <= 5 && filename.contains('.'))
-        .unwrap_or("")
-        .to_ascii_lowercase();
+    // Stored name derived from the validated kind, never from the raw
+    // filename: the extension used to come straight from user input into
+    // `dir.join`. For text it is the validated `user_ext`; for binary it is
+    // the sniffed kind's canonical extension.
+    let ext: String = match detected {
+        Some(place_me_analyze::sniff::Detected::Pdf) => "pdf".into(),
+        Some(place_me_analyze::sniff::Detected::Png) => "png".into(),
+        Some(place_me_analyze::sniff::Detected::Jpeg) => "jpg".into(),
+        Some(place_me_analyze::sniff::Detected::Webp) => "webp".into(),
+        None => user_ext.clone(),
+    };
 
     let dir = docs_dir(&state)?;
     tokio::fs::create_dir_all(&dir).await.map_err(|e| {
@@ -331,13 +505,10 @@ pub async fn upload_doc(
         )))
     })?;
 
-    // Text-bearing kinds only. An image or a scanned certificate is stored and
-    // not read, and `extracted_text` stays None rather than becoming "".
-    let texty = matches!(
-        ext.as_str(),
-        "txt" | "md" | "rs" | "py" | "go" | "js" | "ts" | "json" | "csv"
-    );
-    let (extracted_text, extracted_len) = if texty {
+    // Text notes carry their body as extracted text — that is what the
+    // workspace editor rewrites. Binary uploads stay `None` ("stored, not
+    // examined") rather than becoming "".
+    let (extracted_text, extracted_len) = if detected.is_none() {
         match String::from_utf8(bytes.clone()) {
             Ok(s) => {
                 let len = s.chars().count() as i64;
@@ -357,6 +528,7 @@ pub async fn upload_doc(
         title,
         organization,
         storage_path: storage_path.to_string_lossy().to_string(),
+        file_ext: ext.clone(),
         doc_kind,
         bytes: bytes.len() as i64,
         extracted_text,

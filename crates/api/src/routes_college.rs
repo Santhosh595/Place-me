@@ -239,6 +239,7 @@ async fn store_source(
         title: title.to_string(),
         organization: institution,
         storage_path: path.to_string_lossy().to_string(),
+        file_ext: extension(kind).to_string(),
         doc_kind: "transcript".to_string(),
         bytes: bytes.len() as i64,
         extracted_text: text.map(str::to_string),

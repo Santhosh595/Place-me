@@ -92,7 +92,7 @@ if (-not (Test-Ready)) {
     $env:NODE_ENV = "production"
     $env:PORT = "$FrontendPort"
     $frontend = Start-Process -FilePath "node" `
-        -ArgumentList @("node_modules/next/dist/bin/next", "start", "-p", "$FrontendPort") `
+        -ArgumentList @("node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "$FrontendPort") `
         -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $DataDir "frontend.out.log") `
         -RedirectStandardError (Join-Path $DataDir "frontend.err.log")

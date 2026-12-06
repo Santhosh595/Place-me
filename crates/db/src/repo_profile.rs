@@ -25,8 +25,10 @@ use sqlx::SqlitePool;
 use crate::row::now_wire;
 use crate::DbError;
 
-/// 5 MiB, per the brief.
-pub const MAX_UPLOAD_BYTES: usize = 5 * 1024 * 1024;
+/// 10 MiB, unified with the offer analyzer and workspace caps so every
+/// upload route enforces the same bound. (Was 5 MiB here while the body
+/// guardrail let 10 MiB through on upload paths — contradictory.)
+pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 
 /// The accepted types, decided by magic bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -329,8 +331,8 @@ mod tests {
     }
 
     #[test]
-    fn the_size_limit_is_5_mib() {
-        assert_eq!(MAX_UPLOAD_BYTES, 5 * 1024 * 1024);
+    fn the_size_limit_is_the_unified_10_mib() {
+        assert_eq!(MAX_UPLOAD_BYTES, 10 * 1024 * 1024);
     }
 
     #[tokio::test]

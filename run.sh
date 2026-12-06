@@ -226,7 +226,10 @@ else
 fi
 
 log "Starting the frontend on 127.0.0.1:${FRONTEND_PORT}"
-PORT="${FRONTEND_PORT}" ./node_modules/.bin/next start &
+# `-H 127.0.0.1` is pinned explicitly: without a hostname flag Next's bind
+# depends on the version's default, and an unpinned listener is how the UI
+# ends up reachable from the LAN while the backend stays loopback-only.
+PORT="${FRONTEND_PORT}" ./node_modules/.bin/next start -H 127.0.0.1 &
 FRONTEND_PID=$!
 PIDS+=("${FRONTEND_PID}")
 record_pid "${FRONTEND_PID}"

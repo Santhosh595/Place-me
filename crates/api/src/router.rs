@@ -58,6 +58,10 @@ pub fn router(state: AppState) -> Router {
             "/workspace/docs/{id}",
             axum::routing::patch(routes_workspace::patch_doc).delete(routes_workspace::delete_doc),
         )
+        .route(
+            "/workspace/docs/{id}/file",
+            get(routes_workspace::download_doc),
+        )
         // The JD matcher. A POST because it takes a document-sized body; not a
         // GET because a pasted description in a query string has a length limit
         // and would be truncated rather than rejected.
@@ -444,8 +448,12 @@ pub fn router(state: AppState) -> Router {
         // hangs must not reach auth, rate limiting or a handler at all.
         .layer(axum::middleware::from_fn(crate::hygiene::guardrails))
         // Outermost so the headers are also present on a 413 or 504 produced by
-        // the guardrail layer itself.
-        .layer(axum::middleware::from_fn(crate::hygiene::security_headers))
+        // the guardrail layer itself. Carries state for the HSTS decision
+        // (https public origin or not).
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::hygiene::security_headers,
+        ))
         .layer(axum::middleware::from_fn(crate::hygiene::conditional_get))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
