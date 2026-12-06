@@ -41,8 +41,8 @@ pub enum Command {
     Doctor,
     /// Populate the database with demo data.
     SeedDemo,
-    /// Serve the read-only MCP tools over stdio.
-    Mcp,
+    /// Serve the read-only MCP tools over stdio, or print client config.
+    Mcp { print_config: bool },
     /// Print the resolved configuration as JSON.
     Config,
     /// Print usage and exit. Touches nothing, so it works on a broken install.
@@ -59,7 +59,7 @@ impl Command {
             Self::Restore { .. } => "restore",
             Self::Doctor => "doctor",
             Self::SeedDemo => "seed-demo",
-            Self::Mcp => "mcp",
+            Self::Mcp { .. } => "mcp",
             Self::Config => "config",
             Self::Help => "help",
         }
@@ -201,7 +201,15 @@ impl Cli {
             "verify" => no_args("verify", tail)?,
             "doctor" => no_args("doctor", tail)?,
             "seed-demo" => no_args("seed-demo", tail)?,
-            "mcp" => no_args("mcp", tail)?,
+            "mcp" => {
+                let print_config = match tail {
+                    [] => false,
+                    [one] if one == "--print-config" => true,
+                    [one] => return Err(format!("`mcp` does not take `{one}`")),
+                    _ => return Err("`mcp` takes at most --print-config".to_string()),
+                };
+                Command::Mcp { print_config }
+            }
             "config" => no_args("config", tail)?,
             "backup" => {
                 let dest = match tail {
@@ -261,7 +269,7 @@ COMMANDS
     restore        Restore the database from a backup
     doctor         Print the resolved configuration and per-source health
     seed-demo      Populate the database with demo data
-    mcp            Serve read-only MCP tools over stdio
+    mcp            Serve read-only MCP tools over stdio (or --print-config)
     config         Print the resolved configuration as JSON
 
 OPTIONS
@@ -291,10 +299,34 @@ fn no_args(name: &str, tail: &[String]) -> Result<Command, String> {
             "verify" => Command::Verify,
             "doctor" => Command::Doctor,
             "seed-demo" => Command::SeedDemo,
-            "mcp" => Command::Mcp,
             _ => Command::Config,
         }),
     }
+}
+
+/// Prints copy-paste MCP client configuration to stdout and exits.
+///
+/// Two snippets: local stdio (Claude Desktop/Code on this machine) and the
+/// HTTP note for web connectors, which need a public HTTPS URL + token and so
+/// cannot be filled in automatically — printing a fake URL would be worse
+/// than saying what to do.
+fn print_mcp_config(exe: &str) {
+    println!(
+        "Local clients (Claude Desktop / Claude Code) — stdio:\n\n{}",
+        serde_json::json!({
+            "mcpServers": {
+                "place-me": { "command": exe, "args": ["mcp"] }
+            }
+        })
+        .to_string()
+    );
+    println!(
+        "\nWeb connectors (ChatGPT / Claude.ai): set PLACE_ME_MCP_TOKEN in .env, \
+restart Place Me, publish only POST /mcp at a public HTTPS URL (Cloudflare \
+Tunnel or ngrok to the backend port — never tailscale funnel the whole app), \
+then add a connector with that URL and the token as Bearer auth. \
+See docs/MCP.md."
+    );
 }
 
 /// Runs a parsed command.
@@ -391,7 +423,16 @@ pub async fn run_async(cli: &Cli) -> Result<(), Error> {
             Ok(())
         }
 
-        Command::Mcp => {
+        Command::Mcp { print_config } => {
+            if *print_config {
+                // No database opened: printing config must work on a fresh or
+                // even broken install, like `help` does.
+                let exe = std::env::current_exe()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|_| "place-me".to_string());
+                print_mcp_config(&exe);
+                return Ok(());
+            }
             let db_path = resolve_db_path(cli, &config);
             let db = service::Db::open(&db_path).await?;
             mcp::serve(&db.pool, &config.resolve_data_dir()?).await
@@ -496,7 +537,16 @@ mod tests {
             (&["verify"], Command::Verify),
             (&["doctor"], Command::Doctor),
             (&["seed-demo"], Command::SeedDemo),
-            (&["mcp"], Command::Mcp),
+            (
+                &["mcp"],
+                Command::Mcp {
+                    print_config: false,
+                },
+            ),
+            (
+                &["mcp", "--print-config"],
+                Command::Mcp { print_config: true },
+            ),
             (&["config"], Command::Config),
             (&["backup"], Command::Backup { destination: None }),
         ];

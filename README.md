@@ -100,13 +100,15 @@ The text-size setting has four steps (Compact, Standard, Large, Extra large) and
 is applied before paint through `--text-scale`. It scales type only; spacing and
 layout stay put.
 
-### Ask from a local model (MCP)
+### Ask from a local model or a web connector (MCP)
 
-`place-me mcp` serves seven read-only tools over stdio, so a local MCP client can
-read this install without being able to write to it: search and open
-opportunities, list applications, read the roadmap, read the evidence ledger,
-check eligibility text, and read the profile. Point the client at the same
-binary and database:
+Twelve read-only tools, same dispatch on both transports, so a model can help
+draft a resume, suggest a roadmap, and analyse a job description against your
+skills — without being handed your name, college, email, phone or notes, and
+without any ability to write. See [docs/MCP.md](docs/MCP.md) for the full list
+and the privacy rules.
+
+Local (Claude Desktop / Claude Code) — `place-me mcp` over stdio:
 
 ```json
 {
@@ -123,6 +125,11 @@ Add `"--db", "/path/to/place-me.db"` before `mcp` when the database is not in th
 default data directory. The server talks JSON-RPC 2.0 one message per line and
 writes diagnostics only to stderr. There is no write tool and no outbound
 request: the model sees the rows, not control of the app.
+
+Web connectors (ChatGPT / Claude.ai) — set `PLACE_ME_MCP_TOKEN` in `.env`,
+restart, publish only `POST /mcp` at a public HTTPS URL (Cloudflare Tunnel or
+ngrok to the backend port; never `tailscale funnel` the whole app), then add
+the connector URL with that bearer token. Unset token → `/mcp` answers 503.
 
 ### Connectors
 
