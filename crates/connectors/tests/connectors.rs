@@ -50,23 +50,6 @@ fn ats(kind: Ats, board: &str) -> cx::ats::AtsConnector {
     cx::ats::AtsConnector::new(SourceId::new(), kind, board)
 }
 
-/// Normalizes a payload the way `fetch` would, carrying the connector's own
-/// external id. `normalize` is handed a `RawItem` that already has one; building it
-/// by hand without it would test a state the connector never produces.
-#[allow(dead_code)]
-fn normalize_as_fetched(
-    connector: &dyn Connector,
-    external_id: Option<String>,
-    payload: Value,
-) -> Normalized {
-    connector
-        .normalize(RawItem {
-            external_id,
-            payload,
-        })
-        .expect("normalize")
-}
-
 fn normalize_one(connector: &dyn Connector, payload: Value) -> Normalized {
     connector
         .normalize(RawItem {

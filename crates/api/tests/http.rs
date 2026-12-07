@@ -1987,7 +1987,11 @@ case "$1" in
     if [ -f "$DIR/hang-up" ]; then sleep 30; fi
     exit 0 ;;
   debug)
-    if [ -f "$DIR/operator" ]; then echo '{"OperatorUser":"sunny"}'; else echo '{"OperatorUser":""}'; fi
+    # Echo the *current* OS user: the probe compares OperatorUser against
+    # $USER of the server process, which differs per machine/CI runner.
+    # Hardcoding a username here made the happy-path tests pass only on
+    # the original author's machine.
+    if [ -f "$DIR/operator" ]; then printf '{"OperatorUser":"%s"}\n' "${USER:-${USERNAME:-}}"; else echo '{"OperatorUser":""}'; fi
     exit 0 ;;
   set)
     echo "set $@" >> "$DIR/serve-calls.log"

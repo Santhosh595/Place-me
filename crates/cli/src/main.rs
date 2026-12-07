@@ -5,7 +5,6 @@
 //! database path, so `place-me doctor` diagnoses exactly what `place-me start`
 //! will run with.
 
-use std::path::PathBuf;
 use std::process::ExitCode;
 
 use place_me_cli::{run, Cli};
@@ -29,14 +28,4 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-/// Resolves the workspace root, for `seed-demo`'s fixture paths.
-#[allow(dead_code)]
-fn project_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(|p| p.parent())
-        .expect("cli lives in crates/cli")
-        .to_path_buf()
 }

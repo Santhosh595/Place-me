@@ -41,33 +41,6 @@ use crate::http::{clean, get_bytes, parse_date, pick};
 /// non-browser request. See the `fetch` doc comment for the full live evidence.
 pub const REST_ENDPOINT: &str = "https://ctftime.org/api/v1/events/";
 
-/// The retired GraphQL endpoint, kept only so the failure is documented in one
-/// place rather than rediscovered.
-#[allow(dead_code)]
-const ENDPOINT: &str = "https://ctftime.org/api/v1/graphql/";
-
-/// The retired GraphQL calendar query, kept for the same reason.
-#[allow(dead_code)]
-const CALENDAR_QUERY: &str = r#"
-query UpcomingEvents($limit: Int = 50, $start: Int = 0, $end: Int = 0) {
-  events(limit: $limit, start: $start, end: $end) {
-    id
-    title
-    description
-    start
-    finish
-    length
-    restrictions
-    format_id
-    weight
-    host
-    logo
-    url
-    ctftime_id
-  }
-}
-"#;
-
 /// Converts one live REST event into the payload shape `normalize` already
 /// understands.
 ///

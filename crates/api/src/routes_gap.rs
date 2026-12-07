@@ -18,7 +18,6 @@ use serde::{Deserialize, Serialize};
 
 use place_me_core::enums::SkillStatus;
 use place_me_core::gap::{analyze, next_actions, Claim, GapAnalysis};
-use place_me_core::ids::SkillId;
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -238,7 +237,3 @@ pub async fn delete_custom(
         }))
     }
 }
-
-/// Kept so the skill id type stays tied to what the evidence lookup reads.
-#[allow(dead_code)]
-pub type GapSkillId = SkillId;

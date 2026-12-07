@@ -543,7 +543,9 @@ fn child_running(state: &AppState, phase: &str) -> bool {
 }
 
 /// PowerShell single-quote escaping: double embedded apostrophes.
-#[allow(dead_code)] // exercised by the Windows command builders
+/// Only the Windows command builders call this; gating it (rather than
+/// allowing dead code) keeps the Windows build warning-free.
+#[cfg(target_os = "windows")]
 fn ps_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
 }
@@ -988,7 +990,12 @@ fn require_published_guards(state: &AppState, steps: &PhoneSteps) -> ApiResult<(
             "phone_setup_not_signed_in",
         ));
     }
-    if !steps.operator {
+    // Distinguish "known not operator" from "couldn't check": when the
+    // operator probe is unknown (prefs unreadable, or this process cannot
+    // tell its own username), refusing with the not-operator message would
+    // send the reader to a grant flow they may not need. The serve call
+    // itself still fails honestly if permission is truly absent.
+    if !steps.operator && !steps.unknown.iter().any(|u| u == "operator") {
         return Err(conflict(
             state,
             "This OS user may not publish yet (Tailscale operator not set). Use Allow publishing permission below — it asks your computer for permission once.",

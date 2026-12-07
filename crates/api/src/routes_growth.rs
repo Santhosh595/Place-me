@@ -10,7 +10,6 @@ use axum::http::StatusCode;
 use axum::Json;
 use chrono::{Duration, NaiveDate};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 use place_me_core::enums::ApplicationStatus;
 use place_me_core::growth::{share_card, validate, GrowthInput, GrowthItem, GrowthKind};
@@ -648,11 +647,4 @@ pub async fn kinds() -> Json<KindCatalog> {
         })
         .collect();
     Json(KindCatalog { kinds })
-}
-
-/// Keep the JSON shape used in errors stable even though the handlers return
-/// typed structs; this also lets the compiler see `json!` is used.
-#[allow(dead_code)]
-fn error_shape() -> serde_json::Value {
-    json!({})
 }

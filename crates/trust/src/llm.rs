@@ -81,7 +81,10 @@ struct LlmVerdict {
     /// hard rules, because a model that is allowed to name its own verdict could
     /// name a better one. Naming the field here is what makes ignoring it a
     /// decision rather than an oversight.
-    #[allow(dead_code)]
+    #[expect(
+        dead_code,
+        reason = "parsed for deny_unknown_fields shape; verdict is derived in reconcile, never read from the model"
+    )]
     verdict: Option<String>,
 }
 

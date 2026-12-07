@@ -16,7 +16,6 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use place_me_core::enums::{ApplicationStatus, SkillStatus};
-use place_me_core::ids::OpportunityId;
 use place_me_core::mission::{
     is_actionable_type, plan, Applicability, Candidate, Mission, TaskKind, TaskTarget,
     MINUTE_OPTIONS,
@@ -517,7 +516,3 @@ pub async fn mission_task_done(
         .map_err(ApiError::from)?;
     Ok(Json(DoneBody { recorded, ref_id }))
 }
-
-/// Parsed so the id type stays tied to the task target the route accepts.
-#[allow(dead_code)]
-pub type MissionOpportunityId = OpportunityId;
