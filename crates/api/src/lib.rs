@@ -22,6 +22,7 @@ pub mod hygiene;
 pub mod ical;
 pub mod import;
 pub mod middleware;
+pub mod phone_setup;
 pub mod report;
 pub mod router;
 pub mod routes;

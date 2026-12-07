@@ -47,6 +47,15 @@ pub struct AppState {
     /// The optional whole-app password gate. Process memory only: restarting
     /// the server locks the app again.
     pub lock: Arc<std::sync::Mutex<crate::app_lock::AppLock>>,
+    /// Explicit tailscale binary for phone-setup probes. `None` in
+    /// production (resolved from env/PATH/known paths); tests point this at
+    /// a fake so CI never touches a real tunnel.
+    pub tailscale_bin: Option<PathBuf>,
+    /// Live public-origin override written by the phone-setup wizard.
+    /// Outer `None` = no override (boot config rules); `Some(None)` =
+    /// explicitly cleared — distinct because a persisted origin must be
+    /// able to disappear at runtime without editing boot config.
+    pub public_origin_override: Arc<std::sync::RwLock<Option<Option<String>>>>,
 }
 
 impl AppState {
@@ -62,6 +71,8 @@ impl AppState {
             trust_cache: place_me_trust::DomainCache::new(),
             trust_reputation: place_me_trust::ReputationProviders::from_env(),
             data_dir: None,
+            tailscale_bin: None,
+            public_origin_override: Arc::new(std::sync::RwLock::new(None)),
             lock: Arc::new(std::sync::Mutex::new(crate::app_lock::AppLock::default())),
             http: reqwest::Client::builder()
                 // Bound the connect phase so a dead upstream fails in seconds rather
@@ -80,10 +91,40 @@ impl AppState {
 
     /// Points the state at a data directory and loads the app-lock file, if one
     /// exists. The server calls this; tests that exercise the lock opt in.
+    /// Also seeds the live origin from the wizard-persisted file when boot
+    /// config has none, so a wizard-published address survives restarts.
     pub fn with_data_dir(mut self, dir: PathBuf) -> Self {
-        self.data_dir = Some(dir);
+        self.data_dir = Some(dir.clone());
         crate::app_lock::reload(&self);
+        if self.config.public_origin.is_none() {
+            if let Some(origin) = crate::phone_setup::read_persisted_origin(&dir) {
+                self.set_public_origin(Some(origin));
+            }
+        }
         self
+    }
+
+    /// The effective public origin: wizard override when set, else boot
+    /// config. Every reader (Host trust, CSRF allowlist, HSTS, cookie
+    /// `Secure`, remote-access status) goes through here so publish and
+    /// unpublish take effect in the same process, immediately.
+    pub fn effective_public_origin(&self) -> Option<String> {
+        match self.public_origin_override.read() {
+            Ok(guard) => match &*guard {
+                Some(v) => v.clone(),
+                None => self.config.public_origin.clone(),
+            },
+            Err(_) => self.config.public_origin.clone(),
+        }
+    }
+
+    /// Set (or, with `None`, clear) the live public origin. Publishing
+    /// flips `Secure` on for new session cookies; clearing instantly
+    /// 403s browsers arriving on the old ts.net origin — both intended.
+    pub fn set_public_origin(&self, origin: Option<String>) {
+        if let Ok(mut guard) = self.public_origin_override.write() {
+            *guard = Some(origin);
+        }
     }
 
     /// Today's date in the user's zone.
