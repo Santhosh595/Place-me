@@ -56,8 +56,13 @@ const nextConfig: NextConfig = {
             // (a backend-generated HTML document) in an iframe. child-src
             // 'none' would have blocked it. worker-src/object/child remain
             // locked down otherwise.
+            //
+            // No 'unsafe-eval': nothing in app/ calls eval/new Function, and
+            // the full browser smoke (108 pages, both themes, console-error
+            // counted) passes without it — measured 2026-12-07. Do not
+            // re-add it without a failing-then-passing smoke run to justify it.
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
+              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
           },
           // No Strict-Transport-Security here: the default deployment is
           // plain HTTP on loopback, where HSTS is ignored, and an unconditional
