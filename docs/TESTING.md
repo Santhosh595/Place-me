@@ -101,3 +101,49 @@ Tailscale Serve and open the app (see `docs/REMOTE_ACCESS.md`).
 The disk filled to 0 MB free mid-sweep (build artifacts + temp). Freed
 ~5 GB by removing Rust incremental caches and running `cargo clean` in the
 repo. Rebuilds take a few minutes after a clean; nothing was lost.
+
+## Resume verification — 2026-12-07 (Profile hub / Notifications / page-help / update progress)
+
+The uncommitted WIP left by the previous session was verified end-to-end and
+committed as `a3ddd4a` (profile hub + home Start-here), `63425e6`
+(notifications + page help), `641c9d3` (update progress). No image API was
+used at any point.
+
+| Area | Command | Result |
+|---|---|---|
+| Rust workspace | `cargo test --workspace` | **1508 passed, 0 failed** (1505 + 3 new `/updates/progress` tests) |
+| Lint | `cargo clippy --workspace --all-targets -- -D warnings` | clean |
+| Format | `cargo fmt --all -- --check` | clean |
+| Frontend types | `npm run typecheck` | clean |
+| Lint (new files) | `npx eslint <new/changed tsx/ts>` | clean (1 unused import fixed) |
+| Frontend build | `npm run build` (incl. no-mock gate) | success, 43 routes |
+| Browser smoke | `PLACE_ME_BASE=http://127.0.0.1:3107 npm run check:smoke` | `checked 108 pages and 4 text sizes / problems: 0` |
+| Progress endpoint (live) | curl vs fresh backend on 127.0.0.1:4499 | missing file → `idle` (echoes caller's runId); seeded file → verbatim + log tail; corrupt file → `idle`, HTTP 200 |
+| update.sh | `bash -n update.sh` | syntax OK (**not executed** — a real run would pull/restart the user's stack) |
+
+New tests: `crates/api/tests/http.rs` — `update_progress_reports_idle_without_a_progress_file`,
+`update_progress_reads_the_durable_progress_file`,
+`update_progress_survives_a_corrupt_progress_file`. Each runs against an
+isolated temp `data_dir`, so the real install's files are never read.
+
+Honest gaps (not guesses dressed as passes):
+
+- **`update.sh` end-to-end is not available here.** Syntax checks and code
+  review only; the rollback path (failure → restart previous stack) has not
+  been exercised against a live stack. First real run should be watched via
+  the Updates page itself.
+- **The frontend API origin is baked at build time** (`next.config.ts`
+  reads `PLACE_ME_API_ORIGIN` when the rewrite manifest is generated).
+  Pointing a running frontend at a different backend requires a rebuild —
+  verified live: `next start` with a different env still proxied to the
+  build-time origin until rebuilt.
+- Mid-verification, `/tmp/smoke-check/data` (the throwaway test DB) was
+  deleted under the running test backend (tmp cleaner / disk pressure),
+  producing a burst of 502 `unable to open database file` responses and a
+  `205 problems` smoke run. Root-caused to the missing directory — not an
+  app bug — and rerun clean against `~/.cache/smoke-check/data`.
+- `node_modules` and `target/debug/place-me` were also wiped between
+  sessions (disk pressure); both rebuilt (`npm ci`, `cargo build`).
+  Playwright's chromium was reinstalled (`npx playwright install chromium`).
+- `phone-home.png` (1.1 MB screenshot at repo root) was left untracked —
+  it is not part of the app; delete or move it when tidying.
