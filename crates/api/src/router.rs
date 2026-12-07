@@ -652,6 +652,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/remote-access/login"),
     ("POST", "/remote-access/publish"),
     ("POST", "/remote-access/unpublish"),
+    ("POST", "/remote-access/allow-operator"),
     ("POST", "/import/opportunities"),
     // AI providers and settings, mounted under /agent and /api/agent.
     ("GET", "/agent/providers"),

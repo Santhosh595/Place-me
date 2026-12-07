@@ -212,6 +212,7 @@ export type PhoneSteps = {
   tailscaleInstalled: boolean;
   tailscaleSignedIn: boolean;
   servePublished: boolean;
+  operator: boolean;
   frontendPort: number | null;
   servePort: number | null;
   deviceName: string | null;
@@ -1642,6 +1643,9 @@ export const api = {
 
   unpublishPhoneAccess: () =>
     request<RemoteAccess>("/remote-access/unpublish", { method: "POST" }),
+
+  allowPhoneOperator: () =>
+    request<PhoneActionAccepted>("/remote-access/allow-operator", { method: "POST" }),
 
   heatmap: (range = "180d") => request<Heatmap>(`/progress/heatmap?range=${range}`),
 

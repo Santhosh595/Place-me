@@ -155,7 +155,7 @@ and Windows), per `docs/superpowers/specs/2026-12-07-phone-access-wizard-design.
 
 | Area | Command | Result |
 |---|---|---|
-| Rust workspace | `cargo test --workspace` | **1523 passed, 0 failed** |
+| Rust workspace | `cargo test --workspace` | **1525 passed, 0 failed** |
 | Lint | `cargo clippy --workspace --all-targets -- -D warnings` | clean |
 | Format | `cargo fmt --all -- --check` | clean |
 | Frontend types | `npm run typecheck` | clean |
@@ -163,7 +163,7 @@ and Windows), per `docs/superpowers/specs/2026-12-07-phone-access-wizard-design.
 | Frontend build | `npm run build` | success (incl. no-mock gate) |
 | Browser smoke | `PLACE_ME_BASE=http://127.0.0.1:3107 npm run check:smoke` (clean DB, no lock) | `checked 108 pages and 4 text sizes / problems: 0` |
 | Wizard status (live) | `GET /remote-access` authenticated, real machine | all steps true; `originSource:"environment"`, `frontendPort:3000`, `servePort:3000`, `unknown:[]` |
-| Publish guards (tests) | `cargo test -p place-me-api --test http` | publish-before-password 409 + serve never invoked; happy path persists `public-origin.json` + applies live; install no-op when present; login URL via log tail; unpublish clears serve/persist/live |
+| Publish guards (tests) | `cargo test -p place-me-api --test http` | publish-before-password 409 + serve never invoked; publish-without-operator 409 + serve never invoked; status reports operator; happy path persists `public-origin.json` + applies live; install no-op when present; login URL via log tail; unpublish clears serve/persist/live |
 | Windows install path | command-construction review only | **not exercised here** — no Windows machine; MSI URL HEAD-verified live (200, `tailscale-setup-1.106.4-amd64.msi`), signer check + `tailscale.exe` rediscovery are code-reviewed |
 | Phone wizard card (adb text) | `uiautomator dump` on realme 11x | **not available this run** — USB dropped mid-check (`adb devices` empty after reconnect attempt); card verified via browser smoke + live API payload instead |
 
@@ -178,3 +178,6 @@ Notes:
 - "Ready" = steps 1–4 + live origin. The phone step is undetectable
   server-side by design; notification permission is per-browser and the UI
   says delivery is a later version.
+- Operator permission is now a detected wizard step. A live unpublish →
+  publish round-trip verified this on the current machine after granting
+  the current user as the Tailscale operator.

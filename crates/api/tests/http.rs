@@ -1985,6 +1985,12 @@ case "$1" in
     echo ""
     echo "	https://login.tailscale.com/a/fake-login-code"
     exit 0 ;;
+  debug)
+    if [ -f "$DIR/operator" ]; then echo '{"OperatorUser":"sunny"}'; else echo '{"OperatorUser":""}'; fi
+    exit 0 ;;
+  set)
+    echo "set $@" >> "$DIR/serve-calls.log"
+    exit 0 ;;
 esac
 exit 0
 "#;
@@ -2000,6 +2006,9 @@ exit 0
 
 #[cfg(unix)]
 fn sign_in_fake(dir: &std::path::Path) {
+    // Default fake state is a fully-signed-in operator; the operator-gate
+    // test removes the marker to exercise the refusal path.
+    std::fs::write(dir.join("operator"), "").expect("operator marker");
     std::fs::write(dir.join("signed-in"), "").expect("signed-in marker");
     std::fs::write(
         dir.join("status.json"),
@@ -2191,5 +2200,73 @@ async fn unpublish_clears_serve_persist_and_live() {
     assert!(state.effective_public_origin().is_none());
     let calls = std::fs::read_to_string(dir.join("serve-calls.log")).unwrap_or_default();
     assert!(calls.lines().any(|l| l.contains("reset")), "calls: {calls}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Fake-tailscale variant that also answers `debug prefs` (operator) and
+/// records `set` invocations, for the operator-gate tests.
+#[cfg(unix)]
+#[tokio::test]
+async fn publish_without_operator_is_refused_with_grant_hint() {
+    // Live-measured 2026-12-07: serve writes fail Access denied until the
+    // user is a tailscale operator. Publish must 409 with the grant code
+    // and never invoke serve --bg.
+    let (app, _state, dir) = app_with_fake_tailscale().await;
+    sign_in_fake(&dir);
+    let _ = std::fs::remove_file(dir.join("operator"));
+    // Remove the operator marker sign_in_fake created: prefs now report
+    // OperatorUser="" and publish must refuse before touching serve.
+    let password = "correct-horse-battery-12";
+    let seeded = put_json(
+        &app,
+        "/auth/password",
+        serde_json::json!({ "newPassword": password }),
+    )
+    .await;
+    assert_eq!(seeded.status, StatusCode::OK, "{}", seeded.body);
+    let login = post_json(
+        &app,
+        "/auth/login",
+        serde_json::json!({ "password": password }),
+    )
+    .await;
+    let cookie = login
+        .headers
+        .get(axum::http::header::SET_COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .expect("cookie")
+        .split(';')
+        .next()
+        .expect("pair")
+        .to_string();
+    let req = Request::post("/remote-access/publish")
+        .header(axum::http::header::COOKIE, &cookie)
+        .header("content-type", "application/json")
+        .body(Body::from("{}"))
+        .expect("request");
+    let res = send(&app, req).await;
+    assert_eq!(res.status, StatusCode::CONFLICT, "{}", res.body);
+    assert_eq!(
+        res.body["error"]["code"], "phone_setup_not_operator",
+        "{}",
+        res.body
+    );
+    let calls = std::fs::read_to_string(dir.join("serve-calls.log")).unwrap_or_default();
+    assert!(
+        !calls.lines().any(|l| l.starts_with("--bg")),
+        "calls: {calls}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn remote_access_reports_not_operator() {
+    let (app, _state, dir) = app_with_fake_tailscale().await;
+    sign_in_fake(&dir);
+    let _ = std::fs::remove_file(dir.join("operator"));
+    let res = get(&app, "/remote-access").await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["steps"]["operator"], false, "{}", res.body);
     let _ = std::fs::remove_dir_all(&dir);
 }

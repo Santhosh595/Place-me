@@ -31,6 +31,10 @@ pub struct PhoneSteps {
     pub tailscale_installed: bool,
     pub tailscale_signed_in: bool,
     pub serve_published: bool,
+    /// This OS user may write serve config (`tailscale debug prefs`
+    /// OperatorUser matches). Without it serve commands fail Access
+    /// denied — measured live 2026-12-07.
+    pub operator: bool,
     pub frontend_port: Option<u16>,
     pub serve_port: Option<u16>,
     pub device_name: Option<String>,
@@ -51,6 +55,7 @@ impl Default for PhoneSteps {
             tailscale_installed: false,
             tailscale_signed_in: false,
             serve_published: false,
+            operator: false,
             frontend_port: None,
             serve_port: None,
             device_name: None,
@@ -330,6 +335,19 @@ pub async fn probe(state: &AppState) -> PhoneSteps {
         (Some(serve), Some(front)) if serve == front
     );
 
+    // Operator check: `debug prefs` prints OperatorUser ("" when unset).
+    // Only meaningful once installed; a prefs failure is "unknown", which
+    // the UI renders as couldn't-check rather than not-operator.
+    steps.operator = match run_capture(&bin, &["debug", "prefs"], PROBE_TIMEOUT).await {
+        Ok(raw) => parse_operator_user(&raw)
+            .map(|user| user == current_username())
+            .unwrap_or(false),
+        Err(_) => {
+            steps.unknown.push("operator".to_string());
+            false
+        }
+    };
+
     if !steps.tailscale_signed_in {
         if let Some(dir) = data_dir.as_deref() {
             if let Ok(text) = std::fs::read_to_string(dir.join("tailscale-login.log")) {
@@ -389,6 +407,24 @@ pub fn routes() -> Router<AppState> {
         .route("/remote-access/login", post(login))
         .route("/remote-access/publish", post(publish))
         .route("/remote-access/unpublish", post(unpublish))
+        .route("/remote-access/allow-operator", post(allow_operator))
+}
+
+/// `OperatorUser` from `tailscale debug prefs` JSON. Empty string when no
+/// operator is set; `None` when the output does not parse as prefs JSON.
+pub fn parse_operator_user(raw: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(raw).ok()?;
+    let user = value.get("OperatorUser")?.as_str()?;
+    Some(user.to_string())
+}
+
+/// The OS user this server runs as. Env first (cheap, portable); the
+/// comparison against OperatorUser only needs consistency with how
+/// `tailscale set --operator` was invoked (same env on this machine).
+pub fn current_username() -> String {
+    std::env::var("USER")
+        .or_else(|_| std::env::var("USERNAME"))
+        .unwrap_or_default()
 }
 
 fn conflict(state: &AppState, message: impl std::fmt::Display, code: &'static str) -> ApiError {
@@ -453,6 +489,32 @@ fn open_log(dir: &Path, name: &str, truncate: bool) -> Result<std::fs::File, Str
         opts.append(true);
     }
     opts.open(dir.join(name)).map_err(|e| e.to_string())
+}
+
+/// Elevated operator grant for this platform. Pure construction, like
+/// `install_command`. Linux: `pkexec tailscale set --operator=<user>`
+/// (the binary resolves through the same chain as probes). Windows:
+/// elevated PowerShell running the resolved tailscale.exe.
+fn operator_command(bin: &Path, user: &str) -> InstallCommand {
+    #[cfg(target_os = "windows")]
+    {
+        let script = format!(
+            "Start-Process '{exe}' -Verb RunAs -Wait -ArgumentList 'set','--operator={user}'",
+            exe = bin.display(),
+        );
+        InstallCommand {
+            program: PathBuf::from("powershell.exe"),
+            script,
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (bin, user);
+        InstallCommand {
+            program: PathBuf::from("pkexec"),
+            script: String::new(),
+        }
+    }
 }
 
 async fn spawn_detached(
@@ -711,6 +773,13 @@ fn require_published_guards(state: &AppState, steps: &PhoneSteps) -> ApiResult<(
             "phone_setup_not_signed_in",
         ));
     }
+    if !steps.operator {
+        return Err(conflict(
+            state,
+            "This OS user may not publish yet (Tailscale operator not set). Use Allow publishing permission below — it asks your computer for permission once.",
+            "phone_setup_not_operator",
+        ));
+    }
     Ok(())
 }
 
@@ -804,4 +873,110 @@ async fn unpublish(State(state): State<AppState>) -> ApiResult<Json<crate::route
         authenticated_required: steps.password,
         steps,
     }))
+}
+
+async fn allow_operator(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAccepted>> {
+    let steps = probe(&state).await;
+    if !steps.tailscale_installed {
+        return Err(conflict(
+            &state,
+            format!("Tailscale is not installed yet. {}", manual_install_hint()),
+            "phone_setup_not_installed",
+        ));
+    }
+    if steps.operator {
+        return Ok(Json(accepted(
+            run_id(&state),
+            "This user may already publish (Tailscale operator is set).",
+        )));
+    }
+    let user = current_username();
+    if user.is_empty() {
+        return Err(conflict(
+            &state,
+            "Could not tell which OS user this server runs as. Run `tailscale set --operator=<your-user>` in a terminal instead.",
+            "phone_setup_operator_unknown_user",
+        ));
+    }
+    let dir = data_dir_required(&state)?;
+    let _ = std::fs::create_dir_all(&dir);
+    let log = open_log(&dir, INSTALL_LOG, false)
+        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    let bin = tailscale_bin(&state);
+    let cmd = operator_command(&bin, &user);
+
+    #[cfg(not(target_os = "windows"))]
+    if std::process::Command::new("pkexec")
+        .arg("--version")
+        .output()
+        .is_err()
+    {
+        return Err(conflict(
+            &state,
+            "No graphical elevation helper (pkexec) on this system. Run `sudo tailscale set --operator=$USER` in a terminal, then reopen Settings.",
+            "phone_setup_no_elevation",
+        ));
+    }
+
+    let mut child = if cfg!(windows) {
+        spawn_detached(
+            &cmd.program,
+            &[
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                &cmd.script,
+            ],
+            Some(&dir),
+            log,
+        )
+        .await
+    } else {
+        spawn_detached(
+            &cmd.program,
+            &[
+                bin.to_string_lossy().as_ref(),
+                "set",
+                &format!("--operator={user}"),
+            ],
+            Some(&dir),
+            log,
+        )
+        .await
+    }
+    .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+
+    let progress_dir = dir.clone();
+    let progress_id = run_id(&state);
+    let task_progress_id = progress_id.clone();
+    tokio::spawn(async move {
+        match tokio::time::timeout(INSTALL_TIMEOUT, child.wait()).await {
+            Ok(Ok(status)) if status.success() => {
+                write_progress(
+                    &progress_dir,
+                    &task_progress_id,
+                    "done",
+                    "operator",
+                    "Publishing permission granted.",
+                    "",
+                );
+            }
+            _ => {
+                write_progress(
+                    &progress_dir,
+                    &task_progress_id,
+                    "failed",
+                    "operator",
+                    "The permission prompt did not complete.",
+                    "see phone-setup.log in the data directory",
+                );
+            }
+        }
+    });
+
+    Ok(Json(accepted(
+        progress_id,
+        "Approve the permission prompt from your computer, then Publish will unlock here.",
+    )))
 }

@@ -265,7 +265,7 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  async function act(kind: "install" | "login" | "publish" | "unpublish") {
+  async function act(kind: "install" | "login" | "publish" | "unpublish" | "allow-operator") {
     if (busy) return;
     if (kind === "unpublish" && !window.confirm(
       "Turn off phone access? The public address stops working immediately, on this device and your phone.",
@@ -281,6 +281,9 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
         const r = await api.loginPhoneAccess();
         setNote(r.message);
         if (steps?.loginUrl) window.open(steps.loginUrl, "_blank", "noopener");
+      } else if (kind === "allow-operator") {
+        const r = await api.allowPhoneOperator();
+        setNote(r.message);
       } else if (kind === "publish") {
         await api.publishPhoneAccess();
         setNote("Published. Open the address below on your phone.");
@@ -331,6 +334,7 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
     installed: "whether Tailscale is installed",
     status: "your Tailscale sign-in",
     serve: "what is published",
+    operator: "whether this user may publish",
     frontend_port: "which port the frontend is on",
   };
 
@@ -405,8 +409,24 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
               }
             />
             <StepRow
+              done={Boolean(steps?.operator)}
+              title="4 · Allow publishing permission"
+              why="Tailscale requires this OS user to be an operator before Place Me can publish. This asks your computer for permission once."
+              action={
+                steps?.operator ? null : (
+                  <Button
+                    variant="outline"
+                    disabled={busy !== null || !steps?.tailscaleInstalled}
+                    onClick={() => void act("allow-operator")}
+                  >
+                    {busy === "allow-operator" ? "Waiting…" : "Allow permission"}
+                  </Button>
+                )
+              }
+            />
+            <StepRow
               done={Boolean(steps?.servePublished)}
-              title="4 · Publish this install"
+              title="5 · Publish this install"
               why={
                 steps?.frontendPort
                   ? `One click: publishes port ${steps.frontendPort} at your private address.`
@@ -420,7 +440,8 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
                       busy !== null ||
                       !steps?.password ||
                       !steps?.tailscaleInstalled ||
-                      !steps?.tailscaleSignedIn
+                      !steps?.tailscaleSignedIn ||
+                      !steps?.operator
                     }
                     onClick={() => void act("publish")}
                   >
@@ -431,7 +452,7 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
             />
             <StepRow
               done={ready}
-              title="5 · On your phone"
+              title="6 · On your phone"
               why="Install the Tailscale app, sign in with the same account, keep its VPN on, then open the address. The server cannot detect the phone — this step is yours to confirm by opening it."
               action={null}
             />
