@@ -719,6 +719,9 @@ struct InstallCommand {
 /// Proven live on Linux Mint 22.3 / Ubuntu noble (see REMOTE_ACCESS.md):
 /// noarmor keyring file + `[signed-by=…]` repo line — `apt` silently
 /// ignores a bare keyring file, and `.sources` files 404 upstream.
+/// Only called from the non-Windows branch of `install_command`; without
+/// this gate it is dead code on Windows and fails `-D warnings` there.
+#[cfg(not(target_os = "windows"))]
 fn linux_install_script() -> String {
     "set -e\n\
 curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg | tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null\n\
