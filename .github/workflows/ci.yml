@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.82
+      - uses: dtolnay/rust-toolchain@1.120
       - run: cargo check --workspace --all-targets
 
   # Windows keeps its dedicated job: the exercised desktop path is Linux,
