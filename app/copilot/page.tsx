@@ -553,10 +553,6 @@ export default function CopilotPage() {
   const result =
     run?.status === "done" ? (run.output?.content ?? "").trim() : "";
   const resultModel = run?.output?.model ?? run?.model ?? null;
-  const toolCallCount = steps.reduce(
-    (n, s) => n + (s.kind === "tool" ? 1 : (s.toolCalls?.length ?? 0)),
-    0,
-  );
   // Sources: server-collected cited URLs, with client-side fallback for old runs.
   const citedUrls = useMemo(() => {
     const serverSources = run?.output?.sources ?? [];

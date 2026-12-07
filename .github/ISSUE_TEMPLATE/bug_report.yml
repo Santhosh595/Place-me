@@ -1,0 +1,30 @@
+name: Bug report
+description: Something behaves incorrectly
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Exact steps to reproduce, expected vs actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "e.g. Ubuntu 24.04, Windows 11, macOS 15"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: "Redact tokens and personal details before pasting."
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security-related?
+      options:
+        - label: "This looks like a security issue — I am reporting privately per SECURITY.md instead"

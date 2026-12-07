@@ -11,7 +11,7 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 ![Rust](https://img.shields.io/badge/rust-1.82%2B-orange.svg)
 ![Node.js](https://img.shields.io/badge/node-20%20LTS-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)
-[![Windows CI](https://github.com/Santhosh595/place-me/actions/workflows/windows.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/windows.yml)
+[![CI](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml)
 
 </div>
 
@@ -393,7 +393,9 @@ PLACE_ME_BASE=http://127.0.0.1:3000 npm run check:smoke
 
 Measured results and honest gaps (e.g. the Windows installer path) live in
 [`docs/TESTING.md`](docs/TESTING.md). Hold new work to the same standard:
-report what you actually ran, label anything not exercised as such.
+report what you actually ran, label anything not exercised as such. CI runs
+the same gate on Linux (including an MSRV 1.82 compile check) plus a native
+Windows build — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Project structure
 
@@ -490,8 +492,9 @@ contributors.
 - **Single-user by design** — local screen lock only; no remote key
   management, no password recovery beyond deleting `app-lock.json`.
 - **Scanned-PDF OCR** needs Tesseract + Poppler on `PATH` (not bundled).
-- **Windows installer** is covered by CI builds but has not been exercised
-  end-to-end on a Windows machine here. Linux is the exercised desktop path.
+- **Windows installer** has not been exercised end-to-end on a Windows machine
+  here (CI compiles the native binary; the PowerShell launcher/updater are
+  code-reviewed). Linux is the exercised desktop path.
 
 ## License
 

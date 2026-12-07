@@ -1,0 +1,23 @@
+name: New connector / source
+description: Propose a new public data source
+title: "[Connector] "
+labels: [connector]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Source name and homepage
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: Public API or page shape
+      description: "URL pattern, auth (none/key), rate limits, and whether robots.txt permits fetching. Link documentation."
+    validations:
+      required: true
+  - type: textarea
+    id: fields
+    attributes:
+      label: Fields you need
+      description: "Title, organizer, URL, deadline, location, skills — whatever the source actually provides."

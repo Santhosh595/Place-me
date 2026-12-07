@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Fast Linux gate on every push/PR: format, clippy, full Rust tests,
+# TypeScript, ESLint and the production build. This is the same set
+# `cargo xtask verify` runs, plus the frontend checks, so a red run
+# here means the same red run locally.
+jobs:
+  linux:
+    name: Linux (verify + frontend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: cargo xtask verify
+      - run: npm run typecheck
+      - run: npx eslint app components lib
+      - run: npm run build
+        env:
+          PLACE_ME_API_ORIGIN: http://127.0.0.1:4000
+
+  # The MSRV floor (Cargo.toml rust-version = 1.82). `check` only proves
+  # the floor still compiles; tests run on stable above.
+  msrv:
+    name: MSRV 1.82
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.82
+      - run: cargo check --workspace --all-targets
+
+  # Windows keeps its dedicated job: the exercised desktop path is Linux,
+  # but native Windows compile/link regressions must fail loudly here.
+  windows:
+    name: Windows (native build)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: cargo build --release -p place-me-cli

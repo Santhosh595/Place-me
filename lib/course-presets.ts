@@ -21,7 +21,6 @@ export interface CoursePreset {
   terms: readonly string[];
 }
 
-/* eslint-disable */
 // @generated — crates/core/src/courses.rs is the source of truth.
 
 export const COURSE_PRESETS: readonly CoursePreset[] = [

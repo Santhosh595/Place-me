@@ -14,7 +14,6 @@
  * same defect in new clothes, so the copy has an owner.
  */
 
-/* eslint-disable */
 // @generated — crates/core/src/location.rs is the source of truth.
 export const INDIA_MARKERS: readonly string[] = [
     "bangalore", "bengaluru", "bangaluru", "delhi", "mumbai", "hyderabad",

@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose an improvement that belongs in the existing app
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: "What job are you trying to get done? One app, one database — please place the feature inside the existing surface."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: "Smallest useful version first."
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
