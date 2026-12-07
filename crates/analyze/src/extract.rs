@@ -132,7 +132,13 @@ pub async fn extract(bytes: &[u8], kind: Detected) -> Result<Extracted, ExtractE
             let from_tool = match run("pdftotext", &["-q", "-layout", "-", "-"], bytes).await {
                 Ok(Some(text)) => text,
                 Ok(None) => String::new(),
+                // Missing binary *and* parse failure (some builds reject stdin
+                // `-`) both mean "no text layer from this tool": fall through
+                // to OCR / lopdf instead of failing the whole extraction.
                 Err(ExtractError::ToolMissing { tool: "pdftotext" }) => String::new(),
+                Err(ExtractError::Failed {
+                    tool: "pdftotext", ..
+                }) => String::new(),
                 Err(error) => return Err(error),
             };
             let from_lopdf = lopdf_text(bytes);
@@ -600,7 +606,12 @@ mod tests {
             }
             // A bare environment without tesseract or poppler is not a failure of
             // the multi-page logic; the tool-missing path is tested separately.
+            // Some CI runners ship poppler builds that reject stdin input, which
+            // surfaces as Failed{pdftoppm} rather than ToolMissing - same thing.
             Err(ExtractError::ToolMissing { .. }) => {}
+            Err(ExtractError::Failed {
+                tool: "pdftoppm", ..
+            }) => {}
             Err(error) => panic!("multi-page OCR failed: {error}"),
         }
     }

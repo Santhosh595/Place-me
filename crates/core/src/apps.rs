@@ -120,10 +120,7 @@ pub fn is_safe_scheme(s: &str) -> bool {
         return false;
     }
     let lower = scheme.to_ascii_lowercase();
-    if lower == "javascript" || lower == "data" || lower == "file" || lower == "vbscript" {
-        return false;
-    }
-    true
+    !(lower == "javascript" || lower == "data" || lower == "file" || lower == "vbscript")
 }
 
 /// The catalogue, embedded at build time from `data/apps.json`.
