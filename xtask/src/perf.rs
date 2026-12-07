@@ -66,10 +66,11 @@ impl Measurement {
 pub fn measure(label: &str, program: &str, args: &[&str], cwd: &Path) -> Measurement {
     let started = Instant::now();
 
-    let mut cmd = Command::new(program);
-    cmd.args(args).current_dir(cwd);
-
     // Capture rusage through `time`, which reports the whole child tree.
+    // `/usr/bin/time` is Unix-only: on Windows (CI) it does not exist, so
+    // spawning it failed every check instantly. There, run the command
+    // directly and report wall time only (cpu/rss stay 0.0 below).
+    #[cfg(unix)]
     let status = Command::new("/usr/bin/time")
         .arg("-f")
         .arg("%U %S %M")
@@ -77,6 +78,8 @@ pub fn measure(label: &str, program: &str, args: &[&str], cwd: &Path) -> Measure
         .args(args)
         .current_dir(cwd)
         .output();
+    #[cfg(not(unix))]
+    let status = Command::new(program).args(args).current_dir(cwd).output();
 
     let wall = started.elapsed().as_secs_f64();
 

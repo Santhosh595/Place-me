@@ -8,5 +8,3 @@ publish = false
 description = "Task runner: verify, perf and release tooling for Place Me."
 
 [dependencies]
-serde = { workspace = true, features = ["derive"] }
-serde_json.workspace = true
