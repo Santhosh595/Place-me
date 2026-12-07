@@ -229,6 +229,14 @@ export type RemoteAccess = {
   steps: PhoneSteps;
 };
 
+export type PhoneProgress = {
+  runId: string;
+  state: string;
+  phase: string;
+  message: string;
+  error: string;
+};
+
 export type PhoneActionAccepted = {
   started: boolean;
   runId: string;
@@ -1646,6 +1654,8 @@ export const api = {
 
   allowPhoneOperator: () =>
     request<PhoneActionAccepted>("/remote-access/allow-operator", { method: "POST" }),
+
+  phoneAccessProgress: () => request<PhoneProgress>("/remote-access/progress"),
 
   heatmap: (range = "180d") => request<Heatmap>(`/progress/heatmap?range=${range}`),
 

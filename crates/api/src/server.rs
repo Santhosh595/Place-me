@@ -131,7 +131,7 @@ fn refuse_open_remote(
     state: &crate::state::AppState,
     config: &place_me_core::config::Config,
 ) -> Result<(), ServeError> {
-    if config.public_origin.is_none() {
+    if state.effective_public_origin().is_none() {
         return Ok(());
     }
     let has_key = config
@@ -359,6 +359,17 @@ mod tests {
         let state =
             crate::state::AppState::new(std::sync::Arc::new(local.clone()), state.pool.clone());
         assert!(refuse_open_remote(&state, &local).is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_wizard_origin_without_any_auth_is_refused_at_boot() {
+        // C1: the persisted wizard origin must trip the same boot refusal
+        // as a config origin, even when boot config has none.
+        let pool = place_me_db::pool::open_in_memory().await.expect("db");
+        let config = place_me_core::config::Config::default();
+        let state = crate::state::AppState::new(std::sync::Arc::new(config.clone()), pool);
+        state.set_public_origin(Some("https://pc.example.ts.net".into()));
+        assert!(refuse_open_remote(&state, &config).is_err());
     }
 
     #[tokio::test]

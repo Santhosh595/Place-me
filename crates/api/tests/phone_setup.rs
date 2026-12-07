@@ -3,8 +3,8 @@
 //! until `phone_setup` exists — that compile failure IS the red step.
 
 use place_me_api::phone_setup::{
-    frontend_port, parse_login_url, parse_serve_status, parse_status_json, read_persisted_origin,
-    write_persisted_origin,
+    frontend_port, parse_login_url, parse_serve_status, parse_serve_status_for, parse_status_json,
+    read_persisted_origin, write_persisted_origin,
 };
 
 const STATUS_JSON: &str = r#"{
@@ -104,4 +104,48 @@ fn persisted_origin_round_trips_and_clears() {
     write_persisted_origin(&dir, None).expect("clear");
     assert_eq!(read_persisted_origin(&dir), None);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn persisted_origin_rejects_unvalidated_values() {
+    let dir = temp_dir("origin-invalid");
+    // write directly: write_persisted_origin validates on the way in after
+    // the fix; plant raw files to prove the loader rejects junk.
+    for junk in [
+        "not a url",
+        "ftp://pc.example.ts.net",
+        "https://pc.example.ts.net/path",
+        "https://pc.example.ts.net/?x=1",
+        "https://pc.example.ts.net#frag",
+        "https://",
+        "https://user:pass@pc.example.ts.net",
+    ] {
+        std::fs::write(
+            dir.join("public-origin.json"),
+            format!(r#"{{"origin":"{junk}"}}"#),
+        )
+        .expect("plant junk");
+        assert_eq!(
+            read_persisted_origin(&dir),
+            None,
+            "junk origin must be rejected: {junk}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn serve_json_matches_only_named_device_host() {
+    let json = r#"{"Web":{
+      "other.tailnet.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}},
+      "pc.tailnet.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3100"}}}
+    }}"#;
+    assert_eq!(
+        parse_serve_status_for(json, Some("pc.tailnet.ts.net")),
+        Some(3100)
+    );
+    assert_eq!(
+        parse_serve_status_for(json, Some("missing.tailnet.ts.net")),
+        None
+    );
 }

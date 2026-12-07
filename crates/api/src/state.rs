@@ -56,6 +56,15 @@ pub struct AppState {
     /// explicitly cleared — distinct because a persisted origin must be
     /// able to disappear at runtime without editing boot config.
     pub public_origin_override: Arc<std::sync::RwLock<Option<Option<String>>>>,
+    /// Live phone-setup children (login/install/operator), keyed by phase.
+    /// Holding the handles lets a new attempt kill/reap the old child
+    /// instead of orphaning it (review I1/I6).
+    pub phone_children:
+        Arc<std::sync::Mutex<std::collections::HashMap<String, tokio::process::Child>>>,
+    /// Login dedupe flag: set before spawn, cleared by the supervisor on
+    /// reap/timeout. Separate from the child map so the second-click
+    /// check never races handle registration.
+    pub login_running: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AppState {
@@ -73,6 +82,8 @@ impl AppState {
             data_dir: None,
             tailscale_bin: None,
             public_origin_override: Arc::new(std::sync::RwLock::new(None)),
+            phone_children: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            login_running: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             lock: Arc::new(std::sync::Mutex::new(crate::app_lock::AppLock::default())),
             http: reqwest::Client::builder()
                 // Bound the connect phase so a dead upstream fails in seconds rather

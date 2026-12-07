@@ -116,6 +116,7 @@ pub(crate) async fn run_capture(
         tokio::process::Command::new(program)
             .args(args)
             .stdin(Stdio::null())
+            .kill_on_drop(true)
             .output(),
     )
     .await
@@ -150,11 +151,26 @@ pub fn parse_status_json(raw: &str) -> Option<(String, String)> {
 /// The local port `tailscale serve status` proxies to, from either its
 /// `--json` form or its text form (`|-- / proxy http://127.0.0.1:3000`).
 /// This only reports; `probe` decides published-ness by comparing ports.
+/// Kept for fixtures/back-compat; probe uses the host-aware variant.
 pub fn parse_serve_status(raw: &str) -> Option<u16> {
+    parse_serve_status_for(raw, None)
+}
+
+/// Host-aware serve parsing (I8): in JSON, only the handler registered
+/// for this device's DNS name counts — another host on the same port is
+/// not our publish. With no device name yet, any host is reported (the
+/// caller cannot yet judge published-ness honestly).
+pub fn parse_serve_status_for(raw: &str, device: Option<&str>) -> Option<u16> {
     if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw) {
         if let Some(web) = value.get("Web").and_then(|w| w.as_object()) {
-            for (_, host) in web {
-                if let Some(proxy) = host
+            for (host, cfg) in web {
+                if let Some(dev) = device {
+                    let bare = host.split(':').next().unwrap_or(host);
+                    if bare != dev {
+                        continue;
+                    }
+                }
+                if let Some(proxy) = cfg
                     .get("Handlers")
                     .and_then(|h| h.get("/"))
                     .and_then(|h| h.get("Proxy"))
@@ -174,6 +190,18 @@ pub fn parse_serve_status(raw: &str) -> Option<u16> {
             .strip_prefix("|-- / proxy ")
             .or_else(|| line.strip_prefix("proxy "))
         {
+            if let Some(dev) = device {
+                // Text form has no per-host sections we can trust beyond
+                // the header line; require the device name to appear in
+                // the header preceding the proxy line.
+                let header_ok = raw
+                    .lines()
+                    .take_while(|l| !l.trim().starts_with("proxy") && !l.trim().starts_with("|--"))
+                    .any(|l| l.contains(dev));
+                if !header_ok {
+                    return None;
+                }
+            }
             if let Some(port) = proxy_port(rest.trim()) {
                 return Some(port);
             }
@@ -231,7 +259,17 @@ pub fn read_persisted_origin(data_dir: &Path) -> Option<String> {
     let raw = std::fs::read_to_string(origin_path(data_dir)).ok()?;
     let value: serde_json::Value = serde_json::from_str(&raw).ok()?;
     let origin = value.get("origin")?.as_str()?.trim();
-    if origin.is_empty() {
+    // validate_public_origin checks scheme/host/path/query/fragment; an
+    // authority carrying credentials is still not a bare origin.
+    let has_credentials = origin
+        .split("://")
+        .nth(1)
+        .map(|rest| rest.split('/').next().unwrap_or("").contains('@'))
+        .unwrap_or(false);
+    if origin.is_empty()
+        || has_credentials
+        || place_me_core::config::validate_public_origin(origin).is_err()
+    {
         None
     } else {
         Some(origin.to_string())
@@ -326,7 +364,15 @@ pub async fn probe(state: &AppState) -> PhoneSteps {
         Err(_) => run_capture(&bin, &["serve", "status"], PROBE_TIMEOUT).await,
     };
     match serve_raw {
-        Ok(raw) => steps.serve_port = parse_serve_status(&raw),
+        Ok(raw) => {
+            steps.serve_port = parse_serve_status_for(&raw, steps.device_name.as_deref());
+            if steps.serve_port.is_none()
+                && !raw.trim().is_empty()
+                && !raw.contains("No serve config")
+            {
+                steps.unknown.push("serve".to_string());
+            }
+        }
         Err(_) => steps.unknown.push("serve".to_string()),
     }
 
@@ -339,9 +385,24 @@ pub async fn probe(state: &AppState) -> PhoneSteps {
     // Only meaningful once installed; a prefs failure is "unknown", which
     // the UI renders as couldn't-check rather than not-operator.
     steps.operator = match run_capture(&bin, &["debug", "prefs"], PROBE_TIMEOUT).await {
-        Ok(raw) => parse_operator_user(&raw)
-            .map(|user| user == current_username())
-            .unwrap_or(false),
+        Ok(raw) => match parse_operator_user(&raw) {
+            Some(user) => {
+                let current = current_username();
+                if user.is_empty() {
+                    // Explicitly unset in prefs: a real "not operator".
+                    false
+                } else if current.is_empty() {
+                    steps.unknown.push("operator".to_string());
+                    false
+                } else {
+                    usernames_match(&user, &current)
+                }
+            }
+            None => {
+                steps.unknown.push("operator".to_string());
+                false
+            }
+        },
         Err(_) => {
             steps.unknown.push("operator".to_string());
             false
@@ -408,6 +469,7 @@ pub fn routes() -> Router<AppState> {
         .route("/remote-access/publish", post(publish))
         .route("/remote-access/unpublish", post(unpublish))
         .route("/remote-access/allow-operator", post(allow_operator))
+        .route("/remote-access/progress", axum::routing::get(progress))
 }
 
 /// `OperatorUser` from `tailscale debug prefs` JSON. Empty string when no
@@ -425,6 +487,15 @@ pub fn current_username() -> String {
     std::env::var("USER")
         .or_else(|_| std::env::var("USERNAME"))
         .unwrap_or_default()
+}
+
+/// Case-insensitive username comparison, ignoring a Windows domain prefix
+/// (`DOMAIN\user`) on either side. Tailscale stores the bare OS user.
+pub fn usernames_match(a: &str, b: &str) -> bool {
+    fn tail(s: &str) -> &str {
+        s.rsplit('\\').next().unwrap_or(s)
+    }
+    tail(a).eq_ignore_ascii_case(tail(b))
 }
 
 fn conflict(state: &AppState, message: impl std::fmt::Display, code: &'static str) -> ApiError {
@@ -448,6 +519,35 @@ fn accepted(run_id: String, message: impl Into<String>) -> PhoneActionAccepted {
     }
 }
 
+/// Register a running phone-setup child. Returns the evicted child, if
+/// any, so the caller can kill/reap it before spawning a competitor.
+fn register_child(
+    state: &AppState,
+    phase: &str,
+    child: tokio::process::Child,
+) -> Option<tokio::process::Child> {
+    match state.phone_children.lock() {
+        Ok(mut map) => map.insert(phase.to_string(), child),
+        Err(_) => None,
+    }
+}
+
+fn child_running(state: &AppState, phase: &str) -> bool {
+    match state.phone_children.lock() {
+        Ok(mut map) => match map.get_mut(phase) {
+            Some(child) => matches!(child.try_wait(), Ok(None)),
+            None => false,
+        },
+        Err(_) => false,
+    }
+}
+
+/// PowerShell single-quote escaping: double embedded apostrophes.
+#[allow(dead_code)] // exercised by the Windows command builders
+fn ps_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "''"))
+}
+
 fn data_dir_required(state: &AppState) -> ApiResult<PathBuf> {
     data_dir_of(state).ok_or_else(|| {
         conflict(
@@ -456,6 +556,45 @@ fn data_dir_required(state: &AppState) -> ApiResult<PathBuf> {
             "phone_setup_no_data_dir",
         )
     })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneProgress {
+    pub run_id: String,
+    pub state: String,
+    pub phase: String,
+    pub message: String,
+    pub error: String,
+}
+
+fn read_progress(dir: &Path) -> PhoneProgress {
+    let fallback = || PhoneProgress {
+        run_id: String::new(),
+        state: "idle".to_string(),
+        phase: "idle".to_string(),
+        message: "No phone setup action has run yet.".to_string(),
+        error: String::new(),
+    };
+    let Ok(raw) = std::fs::read_to_string(dir.join(PROGRESS_FILE)) else {
+        return fallback();
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return fallback();
+    };
+    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let st = s("state");
+    PhoneProgress {
+        run_id: s("runId"),
+        state: if st.is_empty() {
+            "idle".to_string()
+        } else {
+            st
+        },
+        phase: s("phase"),
+        message: s("message"),
+        error: s("error"),
+    }
 }
 
 fn write_progress(
@@ -498,9 +637,11 @@ fn open_log(dir: &Path, name: &str, truncate: bool) -> Result<std::fs::File, Str
 fn operator_command(bin: &Path, user: &str) -> InstallCommand {
     #[cfg(target_os = "windows")]
     {
+        let exe = ps_quote(&bin.to_string_lossy());
         let script = format!(
-            "Start-Process '{exe}' -Verb RunAs -Wait -ArgumentList 'set','--operator={user}'",
-            exe = bin.display(),
+            "Start-Process {exe} -Verb RunAs -Wait -ArgumentList 'set',{op}",
+            exe = exe,
+            op = ps_quote(&format!("--operator={user}")),
         );
         InstallCommand {
             program: PathBuf::from("powershell.exe"),
@@ -542,16 +683,18 @@ fn install_command(dir: &Path) -> InstallCommand {
     #[cfg(target_os = "windows")]
     {
         let msi = dir.join("tailscale-setup.msi");
-        // Download (SSRF-checked, exact host allowlist), verify signer,
-        // then elevate. PowerShell does the I/O; argv stays shell-free.
+        let url = WINDOWS_MSI_URL;
+        let msi_q = ps_quote(&msi.to_string_lossy());
+        let url_q = ps_quote(url);
+        // Download (exact host allowlist), verify signer, then elevate.
         let script = format!(
-            "if ([uri]::new('{url}').Host -ne 'pkgs.tailscale.com') {{ throw 'unexpected MSI host' }}; \
-             Invoke-WebRequest -Uri '{url}' -OutFile '{msi}'; \
-             $sig = Get-AuthenticodeSignature '{msi}'; \
+            "if ([uri]::new({url_q}).Host -ne 'pkgs.tailscale.com') {{ throw 'unexpected MSI host' }}; \
+             Invoke-WebRequest -Uri {url_q} -OutFile {msi_q}; \
+             $sig = Get-AuthenticodeSignature {msi_q}; \
              if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike '*Tailscale*') {{ throw 'MSI signature check failed' }}; \
-             Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList '/i','{msi}','/quiet','/norestart'",
-            url = WINDOWS_MSI_URL,
-            msi = msi.display(),
+             Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList '/i',{msi_q},'/quiet','/norestart'",
+            url_q = url_q,
+            msi_q = msi_q,
         );
         InstallCommand {
             program: PathBuf::from("powershell.exe"),
@@ -632,6 +775,13 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
         let _ = std::fs::set_permissions(&script_path, std::fs::Permissions::from_mode(0o755));
     }
 
+    if child_running(&state, "installing") {
+        return Err(conflict(
+            &state,
+            "An install is already running. Wait for it to finish, then check the wizard again.",
+            "phone_setup_install_running",
+        ));
+    }
     let id = run_id(&state);
     write_progress(
         &dir,
@@ -641,10 +791,10 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
         "Installing Tailscale…",
         "",
     );
-    let log = open_log(&dir, INSTALL_LOG, false)
+    let log = open_log(&dir, INSTALL_LOG, true)
         .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
 
-    let mut child = if cfg!(windows) {
+    let child = if cfg!(windows) {
         spawn_detached(
             &cmd.program,
             &[
@@ -669,6 +819,19 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
     }
     .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
 
+    if let Some(mut old) = register_child(&state, "installing", child) {
+        let _ = old.kill().await;
+        let _ = old.wait().await;
+    }
+    let mut child = match state.phone_children.lock() {
+        Ok(mut map) => map.remove("installing").expect("just registered"),
+        Err(_) => {
+            return Err(ApiError::new(
+                Error::Internal("internal state lock poisoned".into()),
+                state.environment,
+            ))
+        }
+    };
     // Await in the background: the progress file reports done/failed, and
     // the next status probe (installed flips true) is the real signal.
     let progress_dir = dir.clone();
@@ -696,12 +859,14 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
                 );
             }
             _ => {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
                 write_progress(
                     &progress_dir,
                     &progress_id,
                     "failed",
                     "installing",
-                    "The installer timed out.",
+                    "The installer timed out and was stopped.",
                     "see phone-setup.log in the data directory",
                 );
             }
@@ -741,10 +906,57 @@ async fn login(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAccep
     // be presented as current.
     let log = open_log(&dir, LOGIN_LOG, true)
         .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    if state
+        .login_running
+        .swap(true, std::sync::atomic::Ordering::SeqCst)
+    {
+        return Err(conflict(
+            &state,
+            "A sign-in attempt is already running. Finish it (or wait for it to time out), then try again.",
+            "phone_setup_login_running",
+        ));
+    }
     let bin = tailscale_bin(&state);
-    spawn_detached(&bin, &["up"], Some(&dir), log)
-        .await
-        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    let _child = match spawn_detached(&bin, &["up"], Some(&dir), log).await {
+        Ok(c) => c,
+        Err(e) => {
+            state
+                .login_running
+                .store(false, std::sync::atomic::Ordering::SeqCst);
+            return Err(ApiError::new(Error::Internal(e), state.environment));
+        }
+    };
+    if let Some(mut old) = register_child(&state, "login", _child) {
+        let _ = old.kill().await;
+        let _ = old.wait().await;
+    }
+    // Keep the handle registered for the dedupe window; detach a
+    // supervisor that owns a clone of the slot: it takes the child out,
+    // waits (killing at the 5-minute ceiling), then hands it back is
+    // unnecessary — removal already freed the slot for the next attempt
+    // only after exit. To keep dedupe honest we instead poll: take the
+    // child, wait, and re-check. Simpler and send-safe:
+    let slot_state = state.clone();
+    tokio::spawn(async move {
+        // Take ownership without holding the lock across awaits.
+        let child = slot_state
+            .phone_children
+            .lock()
+            .ok()
+            .and_then(|mut m| m.remove("login"));
+        if let Some(mut child) = child {
+            if tokio::time::timeout(std::time::Duration::from_secs(300), child.wait())
+                .await
+                .is_err()
+            {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
+            }
+        }
+        slot_state
+            .login_running
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+    });
     Ok(Json(accepted(
         run_id(&state),
         "Sign-in started. A Tailscale sign-in link will appear here in a moment — open it, sign in, and this page will update itself.",
@@ -833,17 +1045,20 @@ async fn publish(State(state): State<AppState>) -> ApiResult<Json<crate::routes:
             state.environment,
         ));
     };
-    let origin = format!("https://{dns}");
-    if let Err(why) = place_me_core::config::validate_public_origin(&origin) {
+    let derived = format!("https://{dns}");
+    if let Err(why) = place_me_core::config::validate_public_origin(&derived) {
         return Err(ApiError::new(Error::Internal(why), state.environment));
     }
-
-    // Env-managed origins apply live only (the file would be overridden);
-    // the status payload's originSource tells the UI which case this is.
-    if !env_managed_origin() {
-        write_persisted_origin(&dir, Some(&origin))
+    // I3: when the environment manages the origin, it is authoritative —
+    // applying a derived DNS live would diverge from what a restart loads.
+    // Reuse it verbatim and write nothing.
+    let origin = if env_managed_origin() {
+        state.config.public_origin.clone().unwrap_or(derived)
+    } else {
+        write_persisted_origin(&dir, Some(&derived))
             .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
-    }
+        derived
+    };
     state.set_public_origin(Some(origin));
 
     let fresh = crate::phone_setup::probe(&state).await;
@@ -859,12 +1074,51 @@ async fn publish(State(state): State<AppState>) -> ApiResult<Json<crate::routes:
 async fn unpublish(State(state): State<AppState>) -> ApiResult<Json<crate::routes::RemoteAccess>> {
     let dir = data_dir_required(&state)?;
     let bin = tailscale_bin(&state);
-    // `serve reset` removes every serve config (verified on CLI 1.106);
-    // failure here (e.g. never published) must not block the cleanup below.
-    let _ = run_capture(&bin, &["serve", "reset"], PUBLISH_TIMEOUT).await;
-    if !env_managed_origin() {
-        let _ = write_persisted_origin(&dir, None);
+    let before = probe(&state).await;
+    if before.tailscale_installed
+        && !before.operator
+        && !before.unknown.iter().any(|u| u == "operator")
+    {
+        return Err(conflict(
+            &state,
+            "This OS user may not manage publishing yet (Tailscale operator not set). Use Allow publishing permission below, then turn phone access off.",
+            "phone_setup_not_operator",
+        ));
     }
+    // `serve reset` removes every serve config (verified on CLI 1.106).
+    // Its result is load-bearing: if it denies, Serve stays up and we must
+    // not clear config or claim "off" (C2 — the measured false-success).
+    if before.tailscale_installed {
+        run_capture(&bin, &["serve", "reset"], PUBLISH_TIMEOUT)
+            .await
+            .map_err(|e| {
+                ApiError::new(
+                    Error::Internal(format!(
+                        "Tailscale Serve was not turned off ({e}). Phone access is still published; grant publishing permission below and try again."
+                    )),
+                    state.environment,
+                )
+                .with_status(StatusCode::CONFLICT)
+                .with_code("phone_setup_reset_failed")
+            })?;
+        let after = probe(&state).await;
+        if after.serve_port.is_some() {
+            return Err(conflict(
+                &state,
+                "Tailscale Serve is still publishing after the reset. Phone access was NOT turned off; check `tailscale serve status`.",
+                "phone_setup_reset_failed",
+            ));
+        }
+    }
+    if env_managed_origin() {
+        return Err(conflict(
+            &state,
+            "Serve is off, but the address is managed by PLACE_ME_PUBLIC_ORIGIN in your environment and will return on restart. Remove that variable (and restart) to fully turn phone access off.",
+            "phone_setup_env_managed",
+        ));
+    }
+    write_persisted_origin(&dir, None)
+        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
     state.set_public_origin(None);
     let steps = probe(&state).await;
     Ok(Json(crate::routes::RemoteAccess {
@@ -872,6 +1126,19 @@ async fn unpublish(State(state): State<AppState>) -> ApiResult<Json<crate::route
         public_origin: state.effective_public_origin(),
         authenticated_required: steps.password,
         steps,
+    }))
+}
+
+async fn progress(State(state): State<AppState>) -> ApiResult<Json<PhoneProgress>> {
+    Ok(Json(match data_dir_of(&state) {
+        Some(dir) => read_progress(&dir),
+        None => PhoneProgress {
+            run_id: String::new(),
+            state: "idle".to_string(),
+            phase: "idle".to_string(),
+            message: "No data directory is configured.".to_string(),
+            error: String::new(),
+        },
     }))
 }
 
@@ -900,7 +1167,7 @@ async fn allow_operator(State(state): State<AppState>) -> ApiResult<Json<PhoneAc
     }
     let dir = data_dir_required(&state)?;
     let _ = std::fs::create_dir_all(&dir);
-    let log = open_log(&dir, INSTALL_LOG, false)
+    let log = open_log(&dir, INSTALL_LOG, true)
         .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
     let bin = tailscale_bin(&state);
     let cmd = operator_command(&bin, &user);
@@ -963,12 +1230,14 @@ async fn allow_operator(State(state): State<AppState>) -> ApiResult<Json<PhoneAc
                 );
             }
             _ => {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
                 write_progress(
                     &progress_dir,
                     &task_progress_id,
                     "failed",
                     "operator",
-                    "The permission prompt did not complete.",
+                    "The permission prompt did not complete and was stopped.",
                     "see phone-setup.log in the data directory",
                 );
             }

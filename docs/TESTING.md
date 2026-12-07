@@ -155,7 +155,7 @@ and Windows), per `docs/superpowers/specs/2026-12-07-phone-access-wizard-design.
 
 | Area | Command | Result |
 |---|---|---|
-| Rust workspace | `cargo test --workspace` | **1525 passed, 0 failed** |
+| Rust workspace | `cargo test --workspace` | **1531 passed, 0 failed** |
 | Lint | `cargo clippy --workspace --all-targets -- -D warnings` | clean |
 | Format | `cargo fmt --all -- --check` | clean |
 | Frontend types | `npm run typecheck` | clean |

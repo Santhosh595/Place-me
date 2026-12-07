@@ -244,6 +244,7 @@ export function SecurityPanel() {
  */
 function PhoneAccess({ enabled }: { enabled: boolean }) {
   const remote = useResource(() => api.remoteAccess());
+  const progress = useResource(() => api.phoneAccessProgress());
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -256,10 +257,15 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
     steps?.password && steps?.tailscaleInstalled && steps?.tailscaleSignedIn && steps?.servePublished && origin,
   );
 
+  const setupRunning = progress.data?.state === "running";
+
   // Poll while setup is incomplete; stop the moment it is Ready.
   useEffect(() => {
     if (ready) return;
-    const timer = window.setInterval(() => remote.reload(), 3000);
+    const timer = window.setInterval(() => {
+      remote.reload();
+      progress.reload();
+    }, 3000);
     return () => window.clearInterval(timer);
     // remote.reload identity is stable in useResource; ready gates polling.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -375,11 +381,15 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
             <StepRow
               done={Boolean(steps?.tailscaleInstalled)}
               title="2 · Tailscale on this computer"
-              why="Free, private network from Tailscale. Installing will ask your computer for permission."
+              why={
+                setupRunning && progress.data?.phase === "installing"
+                  ? progress.data.message || "Installing Tailscale…"
+                  : "Free, private network from Tailscale. Installing will ask your computer for permission."
+              }
               action={
                 steps?.tailscaleInstalled ? null : (
-                  <Button variant="outline" disabled={busy !== null} onClick={() => void act("install")}>
-                    {busy === "install" ? "Installing…" : "Install"}
+                  <Button variant="outline" disabled={busy !== null || setupRunning} onClick={() => void act("install")}>
+                    {busy === "install" || setupRunning ? "Installing…" : "Install"}
                   </Button>
                 )
               }
@@ -460,6 +470,12 @@ function PhoneAccess({ enabled }: { enabled: boolean }) {
 
           {error ? <FormError>{error}</FormError> : null}
           {note ? <FormNotice>{note}</FormNotice> : null}
+          {progress.data?.state === "failed" ? (
+            <FormError>
+              {progress.data.message || "The last setup action failed."}
+              {progress.data.error ? ` ${progress.data.error}` : ""}
+            </FormError>
+          ) : null}
 
           {steps && steps.unknown.length > 0 ? (
             <p className="text-[11.5px] leading-relaxed text-ink-3">
