@@ -21,6 +21,8 @@
 //! service, no LLM call. A scam verdict the user cannot trace back to "this
 //! message asked for a fee, +45" is not a verdict they will act on.
 
+#![forbid(unsafe_code)]
+
 pub mod config;
 pub mod domain;
 pub mod llm;

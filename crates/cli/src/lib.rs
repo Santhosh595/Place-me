@@ -3,6 +3,8 @@
 //! Parsing lives here rather than in `main.rs` so it is testable without spawning a
 //! process, and so `--help` output and the actual accepted grammar cannot drift.
 
+#![forbid(unsafe_code)]
+
 use std::path::PathBuf;
 use std::sync::Arc;
 

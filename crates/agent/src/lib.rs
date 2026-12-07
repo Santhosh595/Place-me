@@ -171,6 +171,10 @@ impl Client {
         Self {
             http: reqwest::Client::builder()
                 .connect_timeout(Duration::from_secs(10))
+                // Total bound too: without it a provider that accepts the
+                // connection then stalls holds the call (and the run row)
+                // open indefinitely. Per-call timeouts still tighten this.
+                .timeout(Duration::from_secs(120))
                 .build()
                 .unwrap_or_default(),
         }

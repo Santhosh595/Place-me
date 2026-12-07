@@ -20,6 +20,12 @@
 //! whose input is personal documents, and it means a compromised database cannot
 //! be mined for other people's offer letters.
 
+// `deny`, not `forbid`: the egress tests below must mutate process env
+// (unsafe on Rust 2024) under ENV_LOCK, which needs one narrow allowance.
+// Everywhere else unsafe remains a hard error, and `-D warnings` in CI
+// keeps it that way.
+#![deny(unsafe_code)]
+
 pub mod extract;
 pub mod sniff;
 
@@ -257,6 +263,7 @@ mod low_confidence_tests {
 }
 
 #[cfg(test)]
+#[allow(unsafe_code)] // env mutation in tests only; serialised by ENV_LOCK below
 mod egress_tests {
     use super::*;
     use std::sync::Mutex;

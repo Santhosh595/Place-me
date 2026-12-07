@@ -209,7 +209,11 @@ fn matches_path(path: &str, pattern: &str) -> bool {
 async fn fetch_rules(origin: &str) -> Rules {
     let url = format!("{origin}/robots.txt");
 
-    let client = match reqwest::Client::builder()
+    // Safe resolver: the origin comes from a user-configured source URL, so a
+    // private/loopback target must be refused at resolve time, not just
+    // textually. A refusal lands in the Err arm below and yields permissive
+    // rules — same as any other unfetchable robots.txt.
+    let client = match place_me_trust::ssrf::client_builder()
         .timeout(ROBOTS_TIMEOUT)
         .user_agent(concat!(
             "place-me/",

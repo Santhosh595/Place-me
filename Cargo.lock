@@ -2003,6 +2003,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "place-me-core",
+ "place-me-trust",
  "reqwest",
  "roxmltree",
  "serde",

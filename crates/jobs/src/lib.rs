@@ -12,6 +12,8 @@
 //!  * **Retry needs durable backoff.** The attempt count lives in the row, so a
 //!    restart does not reset a job's backoff to zero and hammer a broken source.
 
+#![forbid(unsafe_code)]
+
 use std::sync::Arc;
 use std::time::Duration;
 

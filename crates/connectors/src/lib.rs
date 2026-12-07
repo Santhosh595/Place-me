@@ -33,6 +33,8 @@
 //! returns an error by design: they have no opportunity to produce, and pretending
 //! otherwise would let an activity batch be inserted as a job posting.
 
+#![forbid(unsafe_code)]
+
 pub mod arbeitnow;
 pub mod ats;
 pub mod ctftime;

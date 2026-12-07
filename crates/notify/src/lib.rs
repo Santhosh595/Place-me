@@ -10,6 +10,8 @@
 //!  * **An unconfigured channel is disabled, not broken.** A missing Telegram token
 //!    must not make `/digest` return an error.
 
+#![forbid(unsafe_code)]
+
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 use lettre::message::Mailbox;

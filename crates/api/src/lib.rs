@@ -7,6 +7,7 @@
 //! in HTTP serialization. (An attribute on the `ApiResult` alias does not
 //! propagate to the ~200 signatures that use it, hence the crate level.)
 #![allow(clippy::result_large_err)]
+#![forbid(unsafe_code)]
 //!
 //! axum routes, the unified error envelope, and the middleware that every request
 //! passes through. Handlers stay thin: they parse input, call a service, and hand

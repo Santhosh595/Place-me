@@ -59,10 +59,11 @@ const nextConfig: NextConfig = {
             value:
               "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; child-src 'none'; manifest-src 'self'",
           },
-          {
-            key: "Strict-Transport-Security",
-            value: "max-age=31536000; includeSubDomains; preload",
-          },
+          // No Strict-Transport-Security here: the default deployment is
+          // plain HTTP on loopback, where HSTS is ignored, and an unconditional
+          // `preload` would lock a future HTTPS hostname in for years. The Rust
+          // API owns this header and sends it only when an https public origin
+          // is configured (crates/api/src/hygiene.rs).
         ],
       },
     ];

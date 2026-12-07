@@ -8,6 +8,10 @@ description = "One module per upstream source, each implementing the Connector t
 
 [dependencies]
 place-me-core.workspace = true
+# Only for the SSRF-safe client builder (resolver that rejects private
+# addresses). Connector URLs come from user-editable source config, so the
+# resolver-level check must apply here, not just a textual pre-check.
+place-me-trust.workspace = true
 async-trait.workspace = true
 chrono = { workspace = true, features = ["serde", "clock", "std"] }
 chrono-tz.workspace = true

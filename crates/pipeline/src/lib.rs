@@ -11,6 +11,8 @@
 //! five hundred is a one-row problem, and aborting the sync would discard the 499
 //! good ones and hide the cause.
 
+#![forbid(unsafe_code)]
+
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

@@ -138,7 +138,10 @@ fn is_auth_problem(reason: &str) -> bool {
 /// defaults: a connector that hangs must not hold a sync worker forever, and the
 /// PRD caps outbound concurrency.
 fn http_client(config: &Config) -> Result<reqwest::Client, Error> {
-    reqwest::Client::builder()
+    // Safe resolver: connector URLs are user-editable source config, so DNS
+    // must never hand back a private/loopback address for them. The textual
+    // pre-check in connectors::http stays as an early, clearer error.
+    place_me_trust::ssrf::client_builder()
         .timeout(Duration::from_secs(config.request_timeout_secs.max(1)))
         .connect_timeout(Duration::from_secs(10))
         .user_agent(concat!("place-me/", env!("CARGO_PKG_VERSION")))
