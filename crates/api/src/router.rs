@@ -366,6 +366,10 @@ pub fn router(state: AppState) -> Router {
             axum::routing::put(crate::app_lock::set_password),
         )
         .route("/auth/disable", post(crate::app_lock::disable))
+        // --- phone setup actions (Settings wizard; install spawns the OS
+        // installer, publish toggles Serve). Before the CORS layer like
+        // every other browser POST. ---
+        .merge(crate::phone_setup::routes())
         // --- update status (read-only; apply is opt-in) ---
         .merge(routes_updates::routes())
         .nest("/api", routes_updates::routes())
@@ -644,6 +648,10 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/applications/{id}/history"),
     ("GET", "/verify"),
     ("GET", "/remote-access"),
+    ("POST", "/remote-access/install"),
+    ("POST", "/remote-access/login"),
+    ("POST", "/remote-access/publish"),
+    ("POST", "/remote-access/unpublish"),
     ("POST", "/import/opportunities"),
     // AI providers and settings, mounted under /agent and /api/agent.
     ("GET", "/agent/providers"),

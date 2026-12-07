@@ -1955,3 +1955,241 @@ async fn disable_lock_refused_while_public_origin_live() {
     assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Writes an executable fake `tailscale` script into `dir` and returns its
+/// path. The fake answers `version`/`status --json` from `FAKE_STATE`
+/// (a JSON file the test mutates) and records every `serve` invocation by
+/// appending its argv to `serve-calls.log` in the same directory.
+#[cfg(unix)]
+fn write_fake_tailscale(dir: &std::path::Path) -> std::path::PathBuf {
+    let script = dir.join("fake-tailscale");
+    let body = r#"#!/bin/bash
+DIR="$(dirname "$0")"
+case "$1" in
+  version) echo "1.106.4-fake"; exit 0 ;;
+  status)
+    if [ -f "$DIR/signed-in" ]; then
+      cat "$DIR/status.json"
+    else
+      echo "Logged out." >&2; exit 1
+    fi ;;
+  serve)
+    echo "$@" >> "$DIR/serve-calls.log"
+    if [ "$2" = "status" ]; then
+      if [ -f "$DIR/published" ]; then cat "$DIR/published"; else echo "No serve config"; fi
+    elif [ "$2" = "--bg" ] || [ "$2" = "reset" ]; then
+      exit 0
+    fi ;;
+  up)
+    echo "To authenticate, visit:"
+    echo ""
+    echo "	https://login.tailscale.com/a/fake-login-code"
+    exit 0 ;;
+esac
+exit 0
+"#;
+    std::fs::write(&script, body).expect("fake script");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
+            .expect("chmod fake");
+    }
+    script
+}
+
+#[cfg(unix)]
+fn sign_in_fake(dir: &std::path::Path) {
+    std::fs::write(dir.join("signed-in"), "").expect("signed-in marker");
+    std::fs::write(
+        dir.join("status.json"),
+        r#"{"Version":"1.106.4-fake","Self":{"DNSName":"pc.tailnet.ts.net.","HostName":"pc"},"MagicDNSSuffix":"tailnet.ts.net"}"#,
+    )
+    .expect("status json");
+}
+
+#[cfg(unix)]
+async fn app_with_fake_tailscale() -> (axum::Router, AppState, std::path::PathBuf) {
+    let (_app, mut state, dir) = app_for_remote_access().await;
+    let fake = write_fake_tailscale(&dir);
+    state.tailscale_bin = Some(fake);
+    std::fs::write(
+        dir.join("run.ports"),
+        "BACKEND_PORT=4000\nFRONTEND_PORT=3000\n",
+    )
+    .expect("run.ports");
+    // Router over the mutated state (the helper's router holds a clone
+    // made before tailscale_bin was set).
+    (place_me_api::router(state.clone()), state, dir)
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn publish_before_password_is_refused() {
+    // Review Focus #2: no password and no API key -> 409, nothing written,
+    // serve never invoked.
+    let (app, state, dir) = app_with_fake_tailscale().await;
+    sign_in_fake(&dir);
+    let res = post_json(&app, "/remote-access/publish", serde_json::json!({})).await;
+    assert_eq!(res.status, StatusCode::CONFLICT, "{}", res.body);
+    assert_eq!(
+        res.body["error"]["code"], "phone_setup_password_required",
+        "{}",
+        res.body
+    );
+    let serve_calls = std::fs::read_to_string(dir.join("serve-calls.log")).unwrap_or_default();
+    assert!(
+        !serve_calls.lines().any(|l| l.starts_with("--bg")),
+        "serve publish must not run, calls were: {serve_calls}"
+    );
+    assert!(state.effective_public_origin().is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn publish_happy_path_persists_and_applies() {
+    // Full wizard happy path against the fake: password set, fake signed
+    // in, publish -> origin persisted to public-origin.json, applied live,
+    // and a fresh status reports it enabled. The health preflight needs a
+    // frontend: the fake dir's run.ports says 3000, but nothing listens
+    // there in-test, so this test env expects the unreachable 409 unless a
+    // real frontend is up — the preflight is the point. We therefore serve
+    // a tiny axum health reply on an ephemeral port and point run.ports
+    // at it.
+    let (app, state, dir) = app_with_fake_tailscale().await;
+    sign_in_fake(&dir);
+
+    // Password first (step 1), then log in for a session cookie.
+    let password = "correct-horse-battery-12";
+    let seeded = put_json(
+        &app,
+        "/auth/password",
+        serde_json::json!({ "newPassword": password }),
+    )
+    .await;
+    assert_eq!(seeded.status, StatusCode::OK, "{}", seeded.body);
+    let login = post_json(
+        &app,
+        "/auth/login",
+        serde_json::json!({ "password": password }),
+    )
+    .await;
+    assert_eq!(login.status, StatusCode::OK, "{}", login.body);
+    let cookie = login
+        .headers
+        .get(axum::http::header::SET_COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .expect("session cookie")
+        .split(';')
+        .next()
+        .expect("cookie pair")
+        .to_string();
+
+    // Ephemeral health server standing in for the Next.js frontend.
+    let health_app = axum::Router::new().route(
+        "/api/health",
+        axum::routing::get(|| async { axum::Json(serde_json::json!({"status":"ok"})) }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, health_app).await;
+    });
+    std::fs::write(
+        dir.join("run.ports"),
+        format!("BACKEND_PORT=4000\nFRONTEND_PORT={port}\n"),
+    )
+    .expect("run.ports");
+
+    let req = Request::post("/remote-access/publish")
+        .header(axum::http::header::COOKIE, &cookie)
+        .header("content-type", "application/json")
+        .body(Body::from("{}"))
+        .expect("request");
+    let res = send(&app, req).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(
+        res.body["publicOrigin"], "https://pc.tailnet.ts.net",
+        "{}",
+        res.body
+    );
+    assert_eq!(res.body["enabled"], true, "{}", res.body);
+    assert_eq!(
+        place_me_api::phone_setup::read_persisted_origin(&dir).as_deref(),
+        Some("https://pc.tailnet.ts.net")
+    );
+    assert_eq!(
+        state.effective_public_origin().as_deref(),
+        Some("https://pc.tailnet.ts.net")
+    );
+
+    // Serve was invoked with the ephemeral frontend port, not 3000.
+    let calls = std::fs::read_to_string(dir.join("serve-calls.log")).unwrap_or_default();
+    assert!(
+        calls
+            .lines()
+            .any(|l| l.contains(&format!("127.0.0.1:{port}"))),
+        "serve calls were: {calls}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn install_when_already_installed_is_noop() {
+    let (app, _state, dir) = app_with_fake_tailscale().await;
+    let res = post_json(&app, "/remote-access/install", serde_json::json!({})).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    let message = res.body["message"].as_str().unwrap_or("");
+    assert!(message.contains("already installed"), "message={message}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn login_captures_url_for_status() {
+    // Review Focus #5: detached login writes the log; the next status poll
+    // surfaces the URL, and a second login truncates the stale log first.
+    let (app, _state, dir) = app_with_fake_tailscale().await;
+    // Not signed in (no marker): login spawns the fake `up`.
+    let res = post_json(&app, "/remote-access/login", serde_json::json!({})).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["started"], true, "{}", res.body);
+
+    // The detached child writes asynchronously; poll briefly like the UI.
+    let mut url: Option<String> = None;
+    for _ in 0..25 {
+        let status = get(&app, "/remote-access").await;
+        if let Some(u) = status.body["steps"]["loginUrl"].as_str() {
+            url = Some(u.to_string());
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(
+        url.as_deref(),
+        Some("https://login.tailscale.com/a/fake-login-code")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn unpublish_clears_serve_persist_and_live() {
+    let (app, state, dir) = app_with_fake_tailscale().await;
+    place_me_api::phone_setup::write_persisted_origin(&dir, Some("https://pc.tailnet.ts.net"))
+        .expect("persist");
+    state.set_public_origin(Some("https://pc.tailnet.ts.net".to_string()));
+
+    let res = post_json(&app, "/remote-access/unpublish", serde_json::json!({})).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["enabled"], false, "{}", res.body);
+    assert_eq!(place_me_api::phone_setup::read_persisted_origin(&dir), None);
+    assert!(state.effective_public_origin().is_none());
+    let calls = std::fs::read_to_string(dir.join("serve-calls.log")).unwrap_or_default();
+    assert!(calls.lines().any(|l| l.contains("reset")), "calls: {calls}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

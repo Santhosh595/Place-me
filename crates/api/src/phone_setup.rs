@@ -348,3 +348,460 @@ pub async fn probe(state: &AppState) -> PhoneSteps {
 
     steps
 }
+
+// ---------------------------------------------------------------------
+// Actions: install / login / publish / unpublish.
+// ---------------------------------------------------------------------
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::routing::post;
+use axum::{Json, Router};
+
+use place_me_core::error::Error;
+
+use crate::error::{ApiError, ApiResult};
+
+/// Official Windows installer, pinned to the version verified live on
+/// 2026-12-07 (HEAD 200, `application/x-msi`). Bump deliberately: the
+/// signer check in `windows_install_command` is what makes downloading it
+/// from a server acceptable.
+pub const WINDOWS_MSI_URL: &str =
+    "https://pkgs.tailscale.com/stable/tailscale-setup-1.106.4-amd64.msi";
+
+const PUBLISH_TIMEOUT: Duration = Duration::from_secs(30);
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
+const PROGRESS_FILE: &str = "phone-setup-progress.json";
+const INSTALL_LOG: &str = "phone-setup.log";
+const LOGIN_LOG: &str = "tailscale-login.log";
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneActionAccepted {
+    pub started: bool,
+    pub run_id: String,
+    pub message: String,
+}
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/remote-access/install", post(install))
+        .route("/remote-access/login", post(login))
+        .route("/remote-access/publish", post(publish))
+        .route("/remote-access/unpublish", post(unpublish))
+}
+
+fn conflict(state: &AppState, message: impl std::fmt::Display, code: &'static str) -> ApiError {
+    ApiError::new(
+        Error::validation("phone_access", "setup", message),
+        state.environment,
+    )
+    .with_status(StatusCode::CONFLICT)
+    .with_code(code)
+}
+
+fn run_id(state: &AppState) -> String {
+    format!("run-{}", state.now().timestamp_millis())
+}
+
+fn accepted(run_id: String, message: impl Into<String>) -> PhoneActionAccepted {
+    PhoneActionAccepted {
+        started: true,
+        run_id,
+        message: message.into(),
+    }
+}
+
+fn data_dir_required(state: &AppState) -> ApiResult<PathBuf> {
+    data_dir_of(state).ok_or_else(|| {
+        conflict(
+            state,
+            "no data directory is configured, so phone setup cannot store its state",
+            "phone_setup_no_data_dir",
+        )
+    })
+}
+
+fn write_progress(
+    dir: &Path,
+    run_id: &str,
+    state_name: &str,
+    phase: &str,
+    message: &str,
+    error: &str,
+) {
+    let body = serde_json::json!({
+        "runId": run_id,
+        "state": state_name,
+        "phase": phase,
+        "message": message,
+        "error": error,
+    });
+    let tmp = dir.join("phone-setup-progress.json.tmp");
+    if std::fs::write(&tmp, body.to_string()).is_ok() {
+        let _ = std::fs::rename(&tmp, dir.join(PROGRESS_FILE));
+    }
+}
+
+/// Truncate-or-create a log file and return a handle to append to.
+fn open_log(dir: &Path, name: &str, truncate: bool) -> Result<std::fs::File, String> {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.create(true).write(true);
+    if truncate {
+        opts.truncate(true);
+    } else {
+        opts.append(true);
+    }
+    opts.open(dir.join(name)).map_err(|e| e.to_string())
+}
+
+async fn spawn_detached(
+    program: &Path,
+    args: &[&str],
+    cwd: Option<&Path>,
+    log: std::fs::File,
+) -> Result<tokio::process::Child, String> {
+    let log_err = log.try_clone().map_err(|e| e.to_string())?;
+    let mut cmd = tokio::process::Command::new(program);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(log))
+        .stderr(Stdio::from(log_err));
+    if let Some(cwd) = cwd {
+        cmd.current_dir(cwd);
+    }
+    cmd.spawn()
+        .map_err(|e| format!("could not start {}: {e}", program.display()))
+}
+
+/// The elevated install command for this platform. Pure construction —
+/// unit-tested, never executed by a test.
+fn install_command(dir: &Path) -> InstallCommand {
+    #[cfg(target_os = "windows")]
+    {
+        let msi = dir.join("tailscale-setup.msi");
+        // Download (SSRF-checked, exact host allowlist), verify signer,
+        // then elevate. PowerShell does the I/O; argv stays shell-free.
+        let script = format!(
+            "if ([uri]::new('{url}').Host -ne 'pkgs.tailscale.com') {{ throw 'unexpected MSI host' }}; \
+             Invoke-WebRequest -Uri '{url}' -OutFile '{msi}'; \
+             $sig = Get-AuthenticodeSignature '{msi}'; \
+             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike '*Tailscale*') {{ throw 'MSI signature check failed' }}; \
+             Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList '/i','{msi}','/quiet','/norestart'",
+            url = WINDOWS_MSI_URL,
+            msi = msi.display(),
+        );
+        InstallCommand {
+            program: PathBuf::from("powershell.exe"),
+            script,
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = dir;
+        InstallCommand {
+            program: PathBuf::from("pkexec"),
+            script: linux_install_script(),
+        }
+    }
+}
+
+struct InstallCommand {
+    program: PathBuf,
+    script: String,
+}
+
+/// Proven live on Linux Mint 22.3 / Ubuntu noble (see REMOTE_ACCESS.md):
+/// noarmor keyring file + `[signed-by=…]` repo line — `apt` silently
+/// ignores a bare keyring file, and `.sources` files 404 upstream.
+fn linux_install_script() -> String {
+    "set -e\n\
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg | tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null\n\
+printf 'deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main\\n' | tee /etc/apt/sources.list.d/tailscale.list >/dev/null\n\
+apt-get update\n\
+DEBIAN_FRONTEND=noninteractive apt-get install -y tailscale\n\
+systemctl enable --now tailscaled\n"
+        .to_string()
+}
+
+fn manual_install_hint() -> &'static str {
+    if cfg!(windows) {
+        "Install Tailscale from https://tailscale.com/download/windows, then reopen Settings."
+    } else {
+        "Install Tailscale from https://tailscale.com/download/linux, then reopen Settings."
+    }
+}
+
+async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAccepted>> {
+    let steps = probe(&state).await;
+    if steps.tailscale_installed {
+        let id = run_id(&state);
+        return Ok(Json(accepted(
+            id,
+            "Tailscale is already installed on this computer. Continue with sign-in below.",
+        )));
+    }
+    let dir = data_dir_required(&state)?;
+    let _ = std::fs::create_dir_all(&dir);
+
+    #[cfg(not(target_os = "windows"))]
+    if std::process::Command::new("pkexec")
+        .arg("--version")
+        .output()
+        .is_err()
+    {
+        return Err(conflict(
+            &state,
+            format!(
+                "this server has no graphical elevation helper (pkexec). {}",
+                manual_install_hint()
+            ),
+            "phone_setup_no_elevation",
+        ));
+    }
+
+    let cmd = install_command(&dir);
+    let script_path = dir.join("phone-setup-install.sh");
+    #[cfg(not(target_os = "windows"))]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::write(&script_path, &cmd.script)
+            .map_err(|e| ApiError::new(Error::Internal(e.to_string()), state.environment))?;
+        let _ = std::fs::set_permissions(&script_path, std::fs::Permissions::from_mode(0o755));
+    }
+
+    let id = run_id(&state);
+    write_progress(
+        &dir,
+        &id,
+        "running",
+        "installing",
+        "Installing Tailscale…",
+        "",
+    );
+    let log = open_log(&dir, INSTALL_LOG, false)
+        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+
+    let mut child = if cfg!(windows) {
+        spawn_detached(
+            &cmd.program,
+            &[
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                &cmd.script,
+            ],
+            Some(&dir),
+            log,
+        )
+        .await
+    } else {
+        spawn_detached(
+            &cmd.program,
+            &["bash", &script_path.to_string_lossy()],
+            Some(&dir),
+            log,
+        )
+        .await
+    }
+    .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+
+    // Await in the background: the progress file reports done/failed, and
+    // the next status probe (installed flips true) is the real signal.
+    let progress_dir = dir.clone();
+    let progress_id = id.clone();
+    tokio::spawn(async move {
+        match tokio::time::timeout(INSTALL_TIMEOUT, child.wait()).await {
+            Ok(Ok(status)) if status.success() => {
+                write_progress(
+                    &progress_dir,
+                    &progress_id,
+                    "done",
+                    "installing",
+                    "Tailscale installed.",
+                    "",
+                );
+            }
+            Ok(Ok(status)) => {
+                write_progress(
+                    &progress_dir,
+                    &progress_id,
+                    "failed",
+                    "installing",
+                    "The installer did not finish.",
+                    &format!("exit {status} — see phone-setup.log in the data directory"),
+                );
+            }
+            _ => {
+                write_progress(
+                    &progress_dir,
+                    &progress_id,
+                    "failed",
+                    "installing",
+                    "The installer timed out.",
+                    "see phone-setup.log in the data directory",
+                );
+            }
+        }
+    });
+
+    Ok(Json(accepted(
+        id,
+        if cfg!(windows) {
+            "Installing Tailscale… approve the Windows permission prompt, then check back here."
+                .to_string()
+        } else {
+            "Installing Tailscale… enter your password in the system prompt, then check back here."
+                .to_string()
+        },
+    )))
+}
+
+async fn login(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAccepted>> {
+    let steps = probe(&state).await;
+    if !steps.tailscale_installed {
+        return Err(conflict(
+            &state,
+            format!("Tailscale is not installed yet. {}", manual_install_hint()),
+            "phone_setup_not_installed",
+        ));
+    }
+    if steps.tailscale_signed_in {
+        return Ok(Json(accepted(
+            run_id(&state),
+            "This computer is already signed in to Tailscale.",
+        )));
+    }
+    let dir = data_dir_required(&state)?;
+    let _ = std::fs::create_dir_all(&dir);
+    // Truncate per attempt: a stale URL from a previous attempt must never
+    // be presented as current.
+    let log = open_log(&dir, LOGIN_LOG, true)
+        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    let bin = tailscale_bin(&state);
+    spawn_detached(&bin, &["up"], Some(&dir), log)
+        .await
+        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    Ok(Json(accepted(
+        run_id(&state),
+        "Sign-in started. A Tailscale sign-in link will appear here in a moment — open it, sign in, and this page will update itself.",
+    )))
+}
+
+fn require_published_guards(state: &AppState, steps: &PhoneSteps) -> ApiResult<()> {
+    if !steps.password {
+        return Err(conflict(
+            state,
+            "Set an app-lock password (Settings -> Security) or an API key first — the server refuses a public address without authentication.",
+            "phone_setup_password_required",
+        ));
+    }
+    if !steps.tailscale_installed {
+        return Err(conflict(
+            state,
+            format!("Tailscale is not installed yet. {}", manual_install_hint()),
+            "phone_setup_not_installed",
+        ));
+    }
+    if !steps.tailscale_signed_in {
+        return Err(conflict(
+            state,
+            "Sign in to Tailscale first (step 3 above).",
+            "phone_setup_not_signed_in",
+        ));
+    }
+    Ok(())
+}
+
+async fn publish(State(state): State<AppState>) -> ApiResult<Json<crate::routes::RemoteAccess>> {
+    let steps = probe(&state).await;
+    require_published_guards(&state, &steps)?;
+    let Some(port) = steps.frontend_port else {
+        return Err(conflict(
+            &state,
+            "Could not tell which port the frontend is on (no run.ports and no $PORT). Start Place Me with ./run.sh (or run.ps1) so the port is recorded, then try again.",
+            "phone_setup_port_unknown",
+        ));
+    };
+    // Preflight: never point Serve at a dead port and call it ready.
+    let health_url = format!("http://127.0.0.1:{port}/api/health");
+    let healthy = state
+        .http
+        .get(&health_url)
+        .send()
+        .await
+        .map(|r| r.status().is_success())
+        .unwrap_or(false);
+    if !healthy {
+        return Err(conflict(
+            &state,
+            format!(
+                "Nothing healthy answered at {health_url}. Is the frontend running on port {port}?"
+            ),
+            "phone_setup_frontend_unreachable",
+        ));
+    }
+
+    let dir = data_dir_required(&state)?;
+    let bin = tailscale_bin(&state);
+    let target = format!("http://127.0.0.1:{port}");
+    run_capture(
+        &bin,
+        &["serve", "--bg", "--https=443", &target],
+        PUBLISH_TIMEOUT,
+    )
+    .await
+    .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+
+    let after = probe(&state).await;
+    let Some(dns) = after.device_name.clone() else {
+        return Err(ApiError::new(
+            Error::Internal(
+                "Serve started but this machine's Tailscale name could not be read back. Check `tailscale serve status`."
+                    .to_string(),
+            ),
+            state.environment,
+        ));
+    };
+    let origin = format!("https://{dns}");
+    if let Err(why) = place_me_core::config::validate_public_origin(&origin) {
+        return Err(ApiError::new(Error::Internal(why), state.environment));
+    }
+
+    // Env-managed origins apply live only (the file would be overridden);
+    // the status payload's originSource tells the UI which case this is.
+    if !env_managed_origin() {
+        write_persisted_origin(&dir, Some(&origin))
+            .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    }
+    state.set_public_origin(Some(origin));
+
+    let fresh = crate::phone_setup::probe(&state).await;
+    let origin_now = state.effective_public_origin();
+    Ok(Json(crate::routes::RemoteAccess {
+        enabled: origin_now.is_some(),
+        public_origin: origin_now,
+        authenticated_required: fresh.password,
+        steps: fresh,
+    }))
+}
+
+async fn unpublish(State(state): State<AppState>) -> ApiResult<Json<crate::routes::RemoteAccess>> {
+    let dir = data_dir_required(&state)?;
+    let bin = tailscale_bin(&state);
+    // `serve reset` removes every serve config (verified on CLI 1.106);
+    // failure here (e.g. never published) must not block the cleanup below.
+    let _ = run_capture(&bin, &["serve", "reset"], PUBLISH_TIMEOUT).await;
+    if !env_managed_origin() {
+        let _ = write_persisted_origin(&dir, None);
+    }
+    state.set_public_origin(None);
+    let steps = probe(&state).await;
+    Ok(Json(crate::routes::RemoteAccess {
+        enabled: state.effective_public_origin().is_some(),
+        public_origin: state.effective_public_origin(),
+        authenticated_required: steps.password,
+        steps,
+    }))
+}
