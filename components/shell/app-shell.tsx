@@ -13,6 +13,7 @@ import { AppLock } from "./app-lock";
 import { UpdateBadge } from "./update-badge";
 import { ThemeToggle } from "./theme-toggle";
 import { InstallPrompt } from "./install-prompt";
+import { PageHelpButton } from "./page-help-button";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -387,6 +388,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       <InstallPrompt />
+      <PageHelpButton />
     </div>
   );
 }

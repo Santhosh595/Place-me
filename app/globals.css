@@ -692,6 +692,11 @@ html[data-sources="off"] [data-sources="on"] { display: none; }
 .safe-bottom {
   margin-bottom: env(safe-area-inset-bottom, 0px);
 }
+/* Page-help button/panel clear the home indicator on notched phones. */
+.safe-help {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+  margin-right: env(safe-area-inset-right, 0px);
+}
 
 /*
  * Touch targets on coarse pointers: 44px minimum height for controls that
