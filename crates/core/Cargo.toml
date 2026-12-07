@@ -27,7 +27,7 @@ utoipa.workspace = true
 # outbound concurrency stays globally bounded (PRD 3). Core depends only on the
 # client type, never on a connector.
 reqwest.workspace = true
-printpdf = { version = "0.7", default-features = false }
+printpdf = { version = "0.13", default-features = false }
 docx-rs = "0.4"
 
 [dev-dependencies]
