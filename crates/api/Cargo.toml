@@ -20,7 +20,7 @@ place-me-notify.workspace = true
 lopdf = "0.36.0"
 axum.workspace = true
 async-trait.workspace = true
-base64 = "0.22"
+base64 = "0.23"
 ring = "0.17"
 chrono = { workspace = true, features = ["serde", "clock", "std"] }
 chrono-tz.workspace = true
