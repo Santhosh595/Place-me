@@ -334,15 +334,18 @@ async fn an_undated_opportunity_appears_in_the_needs_date_queue() {
         .expect("id")
         .to_string();
 
+    // Far-future date: a hardcoded near date silently expires as time passes
+    // and the row correctly leaves the live feed (this test failed on
+    // 2026-12-07 with deadline 2026-12-01 for exactly that reason).
     let dated = patch_json(
         &app,
         &format!("/opportunities/{id}"),
-        serde_json::json!({"deadlineAt": "2026-12-01"}),
+        serde_json::json!({"deadlineAt": "2099-01-15"}),
     )
     .await;
     assert_eq!(dated.status, StatusCode::OK, "{}", dated.body);
     assert_eq!(
-        dated.body["deadlineAt"], "2026-12-01T23:59:59Z",
+        dated.body["deadlineAt"], "2099-01-15T23:59:59Z",
         "a bare date means the end of that day, not its start"
     );
 
