@@ -1436,19 +1436,21 @@ pub struct RemoteAccess {
     pub enabled: bool,
     pub public_origin: Option<String>,
     pub authenticated_required: bool,
+    /// Detected wizard steps (installed/signed-in/published/ports). Additive:
+    /// older clients ignore it, the Settings wizard keys off it.
+    pub steps: crate::phone_setup::PhoneSteps,
 }
 
 pub async fn remote_access(State(state): State<AppState>) -> ApiResult<Json<RemoteAccess>> {
+    // Enabled follows the *effective* origin (boot config or wizard live
+    // override), so publish/unpublish flip it without a restart.
+    let origin = state.effective_public_origin();
+    let steps = crate::phone_setup::probe(&state).await;
     Ok(Json(RemoteAccess {
-        enabled: state.config.public_origin.is_some(),
-        public_origin: state.config.public_origin.clone(),
-        authenticated_required: crate::app_lock::is_enabled(&state)
-            || state
-                .config
-                .secrets
-                .api_key
-                .as_deref()
-                .is_some_and(|k| !k.trim().is_empty()),
+        enabled: origin.is_some(),
+        public_origin: origin,
+        authenticated_required: steps.password,
+        steps,
     }))
 }
 

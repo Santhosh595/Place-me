@@ -1809,3 +1809,149 @@ async fn update_progress_survives_a_corrupt_progress_file() {
     assert_eq!(res.body["runId"], "run-9", "{}", res.body);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// App wired for phone-setup status tests: tailscale binary pointed at a
+/// path that does not exist (probe must degrade honestly, never 500) and a
+/// temp data dir. Returns (router, state, dir) so tests can flip the live
+/// origin the way the wizard will.
+async fn app_for_remote_access() -> (axum::Router, AppState, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!(
+        "place-me-remote-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time after epoch")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).expect("temp data dir");
+    let config = Config {
+        data_dir: Some(dir.clone()),
+        ..Default::default()
+    };
+    let mut state = AppState::new(
+        Arc::new(config),
+        place_me_db::pool::open_in_memory()
+            .await
+            .expect("in-memory db"),
+    )
+    .with_data_dir(dir.clone());
+    state.tailscale_bin = Some(std::path::PathBuf::from("/nonexistent/tailscale"));
+    let app = router(state.clone());
+    (app, state, dir)
+}
+
+#[tokio::test]
+async fn remote_access_reports_steps_not_configured_without_tailscale() {
+    // Review Focus #1: no binary must be an honest 200 with steps false and
+    // "installed" in unknown — never a 500.
+    let (app, _state, dir) = app_for_remote_access().await;
+    let res = get(&app, "/remote-access").await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["enabled"], false, "{}", res.body);
+    assert!(res.body["publicOrigin"].is_null(), "{}", res.body);
+    assert_eq!(res.body["authenticatedRequired"], false, "{}", res.body);
+    assert_eq!(res.body["steps"]["password"], false, "{}", res.body);
+    assert_eq!(
+        res.body["steps"]["tailscaleInstalled"], false,
+        "{}",
+        res.body
+    );
+    let unknown: Vec<&str> = res.body["steps"]["unknown"]
+        .as_array()
+        .expect("unknown array")
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert!(unknown.contains(&"installed"), "unknown={unknown:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn remote_access_reflects_live_origin_override() {
+    let (app, state, dir) = app_for_remote_access().await;
+    state.set_public_origin(Some("https://pc.example.ts.net".to_string()));
+    let on = get(&app, "/remote-access").await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.body);
+    assert_eq!(on.body["enabled"], true, "{}", on.body);
+    assert_eq!(
+        on.body["publicOrigin"], "https://pc.example.ts.net",
+        "{}",
+        on.body
+    );
+    assert_eq!(on.body["steps"]["originSource"], "wizard", "{}", on.body);
+
+    state.set_public_origin(None);
+    let off = get(&app, "/remote-access").await;
+    assert_eq!(off.body["enabled"], false, "{}", off.body);
+    assert!(off.body["publicOrigin"].is_null(), "{}", off.body);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn disable_lock_refused_while_public_origin_live() {
+    // Removing the last auth under a live origin would brick the next boot
+    // (refuse_open_remote) with unpublish unreachable. The handler must 409.
+    let (app, state, dir) = app_for_remote_access().await;
+    place_me_api::phone_setup::write_persisted_origin(&dir, Some("https://pc.example.ts.net"))
+        .expect("persist origin");
+    // Enable the lock through the real HTTP surface (writes the lock file
+    // and loads it into state), exactly as a first-run user would.
+    let password = "correct-horse-battery-12";
+    let seeded = put_json(
+        &app,
+        "/auth/password",
+        serde_json::json!({ "newPassword": password }),
+    )
+    .await;
+    assert_eq!(seeded.status, StatusCode::OK, "{}", seeded.body);
+    // Log in to earn a session cookie (middleware gates the disable call).
+    let login = post_json(
+        &app,
+        "/auth/login",
+        serde_json::json!({ "password": password }),
+    )
+    .await;
+    assert_eq!(login.status, StatusCode::OK, "{}", login.body);
+    let cookie = login
+        .headers
+        .get(axum::http::header::SET_COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .expect("session cookie")
+        .split(';')
+        .next()
+        .expect("cookie pair")
+        .to_string();
+    state.set_public_origin(Some("https://pc.example.ts.net".to_string()));
+
+    let res = {
+        let req = Request::post("/auth/disable")
+            .header(axum::http::header::COOKIE, &cookie)
+            .header("content-type", "application/json")
+            .body(Body::from(
+                serde_json::json!({ "password": password }).to_string(),
+            ))
+            .expect("request");
+        send(&app, req).await
+    };
+    assert_eq!(res.status, StatusCode::CONFLICT, "{}", res.body);
+    assert_eq!(
+        res.body["error"]["code"], "auth_lock_required_for_public_origin",
+        "{}",
+        res.body
+    );
+
+    // With no live origin the same call succeeds (guard is origin-scoped).
+    state.set_public_origin(None);
+    let ok = {
+        let req = Request::post("/auth/disable")
+            .header(axum::http::header::COOKIE, &cookie)
+            .header("content-type", "application/json")
+            .body(Body::from(
+                serde_json::json!({ "password": password }).to_string(),
+            ))
+            .expect("request");
+        send(&app, req).await
+    };
+    assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
+    let _ = std::fs::remove_dir_all(&dir);
+}

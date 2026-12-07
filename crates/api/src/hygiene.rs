@@ -101,8 +101,7 @@ pub async fn security_headers(
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     }
     let https_public = state
-        .config
-        .public_origin
+        .effective_public_origin()
         .as_deref()
         .is_some_and(|o| o.starts_with("https://"));
     if https_public {

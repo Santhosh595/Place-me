@@ -114,6 +114,15 @@ fn is_public_path(path: &str) -> bool {
     matches!(path, "/health" | "/ready" | "/auth/status" | "/auth/login")
 }
 
+/// The effective (live-overridable) public origin, normalised the same way
+/// boot config is. Every trust decision reads through here so the phone
+/// wizard's publish/unpublish apply in this process, immediately.
+fn effective_origin_normalized(state: &AppState) -> Option<String> {
+    state.effective_public_origin().map(|o| {
+        place_me_core::config::normalize_origin(&o).unwrap_or_else(|| o.to_ascii_lowercase())
+    })
+}
+
 /// Whether the `Host` names a trusted authority: loopback, or exactly the
 /// configured public origin's authority.
 ///
@@ -126,7 +135,7 @@ fn host_is_trusted(state: &AppState, request: &Request) -> bool {
     if host_is_loopback(request) {
         return true;
     }
-    let Some(public) = state.config.public_origin_normalized() else {
+    let Some(public) = effective_origin_normalized(state) else {
         return false;
     };
     let Some(public_authority) = public
@@ -204,7 +213,7 @@ pub fn is_safe_origin(state: &AppState, request: &Request) -> bool {
         // Loopback is safe to accept here because a browser page on a remote
         // origin cannot produce a loopback `Origin` — the browser stamps the
         // header itself from the page's actual origin.
-        if let Some(public) = state.config.public_origin_normalized() {
+        if let Some(public) = effective_origin_normalized(state) {
             if place_me_core::config::normalize_origin(origin).as_deref() == Some(public.as_str()) {
                 return true;
             }

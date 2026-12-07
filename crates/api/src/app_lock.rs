@@ -197,7 +197,7 @@ fn retain_live_sessions(sessions: &mut HashMap<String, Session>, now: DateTime<U
 fn session_cookie(state: &AppState, token: &str, max_age_secs: i64) -> String {
     let mut cookie =
         format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age_secs}");
-    if state.config.cookie_secure_resolved() {
+    if cookie_secure_effective(state) {
         cookie.push_str("; Secure");
     }
     cookie
@@ -537,6 +537,21 @@ pub async fn set_password(
     ))
 }
 
+/// Whether session cookies must carry `Secure` for the *effective* origin.
+/// Explicit config wins (unchanged); otherwise the live origin's scheme
+/// decides, so a wizard-published https origin secures cookies at once and
+/// unpublishing drops back to the boot rule. Falls back to boot-config
+/// resolution when no live override is in play.
+fn cookie_secure_effective(state: &AppState) -> bool {
+    if let Some(v) = state.config.cookie_secure {
+        return v;
+    }
+    match state.effective_public_origin() {
+        Some(origin) => origin.starts_with("https://"),
+        None => state.config.cookie_secure_resolved(),
+    }
+}
+
 /// `POST /auth/disable` -- remove the password. Requires the password, so this
 /// cannot be called by someone merely sitting at an unlocked browser.
 pub async fn disable(
@@ -559,6 +574,27 @@ pub async fn disable(
         )
         .with_status(StatusCode::UNAUTHORIZED)
         .with_code("invalid_password"));
+    }
+    // Removing the last authentication while a public origin is live would
+    // make the next boot refuse to start (refuse_open_remote) with the
+    // wizard's unpublish unreachable. Refuse here instead, naming the way out.
+    let has_api_key = state
+        .config
+        .secrets
+        .api_key
+        .as_deref()
+        .is_some_and(|k| !k.trim().is_empty());
+    if !has_api_key && state.effective_public_origin().is_some() {
+        return Err(ApiError::new(
+            Error::validation(
+                "auth",
+                "password",
+                "a public origin is live (Settings -> Phone access): turn phone access off first, or set API_KEY, then remove the password",
+            ),
+            state.environment,
+        )
+        .with_status(StatusCode::CONFLICT)
+        .with_code("auth_lock_required_for_public_origin"));
     }
     if let Some(path) = lock_path(&state) {
         match std::fs::remove_file(&path) {
