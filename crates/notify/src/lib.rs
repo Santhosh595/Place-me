@@ -498,7 +498,12 @@ impl Notifier for NtfyNotifier {
         match ctx
             .http
             .post(&endpoint)
-            .header("Title", &message.title)
+            // Header values must be ASCII. The digest titles carry an em
+            // dash ("Place Me — daily digest"); http 1.6 rejects non-ASCII
+            // header values with InvalidHeaderValue where 1.5 tolerated
+            // them, which surfaced as a builder error on every delivery.
+            // The readable title still leads the body (to_plain_text).
+            .header("Title", header_ascii(&message.title))
             .body(message.to_plain_text())
             .send()
             .await
@@ -704,6 +709,36 @@ impl Notifier for EmailNotifier {
             Err(error) => SendOutcome::failed(Channel::Email, hash, error.to_string()),
         }
     }
+}
+
+/// ASCII-only form of a string, for use as an HTTP header value.
+///
+/// HTTP header values are ASCII (obs-text aside); `http` 1.6 rejects
+/// non-ASCII outright. Non-ASCII characters fold to `-` and control
+/// characters to a space, then whitespace runs collapse — the header form
+/// of a title, not a replacement for the body text users actually read.
+pub fn header_ascii(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut last_was_space = true; // trims leading folding to nothing
+    for c in s.chars() {
+        let mapped = if c.is_ascii() && !c.is_control() {
+            c
+        } else if c.is_control() {
+            ' '
+        } else {
+            '-'
+        };
+        if mapped == ' ' {
+            if !last_was_space {
+                out.push(' ');
+                last_was_space = true;
+            }
+        } else {
+            out.push(mapped);
+            last_was_space = false;
+        }
+    }
+    out.trim().to_string()
 }
 
 /// Folds a string onto a single line, for use in a mail header.
@@ -1209,6 +1244,19 @@ mod tests {
             "Subject: Title Bcc: attacker@evil.test",
             "the newline is folded to a space rather than preserved"
         );
+    }
+
+    #[test]
+    fn header_ascii_folds_non_ascii_and_controls() {
+        // The shipped digest titles use an em dash; http rejects those in
+        // header values, so the ntfy Title must fold them, not fail.
+        assert_eq!(
+            header_ascii("Place Me — daily digest"),
+            "Place Me - daily digest"
+        );
+        assert_eq!(header_ascii("a\r\nBcc: x"), "a Bcc: x");
+        assert_eq!(header_ascii("  spaced  out  "), "spaced out");
+        assert_eq!(header_ascii("plain"), "plain");
     }
 
     #[test]
