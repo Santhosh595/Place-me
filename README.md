@@ -1,114 +1,257 @@
+<div align="center">
+
 # Place Me
 
-A local-first workspace for a student job search: opportunities, a deterministic
-scam check, applications, deadlines, documents, resume, learning plan, and the
-hackathons worth putting on a resume.
+### A local-first workspace for your job search
 
-Two processes, one database:
+Opportunities · Deterministic scam checks · Applications · Deadlines · Documents · Resume · Learning plan
 
-- **Rust backend** (`crates/`) - Axum API, SQLite, connectors, trust rules,
-  scheduling, resume rendering, agent tools.
-- **Next.js frontend** (`app/`, `components/`, `lib/`) - the production UI,
-  served on `:3000`, talking to the backend through one `/api/:path*` rewrite.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](#)
+![Rust](https://img.shields.io/badge/rust-1.82%2B-orange.svg)
+![Node.js](https://img.shields.io/badge/node-20%20LTS-green.svg)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)
+[![Windows CI](https://github.com/Santhosh595/place-me/actions/workflows/windows.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/windows.yml)
 
-There is no mock mode and no fixture transport in the shipped frontend.
+</div>
 
-## Install
+Place Me brings your entire student job search into one private workspace on your
+own machine: real opportunities from public feeds, an explainable scam check,
+an application pipeline, deadlines, documents, a resume builder, and a learning
+plan — backed by a single local SQLite database.
 
-Linux and macOS:
+**No demo data. No mock mode. No telemetry.** If a source can't be reached, the
+app tells you instead of inventing rows. No model call happens until you
+configure a provider and grant consent.
+
+| | |
+| --- | --- |
+| **Real opportunities** | 19 connector kinds, one-click setup from the Opportunities empty state, live sync progress, and honest per-source health when a feed fails. |
+| **Explainable trust checks** | Deterministic scam analysis, a quarantine queue, and domain/company mismatch checks. No black-box score. |
+| **Your whole search, one place** | Application pipeline, document matching, resume builder with export, skills/gap/roadmap, hackathons, calendar, insights, and notifications. |
+| **Private by design** | Loopback-first, optional app-lock password, and an MCP interface (12 read-only tools) that never hands a model your name, college, email, phone, or notes. |
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Configuration](#configuration)
+- [Phone access (optional)](#phone-access-optional)
+- [Data & privacy](#data--privacy)
+- [Updating](#updating)
+- [Development & verification](#development--verification)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Security](#security)
+- [Known limits](#known-limits)
+- [License](#license)
+
+## Quick start
+
+### One-line installer *(recommended)*
+
+**Linux / macOS**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh | bash
 ```
 
-Windows PowerShell:
+**Windows (PowerShell)**
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/Santhosh595/place-me/main/install.ps1 | iex"
 ```
 
-The installer installs missing Node.js and Rust prerequisites, clones or updates
-the app, builds both halves, creates a launcher, starts the processes, and opens
-the app. Linux also installs missing Git and C build tools.
+The installer installs missing prerequisites, clones or updates the app, builds
+both halves, creates a launcher, starts the processes, and opens the app.
 
-- Linux: installs `git` and C build tools with the system package manager when
-  needed, and uses a portable Node.js and Rust toolchain under
-  `~/.local/share/place-me/toolchain` when the system copies are missing or too
-  old.
-- macOS: requires Xcode Command Line Tools (`xcode-select --install`); the
-  installer adds portable Node.js and Rust when the system copies are missing or
-  too old.
-- Windows: installs Git, Node.js LTS, Rust, and the Visual Studio C++ build
-  tools with `winget`, then creates desktop and Start-menu shortcuts.
+- **Linux** — installs Git and C build tools with the system package manager when
+  needed; uses a portable Node.js + Rust toolchain under
+  `~/.local/share/place-me/toolchain` when the system copies are missing or old.
+- **macOS** — requires the Xcode Command Line Tools (`xcode-select --install`);
+  adds portable Node.js + Rust when the system copies are missing or old.
+- **Windows** — installs Git, Node.js LTS, Rust, and the Visual Studio C++ build
+  tools with `winget`; creates desktop and Start Menu shortcuts.
 
-The default checkout is `~/place-me` (`%USERPROFILE%\place-me` on Windows). Set
-`PLACE_ME_DIR` to use another location.
+Default checkout: `~/place-me` (`%USERPROFILE%\place-me` on Windows). Override
+with `PLACE_ME_DIR`.
 
-The first run is empty: no demo rows, no source enabled, no provider configured.
-The Opportunities empty state has a **Set up & sync** button that creates the
-public student feeds and fetches them in one action, with live per-source
-progress.
+> **First run:** the workspace starts empty — no demo rows, no sources enabled,
+> no provider configured. Open **Opportunities** and choose **Set up & sync** to
+> create the public student feeds and fetch them in one action, with live
+> per-source progress.
 
-### Options
+**Installer options**
 
-Linux installer:
+| Platform | Option | Effect |
+| --- | --- | --- |
+| Linux / macOS | `bash install.sh --foreground` | Keep both processes in this terminal |
+| Linux / macOS | `bash install.sh --no-start` | Install and build only |
+| Linux / macOS | `bash install.sh --no-open` | Start without opening a window |
+| Windows | `.\install.ps1 -NoStart` | Install and build only |
+| Windows | `.\install.ps1 -NoOpen` | Start without opening a window |
 
-```bash
-bash install.sh --foreground   # keep both processes in this terminal
-bash install.sh --no-start     # install and build only
-bash install.sh --no-open      # start without opening a window
-```
-
-Windows installer:
-
-```powershell
-.\install.ps1 -NoStart
-.\install.ps1 -NoOpen
-```
-
-After installation, the wrapper is available at `~/.local/bin/place-me`:
+After installation (Linux/macOS), manage the app with the `place-me` wrapper:
 
 ```bash
-place-me status
-place-me update
-place-me stop
+place-me status     # what's running, on which ports
+place-me update     # back up, pull, rebuild, restart
+place-me stop       # shut both processes down
 ```
 
-On Windows, use the **Place Me** shortcut, or run `run.ps1` and `stop.ps1`.
+On Windows, use the **Place Me** shortcut, or run `run.ps1` / `stop.ps1`.
 
-## What is in it
+### Manual setup
+
+For development, or to build it yourself. You'll need:
+
+- **Rust** stable (MSRV 1.82 — see `rust-toolchain.toml`)
+- **Node.js 20 LTS** + npm
+- **Git** and a C compiler / build tools (for Rust dependencies)
+
+```bash
+git clone https://github.com/Santhosh595/place-me.git
+cd place-me
+
+# 1 — Backend: Rust API on 127.0.0.1:4000
+cargo build --release -p place-me-cli
+./target/release/place-me --bind 127.0.0.1:4000 start
+
+# 2 — Frontend: Next.js UI on :3000  (second terminal)
+npm ci
+PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run build
+PORT=3000 npm start
+```
+
+> [!IMPORTANT]
+> `PLACE_ME_API_ORIGIN` is baked into the frontend at **build** time by
+> `next.config.ts`. Changing it when you run `npm start` on an existing build
+> does nothing — rebuild after changing it. (In `npm run dev` the config is
+> re-read on restart.)
+
+### Running a second checkout side by side
+
+`run.sh` loads `.env`, then resolves ports. Defaults are backend `4000` /
+frontend `3000`; if either is busy it moves to the next free port and prints
+the actual URL instead of refusing to start.
+
+Pin a checkout to its own ports and data directory:
+
+```bash
+# .env
+PLACE_ME_PORT=4100
+PORT=3100
+PLACE_ME_DATA_DIR=$HOME/.local/share/place-me-dev
+PLACE_ME_CHROME_PROFILE=$HOME/.local/share/place-me-dev/chrome-profile
+```
+
+Unix launchers read `.env`. On Windows, set the same values as environment
+variables before `install.ps1` / `run.ps1` (`run.ps1` does not auto-select a
+free port).
+
+Find (or stop) whatever is holding a port:
+
+```bash
+ss -ltnp | grep -E ':(3000|3100|4000|4100)\b'
+lsof -nP -iTCP:3000 -sTCP:LISTEN
+kill <PID>            # normal shutdown first; kill -9 only if it won't exit
+```
+
+For a single-host production install, use the bundle in [`deploy/`](deploy/):
+systemd units, a Caddy TLS proxy, environment examples, and an update script.
+Read [`deploy/README.md`](deploy/README.md) and
+[`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) before exposing
+a port.
+
+## Features
+
+### 🏠 Home & planning
 
 | Area | What it does |
-|---|---|
-| Dashboard | Mission tasks, agenda, closing deadlines, follow-ups, activity signal, local scratchpad |
-| Opportunities | Real feed, one-click public-source setup, live sync progress, search, type/location/deadline filters, undated review queue, detail pages, page assistant |
-| Trust | Deterministic scam analysis, quarantine queue, domain/company mismatch checks |
-| Applications | Pipeline columns, search and next-step filters, status/touchpoint timeline, per-application notes, page assistant |
-| Calendar | Deadline and reminder month view |
-| Workspace | Uploaded documents, folders, extracted text, job-description requirement matching |
-| Resume | Profile document, section editing, templates, ATS check, HTML/PDF/DOCX/TXT/JSON export |
-| Hackathons | Persistent participation record, project/result/highlights, explicit "Add to resume" copy |
-| Learning / Gap / Roadmap | Skills, evidence links, gap analysis, milestones and templates |
-| Resources | Courses, articles, videos, repos and books with status and tags |
-| Apps | Saved app shortcuts, categories, frequent-use ranking |
-| Insights | Activity heatmap and totals from real source runs |
-| Sources | Add/enable/sync connectors, schedules, per-source health and fallback |
-| Settings | Theme, accent, background, font, radius, **text size**, grid/grain, provider setup |
-| Copilot / Doctor | Agent console and deterministic diagnostics; live model calls require a provider you configure |
+| --- | --- |
+| **Dashboard** | Mission tasks, agenda, closing deadlines, follow-ups, activity signal, local scratchpad |
+| **Calendar** | Deadline and reminder month view |
+| **Notifications** | In-app inbox for deadlines and source activity |
+| **Profile** | Personal details, targets, and preferences in one hub |
 
-The text-size setting has four steps (Compact, Standard, Large, Extra large) and
-is applied before paint through `--text-scale`. It scales type only; spacing and
-layout stay put.
+### 🔎 Find opportunities you can trust
 
-### Ask from a local model or a web connector (MCP)
+| Area | What it does |
+| --- | --- |
+| **Opportunities** | Real feed, one-click public-source setup, live sync progress, search, type/location/deadline filters, undated review queue, detail pages, page assistant |
+| **Trust** | Deterministic scam analysis, quarantine queue, domain/company mismatch checks |
+| **Sources** | Add / enable / sync connectors, schedules, per-source health and fallback |
 
-Twelve read-only tools, same dispatch on both transports, so a model can help
-draft a resume, suggest a roadmap, and analyse a job description against your
-skills — without being handed your name, college, email, phone or notes, and
-without any ability to write. See [docs/MCP.md](docs/MCP.md) for the full list
-and the privacy rules.
+### 📂 Track, apply, and document
 
-Local (Claude Desktop / Claude Code) — `place-me mcp` over stdio:
+| Area | What it does |
+| --- | --- |
+| **Applications** | Pipeline columns, search and next-step filters, status/touchpoint timeline, per-application notes, page assistant |
+| **Workspace** | Uploaded documents, folders, extracted text, job-description requirement matching |
+| **Resume** | Profile document, section editing, templates, ATS check, HTML/PDF/DOCX/TXT/JSON export |
+| **Hackathons** | Persistent participation record — project, result, highlights, explicit “Add to resume” |
+| **Insights** | Activity heatmap and totals from real source runs |
+
+### 🎓 Grow into the role
+
+| Area | What it does |
+| --- | --- |
+| **Learning / Gap / Roadmap** | Skills, evidence links, gap analysis, milestones and templates |
+| **Resources** | Courses, articles, videos, repos and books with status and tags |
+| **Apps** | Saved app shortcuts, categories, frequent-use ranking |
+
+### ⚙️ System
+
+| Area | What it does |
+| --- | --- |
+| **Settings** | Theme, accent, background, font, radius, **text size**, grid/grain, provider setup, phone access |
+| **Copilot / Doctor** | Agent console and deterministic diagnostics; live model calls require a provider you configure |
+| **Updates** | Current commit, available commits, and optional in-app apply |
+
+> The **text-size** setting has four steps (Compact, Standard, Large, Extra
+> large), applied before paint through `--text-scale`. It scales type only —
+> spacing and layout stay put.
+
+### Connectors at a glance
+
+The build can run **19 connector kinds**. These public APIs need no key:
+
+- **Remotive** — `https://remotive.com/api/remote-jobs?limit=100`
+- **Arbeitnow** — `https://www.arbeitnow.com/api/job-board-api`
+- **Remote OK** — `https://remoteok.com/api`
+- **Jobicy** — `https://jobicy.com/api/v2/remote-jobs?count=50`
+- **Himalayas** — `https://himalayas.app/jobs/api?limit=100`
+- **Working Nomads** — `https://www.workingnomads.com/api/exposed_jobs/`
+
+Quick-start also adds eight public RSS feeds and a curated catalogue of 12
+official student-programme pages. The catalogue links to the publisher; it does
+not copy eligibility or pricing claims.
+
+Devfolio, MLH, and Internshala have no usable public JSON API, so their
+connectors read the public pages the sites actually serve:
+
+- **Devfolio** — the web app's search proxy, `POST /api/search/hackathons`
+- **MLH** — the Inertia `props.upcomingEvents` block on the season page
+- **Internshala** — the JSON-LD `ItemList` on a robots-permitted listing page,
+  with a category page as fallback
+
+A source that fails still shows its last stored rows; the Sources page reports
+the failure and the consecutive count rather than pretending the feed is empty.
+Adding a source never enables fetching by itself — a source runs only after you
+enable it and sync it (or its schedule becomes due). See
+[`docs/CONNECTORS.md`](docs/CONNECTORS.md) for the full list.
+
+### Ask a model about your workspace (MCP)
+
+Twelve **read-only** tools with the same dispatch on both transports, so a model
+can help draft a resume, suggest a roadmap, and analyse a job description
+against your skills — without ever seeing your name, college, email, phone, or
+notes, and without any ability to write. See [`docs/MCP.md`](docs/MCP.md) for
+the full list and privacy rules.
+
+**Local (Claude Desktop / Claude Code)** — `place-me mcp` over stdio:
 
 ```json
 {
@@ -121,143 +264,106 @@ Local (Claude Desktop / Claude Code) — `place-me mcp` over stdio:
 }
 ```
 
-Add `"--db", "/path/to/place-me.db"` before `mcp` when the database is not in the
-default data directory. The server talks JSON-RPC 2.0 one message per line and
-writes diagnostics only to stderr. There is no write tool and no outbound
+Add `"--db", "/path/to/place-me.db"` before `mcp` when the database isn't in
+the default data directory. The server speaks JSON-RPC 2.0, one message per
+line, diagnostics to stderr only. There is no write tool and no outbound
 request: the model sees the rows, not control of the app.
 
-Web connectors (ChatGPT / Claude.ai) — set `PLACE_ME_MCP_TOKEN` in `.env`,
+**Web connectors (ChatGPT / Claude.ai)** — set `PLACE_ME_MCP_TOKEN` in `.env`,
 restart, publish only `POST /mcp` at a public HTTPS URL (Cloudflare Tunnel or
 ngrok to the backend port; never `tailscale funnel` the whole app), then add
-the connector URL with that bearer token. Unset token → `/mcp` answers 503.
+the connector URL with that bearer token. Unset token → `/mcp` answers 503
+(disabled).
 
-### Connectors
+## How it works
 
-The build can run 19 connector kinds. These public APIs need no key:
+Two processes, one database:
 
-- **Remotive** - `https://remotive.com/api/remote-jobs?limit=100`
-- **Arbeitnow** - `https://www.arbeitnow.com/api/job-board-api`
-- **Remote OK** - `https://remoteok.com/api`
-- **Jobicy** - `https://jobicy.com/api/v2/remote-jobs?count=50`
-- **Himalayas** - `https://himalayas.app/jobs/api?limit=100`
-- **Working Nomads** - `https://www.workingnomads.com/api/exposed_jobs/`
+- **Rust backend** (`crates/`) — Axum API, SQLite storage, connectors, trust
+  rules, scheduling, resume rendering, and agent tools.
+- **Next.js frontend** (`app/`, `components/`, `lib/`) — the production UI on
+  `:3000`, talking to the backend through a single `/api/:path*` rewrite. No
+  mock mode, no fixture transport in the shipped frontend.
 
-Quick-start also adds eight public RSS feeds and a curated catalogue of 12
-official student-programme pages. The catalogue links to the publisher; it does
-not copy eligibility or pricing claims.
-
-Devfolio, MLH, and Internshala have no usable public JSON API, so their
-connectors read the public pages the sites actually serve:
-
-- **Devfolio** - the web app's search proxy, `POST /api/search/hackathons`.
-- **MLH** - the Inertia `props.upcomingEvents` block on the season page.
-- **Internshala** - the JSON-LD `ItemList` on a robots-permitted listing page,
-  with a category page as fallback.
-
-A source that fails still shows its last stored rows; the Sources page reports
-the failure and the consecutive count rather than pretending the feed is empty.
-
-Adding a source never enables fetching by itself. A source runs only after you
-enable it and sync it (or its schedule becomes due).
-
-## Data and privacy
-
-- Database: `~/.local/share/place-me/place-me.db` unless overridden with
-  `--db`.
-- The database, WAL, SHM and backups are created mode `600`.
-- API keys, when configured, are stored in the local SQLite file in plaintext.
-  The API returns only a last-four hint; there is no keyring integration.
-- There is no mock data in production. If a source cannot be reached, the UI
-  says so instead of inventing rows.
-- No model call happens until you configure a provider and grant consent.
-- The optional app password is stored as a PBKDF2 hash in
-  `<data dir>/app-lock.json` (mode `600`), not in the database. It is one
-  password for this install, with no account, email or reset flow; see
-  `docs/RUNBOOK.md` for recovery.
-- Agent prompts hide your name, college, emails, phone numbers and profile
-  links by default. Enabling "share personal details" in Settings is the only
-  way to send them. Skills, goals and counts stay available.
-- No telemetry or analytics is sent. Outbound requests are limited to enabled
-  connectors, configured model providers and notification channels.
-
-## Verify
-
-```bash
-cargo xtask verify          # fmt, clippy -D warnings, Rust tests
-npm run typecheck
-npm run build               # includes the no-mock gate
+```mermaid
+flowchart LR
+    U["Browser / phone PWA"] --> N["Next.js frontend :3000"]
+    N -->|"/api/* rewrite"| A["Rust API :4000"]
+    A --> DB[("SQLite")]
+    A --> C["Public connectors<br/>(only when enabled)"]
+    A -.->|"only if you configure<br/>a provider + consent"| M["Model provider"]
+    X["Claude / ChatGPT connector"] -->|"MCP, read-only"| A
 ```
 
-With the stack running, the browser smoke test checks every page in both themes
-at 1440 px and 390 px, all four text sizes, the source setup path, and the
-hackathon-to-resume flow:
+Full walkthrough: [`docs/architecture.md`](docs/architecture.md).
+
+## Configuration
+
+Copy the template and set what you need — every value is optional:
 
 ```bash
-PLACE_ME_BASE=http://127.0.0.1:3000 npm run check:smoke
+cp .env.example .env
 ```
 
-## Run the two halves by hand
+With nothing set, the backend runs on loopback `:4000` with a SQLite file in
+the per-OS data directory, timezone `Asia/Kolkata`, and no sources enabled.
+Frontend-only variables (`PLACE_ME_API_ORIGIN`, `PORT`, `PLACE_ME_BASE`) belong
+in `.env.local` — see the comments in [`.env.example`](.env.example).
+
+| Variable | Purpose |
+| --- | --- |
+| `PLACE_ME_DATA_DIR` | Data directory override (database, logs, app-lock file) |
+| `PLACE_ME_PORT` / `PLACE_ME_BIND` | Backend port / bind address (default `127.0.0.1:4000`) |
+| `API_KEY` | Required in production; without it, only loopback is accepted |
+| `PLACE_ME_MCP_TOKEN` | Bearer token for `POST /mcp` (unset → endpoint disabled, 503) |
+| `PLACE_ME_PUBLIC_ORIGIN` | Exact HTTPS origin for phone access via Tailscale Serve (unset → loopback only) |
+| `PLACE_ME_LLM_CONSENT` | Must be `1` before offer text may leave the machine for the trust LLM |
+| `PLACE_ME_SELF_UPDATE` | `1` enables the in-app **Update now** button |
+| `PLACE_ME_AUTO_UPDATE` | `1` + `scripts/auto-update.sh` on a timer for automatic updates |
+
+Secrets are read from the environment only and never logged. Never commit a
+real `.env` — it's git-ignored; [`.env.example`](.env.example) is the template.
+
+## Phone access (optional)
+
+Place Me is loopback-first. To use it from your phone, open **Settings → Phone
+access**: a wizard publishes this install on your own tailnet via Tailscale
+Serve — password first, then install → sign-in → permission → publish, each
+step re-detected by probing the machine, never assumed.
+
+Publish only through Tailscale Serve on your tailnet (`https://…ts.net`) —
+never `tailscale funnel`, never the backend port directly. Full flow,
+lost-phone steps, and troubleshooting:
+[`docs/REMOTE_ACCESS.md`](docs/REMOTE_ACCESS.md).
+
+## Data & privacy
+
+- **Your database** — `~/.local/share/place-me/place-me.db` unless overridden
+  with `--db` / `PLACE_ME_DATA_DIR`. Database, WAL, SHM, and backups are
+  created mode `600`.
+- **API keys** are stored in the local SQLite file in plaintext; the API
+  returns only a last-four hint. There is no keyring integration.
+- **No mock data in production.** Unreachable sources say so in the UI.
+- **No model calls** until you configure a provider and grant consent.
+- **App password** (optional) is a PBKDF2 hash in `<data dir>/app-lock.json`
+  (mode `600`), not in the database — one password for this install, no
+  account/email/reset flow (recovery in [`docs/RUNBOOK.md`](docs/RUNBOOK.md)).
+- **Agent prompts** hide your name, college, emails, phone numbers, and
+  profile links by default. “Share personal details” in Settings is the only
+  way to send them; skills, goals, and counts stay available.
+- **No telemetry.** Outbound requests are limited to enabled connectors,
+  configured model providers, and notification channels.
+
+## Updating
+
+**Linux / macOS**
 
 ```bash
-cargo build --release -p place-me-cli
-./target/release/place-me --bind 127.0.0.1:4000 start
-
-PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run build
-PORT=3000 npm start
-```
-
-`PLACE_ME_API_ORIGIN` is baked in at **build** time by `next.config.ts`.
-Changing it only when starting a production build does nothing.
-
-For frontend development:
-
-```bash
-PLACE_ME_API_ORIGIN=http://127.0.0.1:4000 npm run dev
-```
-
-### Running beside another checkout
-
-`run.sh` loads `.env`, then resolves the ports. The defaults are backend `4000`
-and frontend `3000`. If either is busy, it moves to the next free port and prints
-the actual URL instead of refusing to start.
-
-Pin a checkout to its own ports and data directory with a local `.env`:
-
-```bash
-PLACE_ME_PORT=4100
-PORT=3100
-PLACE_ME_DATA_DIR=$HOME/.local/share/place-me-dev
-PLACE_ME_CHROME_PROFILE=$HOME/.local/share/place-me-dev/chrome-profile
-```
-
-The Unix launchers read `.env`. On Windows, set the same values as environment
-variables before running `install.ps1` or `run.ps1`; `run.ps1` does not
-auto-select a free port.
-
-To find or stop a process that is holding a port:
-
-```bash
-ss -ltnp | grep -E ':(3000|3100|4000|4100)\b'
-lsof -nP -iTCP:3000 -sTCP:LISTEN
-kill <PID>          # normal shutdown first
-```
-
-Only use `kill -9 <PID>` if the process does not exit after a normal `kill`.
-
-For a single-host production install, use the bundle in `deploy/`: systemd
-units, a Caddy TLS proxy, environment examples, and an update script. Read
-`deploy/README.md` and `docs/PRODUCTION_CHECKLIST.md` before exposing a port.
-
-## Updates
-
-Linux/macOS:
-
-```bash
-./update.sh --check   # report whether the branch is behind (exit 10 = yes)
+./update.sh --check   # is this branch behind? (exit 10 = yes)
 ./update.sh --yes     # back up, pull, rebuild, restart
 ```
 
-Windows:
+**Windows**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\update.ps1
@@ -265,32 +371,128 @@ powershell -ExecutionPolicy Bypass -File .\update.ps1
 
 The updater refuses to pull over tracked local changes, backs up the SQLite
 database first, fast-forwards, rebuilds, and restarts. The in-app **Updates**
-page shows the current commit and available commits. In-app apply is off unless
-the process starts with `PLACE_ME_SELF_UPDATE=1`. Automatic updates are off by
-default; opt in with `PLACE_ME_AUTO_UPDATE=1` and run
-`scripts/auto-update.sh` from cron or a systemd timer.
+page shows the current commit and what's available. In-app apply stays off
+unless started with `PLACE_ME_SELF_UPDATE=1`; automatic updates stay off
+unless you opt in with `PLACE_ME_AUTO_UPDATE=1` + a cron/systemd timer.
 
-## More documentation
+## Development & verification
 
-- `docs/RUNBOOK.md` - ports, environment, database paths, verification and
-  troubleshooting.
-- `docs/architecture.md` - how the backend, trust engine and data layer fit
-  together.
-- `docs/API.md` - the HTTP surface.
-- `docs/COPILOT.md` - the agent boundary, tool list, approvals and access
-  groups.
-- `docs/limitations.md` - measured gaps and honest limits.
+```bash
+cargo xtask verify    # fmt + clippy -D warnings + Rust tests (what CI runs)
+npm run typecheck
+npm run build         # includes the no-mock gate
+```
+
+With the stack running, the browser smoke test covers every page in both
+themes at desktop (1440px) and phone (390px) widths, all four text sizes, the
+source-setup path, and the hackathon-to-resume flow:
+
+```bash
+PLACE_ME_BASE=http://127.0.0.1:3000 npm run check:smoke
+```
+
+Measured results and honest gaps (e.g. the Windows installer path) live in
+[`docs/TESTING.md`](docs/TESTING.md). Hold new work to the same standard:
+report what you actually ran, label anything not exercised as such.
+
+## Project structure
+
+```text
+place-me/
+├── app/                  # Next.js App Router pages (UI routes)
+├── components/           # Shared UI components and feature panels
+├── lib/                  # API client, helpers, per-page help text
+├── crates/               # Rust backend workspace
+│   ├── api/              #   Axum HTTP API (:4000)
+│   ├── cli/              #   `place-me` binary (start, mcp, …)
+│   ├── core/             #   Config and shared types
+│   ├── db/               #   SQLite storage
+│   ├── connectors/       #   Public-source ingest
+│   ├── trust/            #   Deterministic trust / scam rules
+│   ├── analyze/          #   Offer analysis (incl. PDF/OCR extract)
+│   ├── agent/            #   Copilot tool dispatch
+│   ├── pipeline/         #   Ingest pipeline
+│   ├── jobs/             #   Scheduling
+│   ├── notify/           #   Notification adapters
+│   └── xtask/            #   Repo verification tasks (cargo xtask verify)
+├── docs/                 # User and developer documentation
+├── deploy/               # systemd + Caddy production bundle
+├── scripts/              # Helper scripts (e.g. auto-update)
+├── tests/                # Browser smoke test
+├── install.sh / install.ps1
+├── run.sh / run.ps1
+└── update.sh / update.ps1
+```
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Ports, environment, database paths, verification, troubleshooting |
+| [`docs/architecture.md`](docs/architecture.md) | Backend, trust engine, and data layer |
+| [`docs/API.md`](docs/API.md) | The HTTP surface |
+| [`docs/MCP.md`](docs/MCP.md) | MCP tools (stdio + HTTP), privacy rules, connector setup |
+| [`docs/CONNECTORS.md`](docs/CONNECTORS.md) | Connector kinds, feeds, and source behaviour |
+| [`docs/REMOTE_ACCESS.md`](docs/REMOTE_ACCESS.md) | Phone access via Tailscale Serve; lost-phone steps |
+| [`docs/COPILOT.md`](docs/COPILOT.md) | Agent boundary, tool list, approvals, access groups |
+| [`docs/PAGE_AGENT.md`](docs/PAGE_AGENT.md) | Per-page assistant behaviour |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Production deployment |
+| [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) | Checklist before exposing a port |
+| [`docs/TESTING.md`](docs/TESTING.md) | Measured verification results and honest gaps |
+| [`docs/limitations.md`](docs/limitations.md) | Known limits |
+
+## Contributing
+
+Thanks for considering a contribution — bug reports, documentation fixes, new
+connectors, and small well-tested features are all welcome. The bar is simple:
+keep Place Me **local-first, private, and honest**. No fake data, no fabricated
+success states, and no parallel app or second server for a feature that
+belongs in the existing one.
+
+1. **Fork & branch** — one focused change per PR; keep it small and explainable.
+2. **Run the checks** for the area you touched:
+
+   ```bash
+   cargo xtask verify   # Rust changes
+   npm run typecheck    # frontend changes
+   npm run build        # frontend changes (includes the no-mock gate)
+   ```
+3. **Open the PR** describing what changed and what you actually ran. If you
+   couldn't exercise a platform (e.g. Windows, macOS), say so plainly.
+4. **Never commit** secrets, `.env` files, databases, or build output.
+
+**Reporting bugs:** include your OS, exact reproduction steps, expected vs.
+actual behaviour — and redact tokens/personal details from any logs. Large
+features are best discussed in an issue first. Please be respectful to other
+contributors.
+
+## Security
+
+- Place Me is **single-user and loopback-first**. The app password is a local
+  screen, not multi-user auth; recovery means deleting `app-lock.json` as the
+  OS user ([`docs/RUNBOOK.md`](docs/RUNBOOK.md)).
+- Set an app-lock password or `API_KEY` **before** exposing the app beyond
+  loopback. The server refuses to boot on a public origin without one.
+- Never publish the backend port directly; never `tailscale funnel` the whole
+  app. Phone access goes through Tailscale Serve on your own tailnet
+  ([`docs/REMOTE_ACCESS.md`](docs/REMOTE_ACCESS.md)).
+- Keep `.env`, databases, and backups out of git (git-ignored by default) —
+  check `git status` before committing.
+- **Found a vulnerability?** Contact the maintainer privately first. Please
+  don't post exploit details, credentials, or personal data in a public issue.
 
 ## Known limits
 
-- No agent provider is configured by default, so live model calls remain
-  **not run**; the agent surfaces are stub-tested.
-- Public source APIs can change shape or rate-limit without notice. A failed
-  source is surfaced, not hidden.
-- This is a single-user, loopback-first app. The optional app password is a
-  local screen, not multi-user auth; there is no remote key management and no
-  password recovery besides deleting `app-lock.json` as the OS user.
-- Scanned-PDF OCR needs Tesseract and Poppler on `PATH`; they are not bundled.
-- Windows builds are covered by CI, but the Windows installer and launcher have
-  not been exercised end-to-end on a Windows machine here. Linux is the
-  exercised desktop path.
+- **No agent provider by default** — live model calls are *not run*; agent
+  surfaces are stub-tested.
+- **Public APIs change.** A failed or rate-limited source is surfaced in the
+  UI, never hidden.
+- **Single-user by design** — local screen lock only; no remote key
+  management, no password recovery beyond deleting `app-lock.json`.
+- **Scanned-PDF OCR** needs Tesseract + Poppler on `PATH` (not bundled).
+- **Windows installer** is covered by CI builds but has not been exercised
+  end-to-end on a Windows machine here. Linux is the exercised desktop path.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE). Copyright © 2026 Place Me contributors.
