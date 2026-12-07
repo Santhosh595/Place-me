@@ -34,6 +34,9 @@ pub struct Measurement {
     pub ok: bool,
     /// The command line, for reproducing.
     pub command: String,
+    /// Captured stdout+stderr, replayed on failure so CI logs show *why*
+    /// a check failed instead of only its label.
+    pub output: String,
 }
 
 impl Measurement {
@@ -91,6 +94,15 @@ pub fn measure(label: &str, program: &str, args: &[&str], cwd: &Path) -> Measure
 
     let ok = status.as_ref().map(|o| o.status.success()).unwrap_or(false);
 
+    let output = status
+        .as_ref()
+        .map(|out| {
+            let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+            text.push_str(&String::from_utf8_lossy(&out.stderr));
+            text
+        })
+        .unwrap_or_default();
+
     Measurement {
         label: label.to_string(),
         wall_secs: wall,
@@ -98,6 +110,7 @@ pub fn measure(label: &str, program: &str, args: &[&str], cwd: &Path) -> Measure
         peak_rss_mib: rss,
         ok,
         command: format!("{program} {}", args.join(" ")),
+        output,
     }
 }
 

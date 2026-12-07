@@ -87,8 +87,10 @@ mod verify {
             if !m.ok {
                 failed.push(*label);
                 // The output was captured, so replay it: a silent failure is worse
-                // than a slow one.
+                // than a slow one. Without this the CI log shows only the label
+                // and hides the actual clippy/test diagnostics.
                 eprintln!("{}", m.command);
+                eprint!("{}", m.output);
             }
         }
 
