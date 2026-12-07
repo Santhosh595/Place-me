@@ -13,7 +13,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use serde::{Deserialize, Serialize};
+use serde::{ser::SerializeMap, Deserialize, Serialize, Serializer};
 
 use crate::error::{Error, Result};
 
@@ -143,8 +143,21 @@ pub struct Config {
     pub features: FeatureConfig,
 }
 
+/// Marker written instead of a secret value when configuration is serialized
+/// (e.g. `place-me config`). Whether a secret is set is useful diagnostics;
+/// its value never being printable is the security property.
+const SET_MARKER: &str = "[set]";
+
+fn set_marker(value: &Option<String>) -> Option<&'static str> {
+    value.as_ref().map(|_| SET_MARKER)
+}
+
 /// Secrets, read only from the environment (PRD rule 7).
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+///
+/// Serializes redacted: values become `"[set]"`, never the value itself, so
+/// `place-me config` (and any future debug dump) cannot leak credentials.
+/// Deserialization is unaffected — config files never carry secret values.
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Secrets {
     pub github_token: Option<String>,
@@ -226,7 +239,26 @@ impl Secrets {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Serialize for Secrets {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(12))?;
+        map.serialize_entry("githubToken", &set_marker(&self.github_token))?;
+        map.serialize_entry("apiKey", &set_marker(&self.api_key))?;
+        map.serialize_entry("telegramBotToken", &set_marker(&self.telegram_bot_token))?;
+        map.serialize_entry("telegramChatId", &set_marker(&self.telegram_chat_id))?;
+        map.serialize_entry("smtpHost", &set_marker(&self.smtp_host))?;
+        map.serialize_entry("smtpPort", &self.smtp_port)?;
+        map.serialize_entry("smtpUsername", &set_marker(&self.smtp_username))?;
+        map.serialize_entry("smtpPassword", &set_marker(&self.smtp_password))?;
+        map.serialize_entry("smtpFrom", &set_marker(&self.smtp_from))?;
+        map.serialize_entry("discordWebhook", &set_marker(&self.discord_webhook))?;
+        map.serialize_entry("ntfyUrl", &set_marker(&self.ntfy_url))?;
+        map.serialize_entry("mcpToken", &set_marker(&self.mcp_token))?;
+        map.end()
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NotifyConfig {
     /// Quiet hours are inclusive of `start` and exclusive of `end`, so a
@@ -281,6 +313,35 @@ impl Default for NotifyConfig {
             ntfy_topic: None,
             notify_email: None,
         }
+    }
+}
+
+/// Notify serializes with its credential mirror redacted, exactly like
+/// [`Secrets`]: `place-me config` must prove a channel is configured without
+/// printing the credential that proves it.
+impl Serialize for NotifyConfig {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(17))?;
+        map.serialize_entry("quietHoursStart", &self.quiet_hours_start)?;
+        map.serialize_entry("quietHoursEnd", &self.quiet_hours_end)?;
+        map.serialize_entry("dailyDigestHour", &self.daily_digest_hour)?;
+        map.serialize_entry("weeklyDigestHour", &self.weekly_digest_hour)?;
+        map.serialize_entry("dailyDigestWeekday", &self.daily_digest_weekday)?;
+        map.serialize_entry("dedupeWindowSecs", &self.dedupe_window_secs)?;
+        map.serialize_entry("fromAddress", &set_marker(&self.from_address))?;
+        map.serialize_entry("enabled", &self.enabled)?;
+        map.serialize_entry("telegramBotToken", &set_marker(&self.telegram_bot_token))?;
+        map.serialize_entry("telegramChatId", &set_marker(&self.telegram_chat_id))?;
+        map.serialize_entry("smtpHost", &set_marker(&self.smtp_host))?;
+        map.serialize_entry("smtpPort", &self.smtp_port)?;
+        map.serialize_entry("smtpUsername", &set_marker(&self.smtp_username))?;
+        map.serialize_entry("smtpPassword", &set_marker(&self.smtp_password))?;
+        map.serialize_entry("smtpFrom", &set_marker(&self.smtp_from))?;
+        map.serialize_entry("discordWebhook", &set_marker(&self.discord_webhook))?;
+        map.serialize_entry("ntfyUrl", &set_marker(&self.ntfy_url))?;
+        map.serialize_entry("ntfyTopic", &set_marker(&self.ntfy_topic))?;
+        map.serialize_entry("notifyEmail", &set_marker(&self.notify_email))?;
+        map.end()
     }
 }
 
@@ -371,7 +432,7 @@ impl Default for RetentionConfig {
 
 /// Optional subsystems. All off unless switched on, so a fresh install does not
 /// open a listener or hit the network it was not asked to use.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FeatureConfig {
     pub postgres: bool,
@@ -388,6 +449,19 @@ impl Default for FeatureConfig {
             browser: false,
             metrics: true,
         }
+    }
+}
+
+/// The database URL carries a password in its authority; serialize only
+/// whether one is configured, like every other secret above.
+impl Serialize for FeatureConfig {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("postgres", &self.postgres)?;
+        map.serialize_entry("databaseUrl", &set_marker(&self.database_url))?;
+        map.serialize_entry("browser", &self.browser)?;
+        map.serialize_entry("metrics", &self.metrics)?;
+        map.end()
     }
 }
 
@@ -1464,6 +1538,46 @@ mod tests {
     fn empty_mcp_token_is_treated_as_unconfigured() {
         let c = Config::from_map(map(&[("secrets.mcp_token", "  ")])).expect("valid");
         assert_eq!(c.secrets.mcp_token, None);
+    }
+
+    #[test]
+    fn serialized_config_never_contains_secret_values() {
+        // `place-me config` prints the serialized Config. Every secret value
+        // — in `secrets`, in its `notify` mirror, and the postgres URL — must
+        // be absent; only whether it is set may be visible.
+        let mut c = Config::from_map(map(&[
+            ("secrets.api_key", "APIKEY-VALUE-1"),
+            ("secrets.github_token", "GITHUB-VALUE-2"),
+            ("secrets.mcp_token", "MCP-VALUE-3"),
+            ("secrets.telegram_bot_token", "TG-VALUE-4"),
+            ("secrets.smtp_password", "SMTP-VALUE-5"),
+            ("secrets.discord_webhook", "DISCORD-VALUE-6"),
+        ]))
+        .expect("valid");
+        c.notify.telegram_bot_token = Some("TG-VALUE-4".into());
+        c.notify.smtp_password = Some("SMTP-VALUE-5".into());
+        c.features.database_url = Some("postgres://user:DBPASS-VALUE-7@host/db".into());
+
+        let text = serde_json::to_string_pretty(&c).expect("serialise");
+        for value in [
+            "APIKEY-VALUE-1",
+            "GITHUB-VALUE-2",
+            "MCP-VALUE-3",
+            "TG-VALUE-4",
+            "SMTP-VALUE-5",
+            "DISCORD-VALUE-6",
+            "DBPASS-VALUE-7",
+        ] {
+            assert!(
+                !text.contains(value),
+                "secret {value} leaked into config output"
+            );
+        }
+        // Still readable as configuration: non-secret fields survive.
+        assert!(
+            text.contains("\"timezone\""),
+            "config shape changed: {text}"
+        );
     }
 
     #[test]
