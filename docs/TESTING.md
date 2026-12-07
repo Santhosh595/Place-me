@@ -147,3 +147,34 @@ Honest gaps (not guesses dressed as passes):
   Playwright's chromium was reinstalled (`npx playwright install chromium`).
 - `phone-home.png` (1.1 MB screenshot at repo root) was left untracked —
   it is not part of the app; delete or move it when tidying.
+
+## Phone Access wizard — 2026-12-07
+
+Settings → Phone access one-click setup (install/sign-in/publish on Linux
+and Windows), per `docs/superpowers/specs/2026-12-07-phone-access-wizard-design.md`.
+
+| Area | Command | Result |
+|---|---|---|
+| Rust workspace | `cargo test --workspace` | **1523 passed, 0 failed** |
+| Lint | `cargo clippy --workspace --all-targets -- -D warnings` | clean |
+| Format | `cargo fmt --all -- --check` | clean |
+| Frontend types | `npm run typecheck` | clean |
+| Lint | `npx eslint components/settings/security-panel.tsx lib/api.ts` | clean |
+| Frontend build | `npm run build` | success (incl. no-mock gate) |
+| Browser smoke | `PLACE_ME_BASE=http://127.0.0.1:3107 npm run check:smoke` (clean DB, no lock) | `checked 108 pages and 4 text sizes / problems: 0` |
+| Wizard status (live) | `GET /remote-access` authenticated, real machine | all steps true; `originSource:"environment"`, `frontendPort:3000`, `servePort:3000`, `unknown:[]` |
+| Publish guards (tests) | `cargo test -p place-me-api --test http` | publish-before-password 409 + serve never invoked; happy path persists `public-origin.json` + applies live; install no-op when present; login URL via log tail; unpublish clears serve/persist/live |
+| Windows install path | command-construction review only | **not exercised here** — no Windows machine; MSI URL HEAD-verified live (200, `tailscale-setup-1.106.4-amd64.msi`), signer check + `tailscale.exe` rediscovery are code-reviewed |
+| Phone wizard card (adb text) | `uiautomator dump` on realme 11x | **not available this run** — USB dropped mid-check (`adb devices` empty after reconnect attempt); card verified via browser smoke + live API payload instead |
+
+Notes:
+
+- Actions return 200 with `{started:true}` rather than 202: the handlers
+  follow the codebase's `Json(...)` default; the UI keys off `started`.
+- The smoke initially ran against the locked real DB and failed 116×401 —
+  correct app behaviour (lock on), wrong test target. Rerun against a clean
+  unlocked stack from a cwd without `.env` (dotenvy loads the repo `.env`,
+  whose origin + fresh DB trips the boot refusal — also correct).
+- "Ready" = steps 1–4 + live origin. The phone step is undetectable
+  server-side by design; notification permission is per-browser and the UI
+  says delivery is a later version.

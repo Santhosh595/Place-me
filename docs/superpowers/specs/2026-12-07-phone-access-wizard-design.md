@@ -257,3 +257,13 @@ Replaces the passive `PhoneAccess` block (same panel, same place):
   pass for the wizard card.
 - Windows path: labelled "not exercised here" in TESTING.md, like the
   `update.sh` entry — no fake claims.
+
+
+10. **Operator prerequisite (measured live).** `tailscale serve` writes as
+    the calling user fail with `Access denied` until the user is a
+    tailscale operator (`tailscale set --operator=$USER`, needs one
+    elevation). The wizard must detect this (serve probe failure +
+    `tailscale debug prefs` Operator check) and surface a one-click
+    "Allow this user to publish" action instead of a raw CLI error.
+    Measured 2026-12-07: unpublish silently no-opped pre-grant; publish
+    round-trip works post-grant.

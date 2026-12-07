@@ -18,49 +18,60 @@ page — that is correct behaviour, not data loss.
 publish the app to the whole internet, where the app-lock password is the
 only thing standing in the way. Serve keeps it inside your private tailnet.
 
-## One-time setup (in this order — fixes first, exposure last)
+## One-time setup — the Settings wizard
 
-1. **Set the app-lock password.** Settings → Security, 12+ characters.
-   This must exist *before* anything is exposed; the server now refuses to
-   start with a public origin configured but no password/API key.
-2. **Harden your Tailscale account.** It is now the root of trust:
-   - MFA on the identity provider you sign in with.
-   - Device approval ON (new devices need your OK).
-   - Key expiry ON (re-auth periodically).
-   - Tailscale SSH OFF unless you actually use it.
-3. **Install Tailscale** on the laptop and the phone, sign in with the same
-   account. On the phone, leave the VPN on.
-4. **ACL (optional but cheap).** In the Tailscale admin console → Access
-   Controls, restrict this machine so only your user/phone can reach
-   port 443, e.g.:
+Everything below is automated by **Settings → Phone access**. The card
+shows five steps, each lit only when detected on this machine:
 
-   ```json
-   {
-     "acls": [
-       { "action": "accept", "src": ["you@example.com"], "dst": ["<laptop-hostname>:443"] }
-     ]
-   }
-   ```
+1. **Password or API key** — set the app-lock password in Settings →
+   Security (12+ characters). Required first: the server refuses a public
+   address without authentication, and the wizard enforces the same order.
+2. **Install** — one click. The app downloads Tailscale with your OS
+   installer (you approve the system permission prompt; on Windows the
+   MSI's signature is verified before elevation).
+3. **Sign in** — one click opens Tailscale's sign-in page in your browser.
+   Sign in with your own free account; Place Me never sees the password.
+   (First time only, Serve must be enabled once on the tailnet — Tailscale
+   shows that page during sign-in; approve it there.)
+4. **Publish** — one click. The app runs `tailscale serve` against the
+   frontend port recorded by `run.sh`/`run.ps1`, saves the resulting
+   `https://<pc>.<tailnet>.ts.net` address to `public-origin.json` in the
+   data directory, and applies it live — no restart, no `.env` editing.
+5. **On your phone** — install the Tailscale app, sign in with the same
+   account, keep its VPN on, open the address, log in with the app-lock
+   password, then install: Android/Chrome shows an *Install* prompt; iOS
+   Safari needs Share → **Add to Home Screen**. The wizard's notification
+   button asks that browser for permission (delivery arrives in a later
+   version; permission lives only in that browser — open Settings on the
+   phone to grant it there).
 
-5. **Configure the origin** in `.env` (copy from `.env.example`):
+"Turn off phone access" in the same card unpublishes and clears the saved
+address. Setting `PLACE_ME_PUBLIC_ORIGIN` in the environment still works
+and takes precedence; the card then says the address is environment-managed.
 
-   ```bash
-   PLACE_ME_PUBLIC_ORIGIN=https://<laptop>.<tailnet>.ts.net
-   ```
+Still useful by hand (the wizard runs exactly these):
 
-   The exact name is shown by `tailscale status`. Restart Place Me after
-   changing it (`place-me stop && place-me start`).
-6. **Publish it:**
+```bash
+tailscale status           # signed in? this machine's name?
+tailscale serve status     # published? which local port?
+tailscale serve --bg --https=443 http://127.0.0.1:<frontend-port>
+tailscale serve reset      # unpublish
+```
 
-   ```bash
-   place-me remote on     # tailscale serve --bg --https=443 http://127.0.0.1:<frontend-port>
-   place-me remote status # diagnose from here
-   place-me remote off    # stop publishing (restart Place Me to fully revert)
-   ```
+Optional ACL in the Tailscale admin console → Access Controls, restrict
+this machine so only your user/phone can reach port 443, e.g.:
 
-7. **On the phone:** turn Tailscale on, open the origin URL, log in with the
-   app-lock password, then install: Android/Chrome shows an *Install*
-   prompt; iOS Safari needs Share → **Add to Home Screen**.
+```json
+{
+  "acls": [
+    { "action": "accept", "src": ["you@example.com"], "dst": ["<laptop-hostname>:443"] }
+  ]
+}
+```
+
+Harden the Tailscale account itself (it becomes the root of trust): MFA on
+the identity provider, device approval ON, key expiry ON, Tailscale SSH OFF
+unless you actually use it.
 
 ## Security model (three layers)
 
@@ -88,8 +99,9 @@ assets, never `/api` data.
 ## Day to day
 
 - Keep the laptop plugged in and disable sleep while you want phone access.
-- After `place-me update`, re-run `place-me remote on` if the frontend
-  port changed — `remote status` shows the port it will publish.
+- After an update changes the frontend port, re-press **Publish** in
+  Settings → Phone access — the card shows the port it will publish and
+  whether Serve still points at it.
 - Full-disk encryption on the laptop is assumed (SQLite and uploads are
   plaintext at rest). Encrypt backups (`place-me backup` output) before
   copying them anywhere.
@@ -101,7 +113,7 @@ assets, never `/api` data.
 
 | Symptom | Likely cause |
 |---|---|
-| Phone can't load the URL | Tailscale VPN off on the phone; or Serve not running (`place-me remote status`) |
+| Phone can't load the URL | Tailscale VPN off on the phone; or Serve not running (Settings → Phone access (or `tailscale serve status`)) |
 | "Your laptop isn't answering" page | Laptop asleep, Place Me stopped, or the frontend port changed after an update |
 | Login loop / 403 on writes | `PLACE_ME_PUBLIC_ORIGIN` doesn't exactly match the URL you opened (scheme + host, no path) |
 | Cookie "forgot" you | 45 minutes idle, or 12h absolute session cap — log in again |

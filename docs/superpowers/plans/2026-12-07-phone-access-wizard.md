@@ -276,3 +276,11 @@ Auth note (verified): none of these are in `is_public_path`, so `require_api_key
 - Review Focus mapping: #1 → Task 2 test 1; #2 → Task 3 HTTP test; #3 → Task 3 persist unit test + `originSource`; #4 → Task 1 parser/probe tests; #5 → Task 3 login test.
 - Proportion: 5 tasks for a 198-line spec — the backend/frontend split is inherent (probes ≠ actions ≠ UI), not transcript padding.
 - Pending: builder-check review of the spec was still running when this plan was written; reconcile its findings into this plan before execution starts.
+
+- **Task 3+ (post-review, measured live):** serve writes need the user to
+  be a tailscale operator. Add probe field `operator` (parse
+  `tailscale debug prefs` Operator list — builder confirms shape live),
+  a 409 `phone_setup_not_operator` guard on publish/unpublish when
+  unauthorized, and an `allow-operator` action spawning
+  `pkexec tailscale set --operator=<current user>` (Windows: elevated
+  PowerShell equivalent). UI step 4 shows the grant button when needed.
