@@ -76,6 +76,67 @@ nothing in the main nav, home, or any other surface.
   `tailscale status --json` where available; plain-text fallback). Every
   probe has a timeout; probe failure = honest "unknown", never a crash.
 
+## Amendments after builder check (2026-12-07 — supersede conflicting text above)
+
+A builder-check review verified every line reference but found 9 blockers in
+what the draft concluded. Resolutions, all checked in code:
+
+1. **Persistence target.** There is no data-dir `config.yaml` fallback in the
+   loader (`config.rs:531-534`); env always wins over the YAML file. So the
+   wizard persists the origin to a dedicated atomic file
+   `{data_dir}/public-origin.json`, loaded at boot (`server.rs` with_data_dir
+   path) only when boot config has no origin. Precedence: env/config file >
+   wizard file. `originSource` ∈ `environment|config|wizard|none`. If env
+   manages the origin, publish applies live and says so, writing nothing.
+   No YAML dialect traps, no cwd dependence, no secret reserialisation.
+2. **Live apply.** `AppState` override (not `Config` surgery). Every reader
+   routes through it: `routes.rs` remote_access, `middleware.rs` Host trust
+   (:129) and CSRF allowlist (:207), `hygiene.rs:105` HSTS, `app_lock.rs:200`
+   cookie `Secure`. Consequences stated: live-enable flips `Secure` on for
+   new cookies; live-clear 403s browsers on the ts.net origin at once.
+   Unpublish order: serve off → persisted clear → live clear.
+3. **Auth model.** Wizard step 1 is "Authentication" = app-lock password
+   **or** API key (mirrors boot refusal, `server.rs:134`). New POSTs are
+   NOT added to `is_public_path`; they inherit middleware gating (session/
+   key, else loopback-only). Install/login reachable loopback pre-password
+   is intentional; publish/unpublish additionally require authentication
+   configured (409). `/auth/disable` gains a guard: 409 when an effective
+   public origin exists and no API key remains.
+4. **Frontend port.** Chain: `{data_dir}/run.ports` → `$PORT` env → unknown.
+   Never the backend bind port. Unknown port → publish refused with
+   instructions. Publish preflights `GET http://127.0.0.1:<port>/api/health`.
+   Windows has no `run.ports` (run.ps1), so `$PORT`/unknown is its path.
+5. **Login mechanism.** Detached `tailscale up`, stdout/stderr to
+   `{data_dir}/tailscale-login.log` (truncated per attempt), 202 returned
+   immediately; status polling surfaces `loginUrl` parsed from the log tail.
+6. **Linux install.** Staged script in the data dir (signed-by keyring flow
+   proven this session), run via `pkexec` directly (not `systemd-run` —
+   that grants no root). Awaiting spawn task writes the progress file;
+   headless/agent-less failure surfaces the manual commands in the UI.
+7. **Windows install.** Pinned official MSI URL (HEAD-verified at build
+   time), Authenticode signer check before elevated install, and
+   `tailscale_bin()` resolution: override → env → PATH → known
+   `C:\Program Files\Tailscale\tailscale.exe` (server PATH is stale
+   post-install).
+8. **Enable-gate decision (our call, owner may overturn):** no env opt-in
+   gate like self-update. Middleware already restricts these endpoints to
+   session/API-key or loopback; installs use OS-signed packages; publish
+   requires the authentication step. UI confirmations for publish/unpublish.
+9. **Ready rule.** Ready = steps 1–4 true (endpoint detected). Step 5 is
+   guidance only — no server probe can see the phone. Notification
+   permission is per-browser: copy tells the user to open Settings **on the
+   phone** to grant it for that device; state stays local to that browser.
+
+Minors folded in: probe timeouts 5 s (publish 30 s); `unknown` names defined
+(`installed|status|serve|frontend_port`, daemon-down ⇒ `status` unknown with
+installed true); `ROUTES` + client helpers; routes stay before the CORS
+layer; UI polling follows the Updates-page interval precedent (not
+`useResource`, whose contract forbids polling); `enabled` keeps its meaning
+(effective origin present); unpublish uses `tailscale serve reset`
+(verified against CLI 1.106 help); all failures use the standard `ApiError`
+envelope with stable codes; Windows/PATH-shadow verification labelled
+measured-vs-assumed.
+
 ## Approaches considered
 
 **A — Wizard module in the backend (chosen).** New `phone_setup` routines in

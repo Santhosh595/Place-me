@@ -29,6 +29,52 @@
 4. **`tailscale serve status` output shape varies by version** and the port it proxies may differ from `run.ports` after an update changed ports: step "published" requires BOTH serve active AND serve port == recorded frontend port; a mismatch fixture must parse to `published:false` with `servePort` reported.
 5. **Sign-in abandoned mid-flow** (user closes the login tab): `tailscale up` child exits or hangs; status must eventually show `loginUrl:null` + not signed in, with no zombie process leak (detached child reaped/ignored, log file bounded).
 
+## Amendments after design builder check (supersede conflicting task text)
+
+The builder-check review of the spec found 9 blockers; verified in code by
+the plan author. Apply these over the task text where they conflict:
+
+- **Task 1:** `frontend_port()` chain = `run.ports` → `$PORT` env → `None`
+  (never backend bind). `tailscale_bin()` resolution: state override →
+  `PLACE_ME_TAILSCALE_BIN` → PATH → known Windows path
+  `C:\Program Files\Tailscale\tailscale.exe`. Probe timeouts 5 s. `unknown`
+  names fixed: `installed`, `status`, `serve`, `frontend_port`. Version OK
+  but status failing ⇒ `unknown:["status"]`, installed stays true.
+  `origin_source` ∈ `environment|config|wizard|none` (env var present ⇒
+  environment; else boot config origin ⇒ config; else persisted ⇒ wizard).
+  Resolve data dir via `config.resolve_data_dir()` (tests set config only).
+- **Task 2:** Live-override readers are exhaustive: `routes.rs`
+  remote_access, `middleware.rs:129/:207`, `hygiene.rs:105`,
+  `app_lock.rs:200` cookie Secure (derive from effective origin). Add the
+  `/auth/disable` guard (409 `auth_lock_required_for_public_origin` when
+  effective origin exists and no API key) + HTTP test. `enabled` keeps its
+  meaning: effective origin present.
+- **Task 3:** Persistence = atomic `{data_dir}/public-origin.json`
+  (`{"origin": "https://…"}` / cleared), loaded at boot in `server.rs`
+  with_data_dir when boot origin is None; validated on load. NO YAML
+  writes. Env-managed ⇒ apply live, write nothing, say so in message.
+  Unpublish: `tailscale serve reset` → persist-clear → live-clear.
+  Publish preflight: `GET /api/health` via the frontend port, else 409
+  `phone_setup_frontend_unreachable`. Linux install: staged script +
+  `pkexec` direct spawn awaited by a task writing the progress file (no
+  systemd-run); pkexec missing/headless ⇒ 409 with manual commands in the
+  message. Windows: pinned MSI URL (HEAD-verify at build), Authenticode
+  signer check (`Get-AuthenticodeSignature`, subject contains Tailscale)
+  before `Start-Process -Verb RunAs`. Login: detached to truncated
+  `tailscale-login.log`, 202 now, URL via status polling. No env enable-gate
+  (decision recorded in spec amendment 8).
+- **Task 4:** Polling via explicit 3 s interval like the Updates page
+  (initial fetch + interval, cleanup on unmount, stop when Ready) — do not
+  use `useResource` polling (its contract forbids it). Ready badge = steps
+  1–4 + origin. Step 5 copy: detection impossible server-side; notifications
+  button copy says to open Settings on the phone to grant permission for
+  that device. Unknown-names footnote humanised.
+- **Task 5:** Restart round-trip uses the persisted file (restart backend,
+  same data dir ⇒ origin still enabled). Serve off syntax verified against
+  installed CLI (`serve reset`). Windows labelled not-exercised.
+
+Everything else in the tasks stands.
+
 ## File Structure
 
 - Create: `crates/api/src/phone_setup.rs` — probes, parsers, handlers, `routes()`.
