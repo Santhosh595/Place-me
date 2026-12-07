@@ -1,6 +1,8 @@
-# Weekly grouped dependency updates. Security fixes arrive out of band via
-# GitHub security advisories; this file keeps routine bumps batched so a
-# single PR does not churn the whole lockfile.
+# Weekly grouped minor/patch updates. The `update-types` restriction on a
+# group does not stop Dependabot opening separate PRs for majors, so each
+# ecosystem also needs an `ignore` rule for major bumps: majors are
+# deliberate, reviewed upgrades (e.g. Next, SQLx), never automatic.
+# Security advisories still arrive out of band via GitHub.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -8,6 +10,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      - dependency-name: "*"
+        update-types: ["major"]
     groups:
       rust-minor-patch:
         patterns: ["*"]
@@ -18,6 +23,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      - dependency-name: "*"
+        update-types: ["major"]
     groups:
       npm-minor-patch:
         patterns: ["*"]
@@ -28,6 +36,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      - dependency-name: "*"
+        update-types: ["major"]
     groups:
       actions-minor-patch:
         patterns: ["*"]

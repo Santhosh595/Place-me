@@ -148,7 +148,16 @@ pub async fn upload_profile_file(
                 .take(120)
                 .collect();
         }
-        let data = field.bytes().await.unwrap();
+        // A client that disconnects mid-upload errors here; that is a bad
+        // request, not a reason to abort the process (release uses
+        // panic="abort", so an unwrap here would take the server down).
+        let data = field.bytes().await.map_err(|e| {
+            ApiError::from(place_me_core::error::Error::Validation {
+                entity: "upload",
+                field: FILE_FIELD,
+                reason: format!("upload body could not be read: {e}"),
+            })
+        })?;
         if bytes.is_none() {
             bytes = Some(data.to_vec());
         }
@@ -359,7 +368,15 @@ pub async fn get_resume_ats(
     // The template's own claim travels with the report, so the UI can warn
     // from what the template SAYS about itself and show what the check MEASURED
     // -- and a disagreement between the two is the bug the core test catches.
-    let meta = template_meta(&template).unwrap_or_else(|| template_meta("ats").unwrap());
+    // Unknown ids render with the first catalogue template (render_html's
+    // fallback), so report that template's meta — the meta must describe
+    // the HTML actually checked, never the name the reader typed.
+    let meta = template_meta(&template).unwrap_or_else(|| {
+        place_me_core::resume_template::all_template_meta()
+            .into_iter()
+            .next()
+            .unwrap_or(template_meta("ats").expect("catalogue always ships ats"))
+    });
     Ok(Json(json!({
         "template": meta,
         "report": report,
