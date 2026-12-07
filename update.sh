@@ -55,15 +55,91 @@ mkdir -p "$DATA_DIR"
 touch "$LOG"
 chmod 600 "$LOG" 2>/dev/null || true
 
+# Durable progress: the Updates page polls update-progress.json, which must
+# survive the restart (the old server dies mid-update; the new one reads
+# this file to report the outcome). Written atomically via tmp + mv.
+PROGRESS_FILE="${DATA_DIR}/update-progress.json"
+RUN_ID="${PLACE_ME_UPDATE_RUN_ID:-run-$(date -u +%Y%m%dT%H%M%S)-$$}"
+STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+PHASE="init"
+PCT="0"
+NEW_HEAD=""
+FINISHED=0
+STOPPED=0
+SUCCESS=0
+UPDATE_PID=""
+
+if [[ "${PLACE_ME_UPDATE_FROM_API:-0}" == "1" ]]; then
+  exec >>"$LOG" 2>&1
+fi
+
+sanitize_json() {
+  printf '%s' "$1" | tr '\n\r\t"' '   ' | cut -c1-240
+}
+
+emit_progress() {
+  local state="$1" phase="$2" pct="$3" message="$4" error="${5:-}"
+  PHASE="$phase"
+  PCT="$pct"
+  local finished=""
+  if [[ "$state" == "done" || "$state" == "failed" ]]; then
+    finished="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  fi
+  local tmp="${PROGRESS_FILE}.tmp.$$"
+  printf '{"runId":"%s","state":"%s","phase":"%s","pct":%s,"commit":"%s","message":"%s","error":"%s","startedAt":"%s","finishedAt":"%s"}\n' \
+    "$(sanitize_json "$RUN_ID")" \
+    "$(sanitize_json "$state")" \
+    "$(sanitize_json "$phase")" \
+    "$pct" \
+    "$(sanitize_json "$NEW_HEAD")" \
+    "$(sanitize_json "$message")" \
+    "$(sanitize_json "$error")" \
+    "$(sanitize_json "$STARTED_AT")" \
+    "$(sanitize_json "$finished")" > "$tmp"
+  mv "$tmp" "$PROGRESS_FILE"
+  chmod 600 "$PROGRESS_FILE" 2>/dev/null || true
+}
+
+# On any failure after the old stack was stopped, restart the previous
+# build so a broken update never leaves the user with no app at all.
+start_stack() {
+  PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >> "$LOG" 2>&1 &
+  UPDATE_PID=$!
+  echo "$UPDATE_PID" > "${DATA_DIR}/update-supervisor.pid"
+  chmod 600 "${DATA_DIR}/update-supervisor.pid" 2>/dev/null || true
+}
+
+on_exit() {
+  local code=$?
+  if [[ "$FINISHED" -ne 1 ]]; then
+    emit_progress "failed" "$PHASE" "$PCT" "Update failed" "exit ${code}" || true
+  fi
+  if [[ "$code" -ne 0 && "$STOPPED" -eq 1 && "$SUCCESS" -ne 1 ]]; then
+    printf '\nUpdate failed; restarting the previous stack.\n' >&2
+    start_stack || true
+  fi
+  return 0
+}
+trap on_exit EXIT
+
+if command -v flock >/dev/null; then
+  exec 9>"${DATA_DIR}/update.lock"
+  flock -n 9 || { emit_progress "failed" "lock" "0" "Another update is already running" "busy"; exit 1; }
+fi
+
 command -v git >/dev/null || die "git not found"
 [[ -d .git ]] || die "$ROOT is not a git checkout; update it however it was installed"
 
+emit_progress "running" "check" "0.02" "Checking the checkout" ""
 git fetch --prune --quiet
 UPSTREAM="$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
 [[ -n "$UPSTREAM" ]] || die "this branch has no upstream; set one before updating"
 BEHIND="$(git rev-list --left-right --count "HEAD...${UPSTREAM}" | awk '{print $2}')"
+NEW_HEAD="$(git rev-parse --short HEAD)"
 
 if [[ "$MODE" == "check" ]]; then
+  emit_progress "done" "check" "1" "Check complete" ""
+  FINISHED=1
   if [[ "$BEHIND" -gt 0 ]]; then
     say "$BEHIND commit(s) behind ${UPSTREAM}."
     exit 10
@@ -72,7 +148,9 @@ if [[ "$MODE" == "check" ]]; then
   exit 0
 fi
 
-if [[ "$BEHIND" -eq 0 ]]; then
+if [[ "$BEHIND" -eq 0 && "${PLACE_ME_UPDATE_FROM_API:-0}" != "1" ]]; then
+  emit_progress "done" "check" "1" "Already up to date" ""
+  FINISHED=1
   say "Already up to date with ${UPSTREAM}."
   exit 0
 fi
@@ -87,9 +165,10 @@ fi
 if [[ "$MODE" == "interactive" ]]; then
   say "$BEHIND commit(s) available from ${UPSTREAM}."
   read -r -p "Update now? The app will restart. [y/N] " answer
-  [[ "$answer" == "y" || "$answer" == "Y" ]] || { say "Cancelled."; exit 0; }
+  [[ "$answer" == "y" || "$answer" == "Y" ]] || { FINISHED=1; say "Cancelled."; exit 0; }
 fi
 
+emit_progress "running" "backup" "0.10" "Backing up the database" ""
 log "Backing up the database"
 if [[ -f "$DB_PATH" ]]; then
   mkdir -p "${DATA_DIR}/backups"
@@ -123,6 +202,7 @@ stop_pid() {
   kill "$pid" 2>/dev/null || true
 }
 
+emit_progress "running" "stop" "0.18" "Stopping the running stack" ""
 log "Stopping the running stack"
 if [[ -f "$SUPERVISOR_FILE" ]]; then
   stop_pid "$(cat "$SUPERVISOR_FILE" 2>/dev/null || true)"
@@ -150,6 +230,7 @@ for ((i = 0; i < 40; i++)); do
   sleep 0.25
 done
 rm -f "$SUPERVISOR_FILE" "$PIDFILE" "$PORTFILE"
+STOPPED=1
 
 PORTS="$("$ROOT/run.sh" --print-ports 2>/dev/null | tail -n 1 || true)"
 if [[ "$PORTS" =~ ^backend=([0-9]+)[[:space:]]+frontend=([0-9]+)$ ]]; then
@@ -160,26 +241,29 @@ fi
 export PLACE_ME_PORT="$BACKEND_PORT"
 export PORT="$FRONTEND_PORT"
 
+emit_progress "running" "pull" "0.35" "Pulling the latest commits" ""
 log "Pulling ${UPSTREAM}"
 git pull --ff-only --quiet
 NEW_HEAD="$(git rev-parse --short HEAD)"
 say "Now at ${NEW_HEAD}."
 
 if [[ ! -d node_modules ]] || ! git diff --quiet 'HEAD@{1}' HEAD -- package-lock.json 2>/dev/null; then
+  emit_progress "running" "install" "0.45" "Installing frontend dependencies" ""
   log "Installing frontend dependencies (npm ci)"
   npm ci
 fi
 
+emit_progress "running" "build-backend" "0.60" "Building the backend" ""
 log "Building the backend (cargo build --release)"
 cargo build --release -p place-me-cli
 
+emit_progress "running" "build-frontend" "0.80" "Building the frontend" ""
 log "Building the frontend (npm run build)"
 PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" npm run build
 
+emit_progress "running" "restart" "0.92" "Restarting Place Me" ""
 log "Starting the updated stack"
-PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >> "$LOG" 2>&1 &
-echo "$!" > "${DATA_DIR}/update-supervisor.pid"
-chmod 600 "${DATA_DIR}/update-supervisor.pid" 2>/dev/null || true
+start_stack
 
 read_ports() {
   if [[ -f "$PORTFILE" ]]; then
@@ -190,6 +274,12 @@ read_ports() {
 
 wait_for_stack() {
   for ((i = 0; i < 240; i++)); do
+    # A supervisor that exited early will never serve anything; fail fast
+    # instead of polling a dead port for two minutes.
+    if ! kill -0 "$UPDATE_PID" 2>/dev/null; then
+      printf 'the supervisor exited early; the stack did not come back\n' "$FRONTEND_PORT" >&2
+      return 1
+    fi
     read_ports
     if curl -fsS -o /dev/null --max-time 2 "http://${BACKEND_BIND}/health" 2>/dev/null &&
       curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:${FRONTEND_PORT}/" 2>/dev/null; then
@@ -202,7 +292,11 @@ wait_for_stack() {
 }
 
 if wait_for_stack; then
+  SUCCESS=1
+  FINISHED=1
   read_ports
+  # NEW_HEAD was refreshed after the pull above; keep it for the report.
+  emit_progress "done" "done" "1" "Place Me updated to ${NEW_HEAD}" ""
   printf '\nPlace Me updated to %s and running at http://127.0.0.1:%s\n' "$NEW_HEAD" "$FRONTEND_PORT"
   printf 'Log: %s\n' "$LOG"
 else

@@ -696,6 +696,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/mcp"),
     ("GET", "/mcp"),
     ("DELETE", "/mcp"),
+    ("GET", "/updates/progress"),
 ];
 
 #[cfg(test)]

@@ -279,8 +279,23 @@ export type UpdateStatus = {
 
 export type UpdateApply = {
   started: boolean;
+  runId: string;
   log: string;
   message: string;
+};
+
+export type UpdateProgress = {
+  runId: string;
+  state: "idle" | "running" | "done" | "failed";
+  phase: string;
+  pct: number;
+  commit: string;
+  message: string;
+  error: string;
+  lines: string[];
+  log: string;
+  startedAt: string;
+  finishedAt: string;
 };
 
 export type AgentMemory = {
@@ -1514,6 +1529,11 @@ export const api = {
   checkUpdates: () => request<UpdateStatus>("/updates/check", { method: "POST" }),
 
   applyUpdate: () => request<UpdateApply>("/updates/apply", { method: "POST" }),
+
+  updateProgress: (runId?: string) =>
+    request<UpdateProgress>(
+      `/updates/progress${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`,
+    ),
 
   runs: async () => asList<AgentRun>(await request<unknown>("/agent/runs")),
 

@@ -1726,3 +1726,86 @@ async fn f5_preferences_do_not_disturb_opportunities() {
         "writing preferences changed the opportunity feed"
     );
 }
+
+/// An app whose config points `data_dir` at a fresh temp directory, so
+/// `/updates/progress` reads the files the test writes — never the real
+/// install's. Cleaned up by the caller.
+async fn app_with_data_dir() -> (axum::Router, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!(
+        "place-me-progress-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time after epoch")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).expect("temp data dir");
+    let config = Config {
+        data_dir: Some(dir.clone()),
+        ..Default::default()
+    };
+    let state = AppState::new(
+        Arc::new(config),
+        place_me_db::pool::open_in_memory()
+            .await
+            .expect("in-memory db"),
+    );
+    (router(state), dir)
+}
+
+#[tokio::test]
+async fn update_progress_reports_idle_without_a_progress_file() {
+    // A fresh install has never run the updater: the endpoint must say so
+    // honestly (`idle`) instead of 500ing on the missing file.
+    let (app, dir) = app_with_data_dir().await;
+    let res = get(&app, "/updates/progress?runId=run-42").await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["state"], "idle", "{}", res.body);
+    assert_eq!(res.body["phase"], "idle", "{}", res.body);
+    // The caller's runId is echoed, so the Updates page polling for run-42
+    // never sees a run it did not ask about.
+    assert_eq!(res.body["runId"], "run-42", "{}", res.body);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn update_progress_reads_the_durable_progress_file() {
+    // update.sh rewrites this file at every phase; the server must surface
+    // it verbatim (camelCase) plus the tail of the log.
+    let (app, dir) = app_with_data_dir().await;
+    std::fs::write(
+        dir.join("update-progress.json"),
+        r#"{"runId":"run-7","state":"running","phase":"build-frontend","pct":0.72,"commit":"abc1234","message":"Building the frontend","error":"","startedAt":"2026-12-07T10:40:00Z","finishedAt":""}"#,
+    )
+    .expect("progress file");
+    std::fs::write(dir.join("update.log"), "phase: pull\nphase: install\n").expect("log file");
+
+    let res = get(&app, "/updates/progress?runId=run-7").await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["runId"], "run-7", "{}", res.body);
+    assert_eq!(res.body["state"], "running", "{}", res.body);
+    assert_eq!(res.body["phase"], "build-frontend", "{}", res.body);
+    assert_eq!(res.body["pct"], 0.72, "{}", res.body);
+    assert_eq!(res.body["commit"], "abc1234", "{}", res.body);
+    assert_eq!(
+        res.body["lines"].as_array().expect("lines array").len(),
+        2,
+        "{}",
+        res.body
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn update_progress_survives_a_corrupt_progress_file() {
+    // A truncated write mid-restart must degrade to `idle`, never a 500:
+    // the Updates page treats errors as "server still down" and would poll
+    // forever against a healthy server.
+    let (app, dir) = app_with_data_dir().await;
+    std::fs::write(dir.join("update-progress.json"), "not json{{").expect("progress file");
+    let res = get(&app, "/updates/progress?runId=run-9").await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    assert_eq!(res.body["state"], "idle", "{}", res.body);
+    assert_eq!(res.body["runId"], "run-9", "{}", res.body);
+    let _ = std::fs::remove_dir_all(&dir);
+}

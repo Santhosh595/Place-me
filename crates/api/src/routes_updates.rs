@@ -17,7 +17,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use place_me_core::error::Error;
 
@@ -32,6 +32,7 @@ pub fn routes() -> Router<AppState> {
         .route("/updates/status", get(status))
         .route("/updates/check", post(check))
         .route("/updates/apply", post(apply))
+        .route("/updates/progress", get(progress))
 }
 
 #[derive(Debug, Serialize)]
@@ -209,10 +210,113 @@ async fn check(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
     Ok(Json(collect(true, &state).await))
 }
 
+/// What the Updates page polls while an update runs: the durable progress
+/// file `update.sh` rewrites at each phase (it survives the restart, which
+/// is the whole point — the server that dies mid-update is the old one, and
+/// the new one must be able to report how it went), plus the tail of the
+/// update log for detail.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgress {
+    pub run_id: String,
+    pub state: String,
+    pub phase: String,
+    pub pct: f64,
+    pub commit: String,
+    pub message: String,
+    pub error: String,
+    pub lines: Vec<String>,
+    pub log: String,
+    pub started_at: String,
+    pub finished_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProgressFile {
+    #[serde(default)]
+    run_id: String,
+    #[serde(default)]
+    state: String,
+    #[serde(default)]
+    phase: String,
+    #[serde(default)]
+    pct: f64,
+    #[serde(default)]
+    commit: String,
+    #[serde(default)]
+    message: String,
+    #[serde(default)]
+    error: String,
+    #[serde(default)]
+    started_at: String,
+    #[serde(default)]
+    finished_at: String,
+}
+
+fn tail_lines(path: &Path, limit: usize) -> Vec<String> {
+    std::fs::read_to_string(path)
+        .map(|content| {
+            content
+                .lines()
+                .rev()
+                .take(limit)
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+async fn progress(
+    State(state): State<AppState>,
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> ApiResult<Json<UpdateProgress>> {
+    let data_dir = state.config.resolve_data_dir().map_err(ApiError::from)?;
+    let progress_path = data_dir.join("update-progress.json");
+    let log_path = data_dir.join("update.log");
+    let run_id = query
+        .get("runId")
+        .cloned()
+        .unwrap_or_else(|| "latest".to_string());
+    let file = std::fs::read_to_string(&progress_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<ProgressFile>(&raw).ok())
+        .unwrap_or_else(|| ProgressFile {
+            // Echo the caller's runId: a missing/corrupt file must not report
+            // a different run than the one the Updates page is polling for.
+            run_id: run_id.clone(),
+            state: "idle".to_string(),
+            phase: "idle".to_string(),
+            pct: 0.0,
+            commit: String::new(),
+            message: "No update has been started in this install.".to_string(),
+            error: String::new(),
+            started_at: String::new(),
+            finished_at: String::new(),
+        });
+    Ok(Json(UpdateProgress {
+        run_id: file.run_id,
+        state: file.state,
+        phase: file.phase,
+        pct: file.pct,
+        commit: file.commit,
+        message: file.message,
+        error: file.error,
+        lines: tail_lines(&log_path, 40),
+        log: log_path.display().to_string(),
+        started_at: file.started_at,
+        finished_at: file.finished_at,
+    }))
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplyAccepted {
     pub started: bool,
+    pub run_id: String,
     pub log: String,
     pub message: String,
 }
@@ -254,8 +358,26 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
         .with_code("update_script_missing"));
     }
 
-    let data_dir = place_me_core::paths::data_dir();
+    let data_dir = state.config.resolve_data_dir().map_err(ApiError::from)?;
     let _ = std::fs::create_dir_all(&data_dir);
+    // The progress file is the durable hand-off: update.sh rewrites it at
+    // every phase, and because it lives in the data dir (not process memory)
+    // the restarted server can report the outcome of the run that killed it.
+    let run_id = format!("run-{}", state.now().timestamp_millis());
+    let progress_path = data_dir.join("update-progress.json");
+    let initial = serde_json::json!({
+        "runId": run_id,
+        "state": "running",
+        "phase": "starting",
+        "pct": 0.01,
+        "commit": "",
+        "message": "Update requested",
+        "error": "",
+        "startedAt": place_me_core::dates::to_wire(state.now()),
+        "finishedAt": ""
+    });
+    std::fs::write(&progress_path, initial.to_string())
+        .map_err(|e| ApiError::new(Error::Internal(e.to_string()), state.environment))?;
     let log_path = data_dir.join("update.log");
     let log = std::fs::OpenOptions::new()
         .create(true)
@@ -266,6 +388,11 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
         .try_clone()
         .map_err(|e| ApiError::new(Error::Internal(e.to_string()), state.environment))?;
 
+    // Detached where the platform allows it: a plain child of this process
+    // would be killed when the stack stops mid-update (the old server is
+    // the one stopping). systemd-run --user survives that on Linux; every
+    // other host falls back to a direct spawn, which still works when the
+    // stop only kills the run.sh supervisor tree.
     let mut updater = if cfg!(windows) {
         let mut command = tokio::process::Command::new("powershell.exe");
         command
@@ -275,6 +402,27 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
             .arg("-File")
             .arg(&script);
         command
+    } else if std::process::Command::new("systemd-run")
+        .arg("--version")
+        .output()
+        .is_ok()
+    {
+        let unit = format!("place-me-update-{}", run_id.replace([' ', '/'], "-"));
+        let mut command = tokio::process::Command::new("systemd-run");
+        command
+            .arg("--user")
+            .arg(format!("--unit={unit}"))
+            .arg("--collect")
+            .arg(format!("--property=WorkingDirectory={}", root.display()))
+            .arg(format!("--setenv=PLACE_ME_DATA_DIR={}", data_dir.display()))
+            .arg(format!("--setenv=PLACE_ME_UPDATE_RUN_ID={run_id}"))
+            .arg("--setenv=PLACE_ME_UPDATE_FROM_API=1")
+            .arg("--")
+            .arg("bash")
+            .arg(&script)
+            .arg("--yes")
+            .arg("--quiet");
+        command
     } else {
         let mut command = tokio::process::Command::new("bash");
         command.arg(&script).arg("--yes").arg("--quiet");
@@ -283,6 +431,7 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
     updater
         .current_dir(&root)
         .env("PLACE_ME_UPDATE_FROM_API", "1")
+        .env("PLACE_ME_UPDATE_RUN_ID", &run_id)
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(log_err))
@@ -298,8 +447,9 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
         StatusCode::ACCEPTED,
         Json(ApplyAccepted {
             started: true,
+            run_id,
             log: log_path.display().to_string(),
-            message: "The updater started. The app will restart; this page will reconnect when it is back.".into(),
+            message: "The updater started. Watch the progress below; this page will reconnect after the restart.".into(),
         }),
     ))
 }

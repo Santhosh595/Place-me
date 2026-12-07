@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import {
   ArrowClockwise,
   CheckCircle,
@@ -8,7 +9,7 @@ import {
   GitBranch,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { api, describeError, type UpdateStatus } from "@/lib/api";
+import { api, describeError, type UpdateProgress, type UpdateStatus } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { PageHeader } from "@/components/page-header";
 import { Reveal } from "@/components/motion/primitives";
@@ -21,6 +22,19 @@ import {
   PanelHead,
   Skeleton,
 } from "@/components/ui/kit";
+import { cn } from "@/lib/utils";
+
+const PHASES = [
+  ["check", "Check"],
+  ["backup", "Backup"],
+  ["stop", "Stop"],
+  ["pull", "Pull"],
+  ["install", "Install"],
+  ["build-backend", "Build backend"],
+  ["build-frontend", "Build frontend"],
+  ["restart", "Restart"],
+  ["done", "Done"],
+] as const;
 
 function when(value: string): string {
   const date = new Date(value);
@@ -54,9 +68,14 @@ export default function UpdatesPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [runId, setRunId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<UpdateProgress | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
 
   const status = checked ?? initial.data;
-  const busy = checking || applying;
+  const updateRunning =
+    runId !== null && progress?.state !== "done" && progress?.state !== "failed";
+  const busy = checking || applying || updateRunning;
 
   async function check() {
     setChecking(true);
@@ -75,15 +94,46 @@ export default function UpdatesPage() {
     setApplying(true);
     setApplyError(null);
     setMessage(null);
+    setReconnecting(false);
     try {
       const result = await api.applyUpdate();
-      setMessage(`${result.message} Log: ${result.log}`);
+      setRunId(result.runId);
+      setProgress(null);
     } catch (cause) {
       setApplyError(cause instanceof Error ? describeError(cause) : String(cause));
     } finally {
       setApplying(false);
     }
   }
+
+  useEffect(() => {
+    if (!runId || progress?.state === "done" || progress?.state === "failed") return;
+    let stopped = false;
+    async function tick() {
+      try {
+        const next = await api.updateProgress(runId!);
+        if (stopped) return;
+        setProgress(next);
+        setReconnecting(false);
+        if (next.state === "done") {
+          setMessage(`Updated to ${next.commit || "the latest commit"}.`);
+          setChecked(await api.updateStatus());
+        } else if (next.state === "failed") {
+          setApplyError(next.error || next.message || "The update failed.");
+        }
+      } catch {
+        // The old server is down mid-restart; the progress file is durable,
+        // so polling simply resumes against the new server when it answers.
+        if (!stopped) setReconnecting(true);
+      }
+    }
+    void tick();
+    const timer = window.setInterval(() => void tick(), 800);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [runId, progress?.state]);
 
   async function copy() {
     if (!status) return;
@@ -143,6 +193,81 @@ export default function UpdatesPage() {
         <div className="border border-line bg-surface px-4 py-3 text-[11.5px] leading-relaxed text-ink-2">
           {message}
         </div>
+      ) : null}
+
+      {runId ? (
+        <Panel>
+          <PanelHead label="Update progress" />
+          <div className="space-y-4 p-4">
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[12px] text-ink">
+                  {progress?.message ?? "Starting the updater…"}
+                </span>
+                <span className="font-mono text-[10px] text-ink-3">
+                  {Math.round((progress?.pct ?? 0) * 100)}%
+                </span>
+              </div>
+              <div
+                className="mt-2 h-2 w-full overflow-hidden border border-line bg-canvas"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round((progress?.pct ?? 0) * 100)}
+              >
+                <motion.div
+                  className="h-full bg-accent"
+                  initial={false}
+                  animate={{ width: `${Math.max(2, Math.round((progress?.pct ?? 0) * 100))}%` }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                />
+              </div>
+              <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.1em] text-ink-3">
+                {progress?.phase ?? "starting"} · {runId}
+              </p>
+            </div>
+
+            {reconnecting ? (
+              <p className="border border-accent/40 bg-accent/5 px-3 py-2 text-[11px] text-ink-2">
+                The app is restarting. Waiting to reconnect…
+              </p>
+            ) : null}
+
+            <ol className="grid gap-1.5 sm:grid-cols-3">
+              {PHASES.map(([key, label]) => {
+                const currentIndex = PHASES.findIndex(([phase]) => phase === progress?.phase);
+                const index = PHASES.findIndex(([phase]) => phase === key);
+                const done = progress?.state === "done" || (currentIndex >= 0 && index < currentIndex);
+                const active = key === progress?.phase && progress?.state === "running";
+                return (
+                  <li
+                    key={key}
+                    className={cn(
+                      "flex items-center gap-2 border px-2 py-1.5 text-[10px]",
+                      done
+                        ? "border-line bg-raise/60 text-ink"
+                        : active
+                          ? "border-accent text-ink"
+                          : "border-line text-ink-3",
+                    )}
+                  >
+                    {done ? <CheckCircle size={11} aria-hidden /> : <span className="font-mono">·</span>}
+                    {label}
+                  </li>
+                );
+              })}
+            </ol>
+
+            {progress?.lines.length ? (
+              <pre
+                aria-live="polite"
+                className="max-h-48 overflow-auto whitespace-pre-wrap break-words border border-line bg-canvas p-3 font-mono text-[9.5px] leading-relaxed text-ink-2"
+              >
+                {progress.lines.join("\n")}
+              </pre>
+            ) : null}
+          </div>
+        </Panel>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -236,12 +361,19 @@ export default function UpdatesPage() {
               <div className="mt-4 border-t border-line pt-4">
                 {status?.selfUpdate ? (
                   <>
-                    <Button onClick={apply} disabled={busy || status.behind === 0}>
+                    <Button onClick={apply} disabled={busy || status.dirty}>
                       <CheckCircle size={12} aria-hidden />
-                      {applying ? "Starting" : "Update now"}
+                      {applying
+                        ? "Starting"
+                        : updateRunning
+                          ? "Updating…"
+                          : status.behind > 0
+                            ? "Update now"
+                            : "Refresh install"}
                     </Button>
                     <p className="mt-2 text-[10.5px] leading-relaxed text-ink-3">
-                      Self-update is enabled for this process. The stack restarts when the build finishes.
+                      Self-update is enabled. Progress appears above, and the page reconnects after
+                      the restart.
                     </p>
                   </>
                 ) : (
