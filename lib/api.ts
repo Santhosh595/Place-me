@@ -207,10 +207,31 @@ export type AuthStatus = {
   authenticated: boolean;
 };
 
+export type PhoneSteps = {
+  password: boolean;
+  tailscaleInstalled: boolean;
+  tailscaleSignedIn: boolean;
+  servePublished: boolean;
+  frontendPort: number | null;
+  servePort: number | null;
+  deviceName: string | null;
+  tailnet: string | null;
+  originSource: "environment" | "config" | "wizard" | "none";
+  loginUrl: string | null;
+  unknown: string[];
+};
+
 export type RemoteAccess = {
   enabled: boolean;
   publicOrigin: string | null;
   authenticatedRequired: boolean;
+  steps: PhoneSteps;
+};
+
+export type PhoneActionAccepted = {
+  started: boolean;
+  runId: string;
+  message: string;
 };
 
 export type AgentRun = {
@@ -1610,6 +1631,17 @@ export const api = {
   verify: () => request<VerifyReport>("/verify"),
 
   remoteAccess: () => request<RemoteAccess>("/remote-access"),
+
+  installPhoneAccess: () =>
+    request<PhoneActionAccepted>("/remote-access/install", { method: "POST" }),
+
+  loginPhoneAccess: () =>
+    request<PhoneActionAccepted>("/remote-access/login", { method: "POST" }),
+
+  publishPhoneAccess: () => request<RemoteAccess>("/remote-access/publish", { method: "POST" }),
+
+  unpublishPhoneAccess: () =>
+    request<RemoteAccess>("/remote-access/unpublish", { method: "POST" }),
 
   heatmap: (range = "180d") => request<Heatmap>(`/progress/heatmap?range=${range}`),
 
