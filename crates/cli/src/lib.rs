@@ -318,7 +318,6 @@ fn print_mcp_config(exe: &str) {
                 "place-me": { "command": exe, "args": ["mcp"] }
             }
         })
-        .to_string()
     );
     println!(
         "\nWeb connectors (ChatGPT / Claude.ai): set PLACE_ME_MCP_TOKEN in .env, \

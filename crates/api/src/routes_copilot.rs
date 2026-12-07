@@ -1429,10 +1429,9 @@ async fn advance(
                 while let Some(idx) = rest.find("http") {
                     let tail = &rest[idx..];
                     let end = tail.find(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ')' || c == ',' || c == ';' || c == '<' || c == '>').unwrap_or(tail.len());
-                    let url = tail[..end].trim_end_matches(|c| c == '.' || c == ']' || c == '}').to_string();
-                    if url.starts_with("http://") || url.starts_with("https://") {
-                        if seen.insert(url.clone()) { out.push(url); }
-                    }
+                    let url = tail[..end].trim_end_matches(['.', ']', '}']).to_string();
+                    if (url.starts_with("http://") || url.starts_with("https://"))
+                        && seen.insert(url.clone()) { out.push(url); }
                     rest = &tail[end.min(tail.len())..];
                 }
             };
