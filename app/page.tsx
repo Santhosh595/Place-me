@@ -213,6 +213,20 @@ export default function OverviewPage() {
   const [doneError, setDoneError] = useState<string | null>(null);
   const [agendaError, setAgendaError] = useState<string | null>(null);
   const [agendaBusy, setAgendaBusy] = useState<string | null>(null);
+  const [startDismissed, setStartDismissed] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : window.localStorage.getItem("place-me-getting-started") === "done",
+  );
+
+  function dismissStart() {
+    try {
+      window.localStorage.setItem("place-me-getting-started", "done");
+    } catch {
+      /* storage blocked: the guide still hides for this session */
+    }
+    setStartDismissed(true);
+  }
 
   useEffect(() => {
     try {
@@ -289,9 +303,15 @@ export default function OverviewPage() {
     (heatmap.data?.days ?? []).find((day) => day.date === heatmap.data?.to)?.total ?? 0;
   const setupSteps = [
     {
+      label: "Complete your profile",
+      done: Boolean(profile.data?.name?.trim() && profile.data?.targetRoles.length),
+      href: "/profile",
+      detail: "Basics, contact, education, achievements, skills — one page, in order.",
+    },
+    {
       label: "Set role targets",
       done: (profile.data?.targetRoles.length ?? 0) > 0,
-      href: "/targets",
+      href: "/profile",
       detail: "Relevance needs to know what you are aiming at.",
     },
     {
@@ -381,6 +401,43 @@ export default function OverviewPage() {
           onReset={() => persistWidgets(DEFAULT_WIDGETS)}
           onClose={() => setCustomising(false)}
         />
+      ) : null}
+
+      {!startDismissed && (closing.data?.length ?? 0) === 0 && (applications.data?.length ?? 0) === 0 ? (
+        <Panel>
+          <PanelHead label="Start here" />
+          <div className="space-y-3 p-4">
+            <p className="text-[12.5px] leading-relaxed text-ink-2">
+              Place Me is empty on a fresh install. Step 1 is your profile — everything about you in one
+              place — then these steps get you to a useful first day.
+            </p>
+            <ol className="grid gap-2 sm:grid-cols-2">
+              {[
+                ["1", "Complete your profile", "Name, targets, contact, education, achievements, skills.", "/profile"],
+                ["2", "Add public job sources", "Quick-start fills the feed with real postings.", "/sources"],
+                ["3", "Review one opportunity", "Open a role and check the facts before applying.", "/opportunities"],
+                ["4", "Track the roles you like", "Move a role into your pipeline and add a next step.", "/applications"],
+                ["5", "Set one reminder", "Give tomorrow a single clear action.", "/calendar"],
+              ].map(([number, title, detail, href]) => (
+                <li key={number} className="border border-line p-3">
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center border border-line font-mono text-[9px] text-ink-3">
+                      {number}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[12px] text-ink">{title}</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-ink-3">{detail}</p>
+                      <Link href={href} className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.1em] text-accent hover:underline">
+                        Open page <ArrowRight size={10} aria-hidden />
+                      </Link>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Button variant="quiet" onClick={dismissStart}>Hide this guide</Button>
+          </div>
+        </Panel>
       ) : null}
 
       {setupOpen ? (
