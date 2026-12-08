@@ -8,6 +8,7 @@
 
 use std::collections::BTreeSet;
 
+use place_me_core::agent::doctor::{DoctorReport, LogTail};
 use place_me_core::enums::*;
 use place_me_core::ids::*;
 use place_me_core::models::{Company, Goal, Profile, Reminder, Resource, Skill};
@@ -130,6 +131,22 @@ fn core_wire_shapes_match_the_contract_manifest() {
             applied_count: 0,
             created_at: "2026-01-01T00:00:00Z".into(),
             updated_at: "2026-01-01T00:00:00Z".into(),
+        }),
+    );
+
+    assert_contract(
+        "DoctorReport",
+        wire(DoctorReport {
+            generated_at: "2026-01-01T00:00:00Z".into(),
+            database_ok: true,
+            migrations_current: true,
+            verify_ok: true,
+            verify_problems: vec![],
+            counts: serde_json::json!({}),
+            source_issues: vec![],
+            job_issues: vec![],
+            missing_ocr_tools: vec!["tesseract".into()],
+            log: LogTail::empty(),
         }),
     );
 

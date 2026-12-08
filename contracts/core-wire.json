@@ -1,8 +1,85 @@
 {
-  "Profile": ["college", "goalsText", "graduationYear", "id", "name", "remoteOk", "targetLocations", "targetRoles", "timezone"],
-  "Skill": ["category", "completedAt", "createdAt", "id", "level", "name", "notes", "source", "status", "targetDate", "updatedAt"],
-  "Resource": ["createdAt", "description", "favicon", "id", "lastCheckedAt", "linkOk", "skillTags", "status", "title", "type", "updatedAt", "url"],
-  "Reminder": ["attempts", "channel", "createdAt", "dedupeKey", "dueAt", "id", "lastError", "status", "targetId", "targetType", "updatedAt"],
-  "Company": ["appliedCount", "createdAt", "id", "name", "notes", "tier", "updatedAt", "website"],
-  "Goal": ["id", "metric", "periodEnd", "periodStart", "progress", "target", "title", "updatedAt"]
+  "Company": [
+    "appliedCount",
+    "createdAt",
+    "id",
+    "name",
+    "notes",
+    "tier",
+    "updatedAt",
+    "website"
+  ],
+  "DoctorReport": [
+    "counts",
+    "databaseOk",
+    "generatedAt",
+    "jobIssues",
+    "log",
+    "migrationsCurrent",
+    "missingOcrTools",
+    "sourceIssues",
+    "verifyOk",
+    "verifyProblems"
+  ],
+  "Goal": [
+    "id",
+    "metric",
+    "periodEnd",
+    "periodStart",
+    "progress",
+    "target",
+    "title",
+    "updatedAt"
+  ],
+  "Profile": [
+    "college",
+    "goalsText",
+    "graduationYear",
+    "id",
+    "name",
+    "remoteOk",
+    "targetLocations",
+    "targetRoles",
+    "timezone"
+  ],
+  "Reminder": [
+    "attempts",
+    "channel",
+    "createdAt",
+    "dedupeKey",
+    "dueAt",
+    "id",
+    "lastError",
+    "status",
+    "targetId",
+    "targetType",
+    "updatedAt"
+  ],
+  "Resource": [
+    "createdAt",
+    "description",
+    "favicon",
+    "id",
+    "lastCheckedAt",
+    "linkOk",
+    "skillTags",
+    "status",
+    "title",
+    "type",
+    "updatedAt",
+    "url"
+  ],
+  "Skill": [
+    "category",
+    "completedAt",
+    "createdAt",
+    "id",
+    "level",
+    "name",
+    "notes",
+    "source",
+    "status",
+    "targetDate",
+    "updatedAt"
+  ]
 }

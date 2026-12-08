@@ -28,7 +28,19 @@ function declarationFields(name) {
   }
   if (end < 0) return null;
   const body = source.slice(open + 1, end);
-  return [...body.matchAll(/^\s*([A-Za-z_$][\w$]*)\??\s*:/gm)].map((match) => match[1]).sort();
+  // Top-level fields only: nested object fields (e.g. DoctorReport.log.lines)
+  // belong to their own declarations, not this shape's key set.
+  const fields = [];
+  let inner = 0;
+  for (const line of body.split("\n")) {
+    const top = inner === 0 ? line.match(/^\s*([A-Za-z_$][\w$]*)\??\s*:/) : null;
+    if (top) fields.push(top[1]);
+    for (const ch of line) {
+      if (ch === "{") inner += 1;
+      else if (ch === "}") inner -= 1;
+    }
+  }
+  return fields.sort();
 }
 
 const failures = [];
