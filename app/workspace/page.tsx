@@ -336,7 +336,7 @@ function FileCopilot({ doc }: { doc: WorkspaceDoc | null }) {
               onClick={() => setSkill(item)}
               aria-pressed={skill.id === item.id}
               className={cn(
-                "border px-2 py-1 font-mono text-[8.5px] uppercase tracking-[0.08em] transition-colors",
+                "border px-2 py-1 font-mono text-[8.5px] uppercase tracking-[0.08em] transition-colors pointer-coarse:min-h-10 pointer-coarse:px-3",
                 skill.id === item.id ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink",
               )}
             >

@@ -427,7 +427,7 @@ export default function OverviewPage() {
                     <div className="min-w-0">
                       <p className="text-[12px] text-ink">{title}</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-ink-3">{detail}</p>
-                      <Link href={href} className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.1em] text-accent hover:underline">
+                      <Link href={href} className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.1em] text-accent hover:underline pointer-coarse:min-h-10 pointer-coarse:px-1">
                         Open page <ArrowRight size={10} aria-hidden />
                       </Link>
                     </div>

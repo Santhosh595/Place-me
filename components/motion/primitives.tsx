@@ -1,9 +1,23 @@
 "use client";
 
 import { motion, useInView, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Reduced-motion preference, safe for hydration.
+ *
+ * `useReducedMotion` reads `window.matchMedia` after mount, so the first
+ * client render differs from server HTML for reduced-motion readers —
+ * React error #418. Gating on `mounted` keeps the first client render
+ * identical to the server's, then applies the preference.
+ */
+function useMountedReducedMotion() {
+  const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted && reduce;
+}
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /**
@@ -25,7 +39,7 @@ export function Reveal({
   y?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useMountedReducedMotion();
   return (
     <motion.div
       className={className}
@@ -48,7 +62,7 @@ export function Stagger({
   className?: string;
   step?: number;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useMountedReducedMotion();
   return (
     <motion.div
       className={cn("min-w-0", className)}
@@ -73,7 +87,7 @@ export function StaggerItem({
   className?: string;
   y?: number;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useMountedReducedMotion();
   return (
     <motion.div
       className={cn("min-w-0", className)}
@@ -94,7 +108,7 @@ export function StaggerItem({
  * figure, it does not invent one.
  */
 export function CountUp({ value, className }: { value: number; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useMountedReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const spring = useSpring(0, { stiffness: 90, damping: 22, mass: 0.6 });
@@ -120,7 +134,7 @@ export function CountUp({ value, className }: { value: number; className?: strin
 
 /** A hairline that draws itself, left to right, once. */
 export function Sweep({ className }: { className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useMountedReducedMotion();
   return (
     <motion.div
       className={cn("h-px w-full origin-left bg-line-strong", className)}
@@ -144,7 +158,7 @@ export function PressableCard({
   onClick?: () => void;
   ariaLabel?: string;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useMountedReducedMotion();
   return (
     <motion.div
       role={onClick ? "button" : undefined}
