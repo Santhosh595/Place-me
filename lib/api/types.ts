@@ -331,6 +331,8 @@ export type Skill = {
   notes: string | null;
   source: string;
   completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type SkillGap = { name: string; demand: number; owned: boolean; priority: number };
@@ -355,6 +357,7 @@ export type Profile = {
   remoteOk: boolean;
   timezone: string;
   graduationYear: number | null;
+  goalsText?: string;
 };
 
 export type Preferences = {

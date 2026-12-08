@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "check:smoke": "node tests/smoke.mjs",
     "test:unit": "vitest run",
-    "test:unit:watch": "vitest"
+    "test:unit:watch": "vitest",
+    "check:wire-contract": "node scripts/check-wire-contract.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.7",
