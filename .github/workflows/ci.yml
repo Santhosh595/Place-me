@@ -26,7 +26,8 @@ jobs:
       - run: npm ci
       - run: cargo xtask verify
       - run: npm run typecheck
-      - run: npx eslint app components lib
+      - run: npx eslint app components lib tests/unit
+      - run: npm run test:unit
       - run: npm run build
         env:
           PLACE_ME_API_ORIGIN: http://127.0.0.1:4000
