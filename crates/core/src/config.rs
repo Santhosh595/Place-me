@@ -171,6 +171,7 @@ pub struct Secrets {
     pub smtp_from: Option<String>,
     pub discord_webhook: Option<String>,
     pub ntfy_url: Option<String>,
+    pub ntfy_topic: Option<String>,
     /// Bearer token for the HTTP MCP endpoint (`POST /mcp`). Deliberately
     /// separate from `api_key`: revoking an AI connector must not kill other
     /// API access, and vice versa. `None` (or empty) disables `/mcp` (503).
@@ -196,6 +197,7 @@ impl Secrets {
             .chain(self.discord_webhook.iter())
             .chain(self.mcp_token.iter())
             .chain(self.ntfy_url.iter())
+            .chain(self.ntfy_topic.iter())
             .map(String::as_str)
             .collect()
     }
@@ -215,6 +217,7 @@ impl Secrets {
             ("DISCORD_WEBHOOK", self.discord_webhook.is_some()),
             ("PLACE_ME_MCP_TOKEN", self.mcp_token.is_some()),
             ("NTFY_URL", self.ntfy_url.is_some()),
+            ("NTFY_TOPIC", self.ntfy_topic.is_some()),
         ] {
             if present {
                 names.push(name);
@@ -241,7 +244,7 @@ impl Secrets {
 
 impl Serialize for Secrets {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        let mut map = serializer.serialize_map(Some(12))?;
+        let mut map = serializer.serialize_map(Some(13))?;
         map.serialize_entry("githubToken", &set_marker(&self.github_token))?;
         map.serialize_entry("apiKey", &set_marker(&self.api_key))?;
         map.serialize_entry("telegramBotToken", &set_marker(&self.telegram_bot_token))?;
@@ -253,6 +256,7 @@ impl Serialize for Secrets {
         map.serialize_entry("smtpFrom", &set_marker(&self.smtp_from))?;
         map.serialize_entry("discordWebhook", &set_marker(&self.discord_webhook))?;
         map.serialize_entry("ntfyUrl", &set_marker(&self.ntfy_url))?;
+        map.serialize_entry("ntfyTopic", &set_marker(&self.ntfy_topic))?;
         map.serialize_entry("mcpToken", &set_marker(&self.mcp_token))?;
         map.end()
     }
@@ -671,6 +675,10 @@ impl Config {
                 .cloned()
                 .filter(|v| !v.trim().is_empty()),
             ntfy_url: values.get("secrets.ntfy_url").cloned(),
+            ntfy_topic: values
+                .get("secrets.ntfy_topic")
+                .cloned()
+                .filter(|v| !v.trim().is_empty()),
         };
 
         // The notify struct carries its own copy of the channel secrets rather than
@@ -692,7 +700,12 @@ impl Config {
             smtp_from: secrets.smtp_from.clone(),
             discord_webhook: secrets.discord_webhook.clone(),
             ntfy_url: secrets.ntfy_url.clone(),
-            ntfy_topic: values.get("notify.ntfy_topic").cloned(),
+            ntfy_topic: secrets
+                .ntfy_topic
+                .clone()
+                .filter(|v| !v.trim().is_empty())
+                .or_else(|| values.get("notify.ntfy_topic").cloned())
+                .filter(|v| !v.trim().is_empty()),
             notify_email: values
                 .get("notify.email")
                 .or_else(|| values.get("secrets.notify_email"))
@@ -1121,6 +1134,7 @@ fn is_known_secret_key(key: &str) -> bool {
             | "SMTP_FROM"
             | "DISCORD_WEBHOOK"
             | "NTFY_URL"
+            | "NTFY_TOPIC"
             | "PLACE_ME_MCP_TOKEN"
     )
 }
@@ -1512,6 +1526,27 @@ mod tests {
     fn postgres_requires_a_url() {
         let err = Config::from_map(map(&[("features.postgres", "true")])).expect_err("must fail");
         assert!(err.to_string().contains("database_url"));
+    }
+
+    #[test]
+    fn ntfy_topic_from_env_reaches_notify_config_and_stays_redacted() {
+        let cfg = Config::from_map(map(&[
+            ("secrets.ntfy_url", "https://ntfy.sh"),
+            ("secrets.ntfy_topic", "career-alerts"),
+        ]))
+        .expect("valid");
+        assert_eq!(cfg.secrets.ntfy_topic.as_deref(), Some("career-alerts"));
+        assert_eq!(cfg.notify.ntfy_topic.as_deref(), Some("career-alerts"));
+        assert!(cfg.secrets.present().contains(&"NTFY_TOPIC"));
+        let text = serde_json::to_string(&cfg).expect("serialize");
+        assert!(
+            !text.contains("career-alerts"),
+            "topic leaked into config dump: {text}"
+        );
+        assert!(
+            text.contains("ntfyTopic"),
+            "redacted marker missing: {text}"
+        );
     }
 
     #[test]

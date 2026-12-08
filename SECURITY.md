@@ -36,6 +36,8 @@ boundaries before reporting, so effort goes to real issues:
 - Publish phone access only via Tailscale Serve on your own tailnet — never
   `tailscale funnel`, never the backend port directly.
   See [`docs/REMOTE_ACCESS.md`](docs/REMOTE_ACCESS.md).
+- If you send phone alerts via a public ntfy server, treat the topic name
+  as a public address: use a long random topic or your own ntfy server.
 - Keep `.env`, databases, and backups out of git and encrypted at rest.
 - Prefer full-disk encryption on the host machine.
 

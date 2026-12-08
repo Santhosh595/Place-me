@@ -324,6 +324,23 @@ in `.env.local` — see the comments in [`.env.example`](.env.example).
 Secrets are read from the environment only and never logged. Never commit a
 real `.env` — it's git-ignored; [`.env.example`](.env.example) is the template.
 
+### Phone alerts (ntfy)
+
+The in-app inbox works with no configuration. For alerts that reach your
+phone when Place Me is closed, set an [ntfy](https://ntfy.sh) topic in `.env`
+and restart the backend:
+
+```bash
+NTFY_URL=https://ntfy.sh
+NTFY_TOPIC=choose-a-long-random-topic
+```
+
+Subscribe to the same topic in the ntfy app (Android/iOS), then send a test
+from Settings → Notifications, or `POST /api/notify/test` with
+`{"channel":"ntfy"}`. Deliveries are recorded under `/api/deliveries`.
+Choose an unguessable topic: public ntfy servers treat the topic name as
+the address. For private delivery, point `NTFY_URL` at your own ntfy server.
+
 ## Phone access (optional)
 
 Place Me is loopback-first. To use it from your phone, open **Settings → Phone
