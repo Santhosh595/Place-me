@@ -210,6 +210,10 @@ pub struct DoctorReport {
     pub counts: serde_json::Value,
     pub source_issues: Vec<DoctorSource>,
     pub job_issues: Vec<DoctorJob>,
+    /// External OCR binaries not found on PATH (`tesseract`, `pdftotext`,
+    /// `pdftoppm`). Empty means scanned-document OCR is fully available.
+    /// Measured by probing each binary; never assumed.
+    pub missing_ocr_tools: Vec<String>,
     pub log: LogTail,
 }
 
@@ -459,6 +463,7 @@ mod tests {
             counts: serde_json::json!({"opportunities": 10}),
             source_issues: vec![],
             job_issues: vec![],
+            missing_ocr_tools: vec!["tesseract".into()],
             log: LogTail::empty(),
         }
     }

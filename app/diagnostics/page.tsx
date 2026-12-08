@@ -337,6 +337,18 @@ export default function DiagnosticsPage() {
                   </div>
                 </div>
 
+                {report.missingOcrTools.length > 0 ? (
+                  <div className="border-t border-line px-4 py-3">
+                    <p className="gutter mb-1">Scanned-document OCR unavailable</p>
+                    <p className="text-[11.5px] leading-relaxed text-ink-2">
+                      Missing on this machine:{" "}
+                      <span className="mono-num">{report.missingOcrTools.join(", ")}</span>. Scanned PDFs
+                      and images return an honest unavailable result until these are installed
+                      (Tesseract + Poppler).
+                    </p>
+                  </div>
+                ) : null}
+
                 {report.verifyProblems.length > 0 ? (
                   <ul className="divide-y divide-line border-t border-line">
                     {report.verifyProblems.map((problem) => (

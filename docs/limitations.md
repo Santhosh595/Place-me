@@ -68,9 +68,13 @@ Several connectors fetch live public data. Their limits are real:
 ## Notifications are locally verified
 
 The scheduler, quiet hours, dedupe window and digest assembly were tested
-against a local ntfy listener. Real Telegram, SMTP, Discord and external ntfy
-delivery were not tested because no credentials or hosts are configured.
-End-to-end reminder delivery before a deadline is not proven.
+against a local ntfy listener. Due-reminder delivery on every configured
+channel (ntfy, Telegram, Discord, email) is proven against local fakes and
+records each attempt in the deliveries log; delivery to real external
+services still depends on the operator's credentials and those services'
+uptime. Mobile push (Expo/APNs/FCM) is not implemented: the mobile app
+surfaces reminders when opened, and phone alerts today means the optional
+ntfy/Telegram/Discord/email channels.
 
 ## Single-user authentication and local data
 

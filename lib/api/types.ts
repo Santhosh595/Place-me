@@ -663,6 +663,7 @@ export type DoctorReport = {
     attempts: number;
     lastError: string | null;
   }[];
+  missingOcrTools: string[];
   log: {
     lines: { at: string; level: string; message: string }[];
     truncated: boolean;

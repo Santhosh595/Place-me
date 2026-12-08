@@ -70,6 +70,25 @@ fn read_tail(level: LogLevel, limit: u32, environment: Environment) -> ApiResult
     })
 }
 
+/// Which external OCR binaries are missing from PATH, measured by
+/// spawning `<tool> --version` (exit code ignored: presence is the
+/// signal, version text varies by build). OCR needs all three:
+/// pdftotext (text layer), pdftoppm (rasterise), tesseract (recognise).
+fn missing_ocr_tools() -> Vec<String> {
+    ["tesseract", "pdftotext", "pdftoppm"]
+        .into_iter()
+        .filter(|tool| {
+            std::process::Command::new(tool)
+                .arg("--version")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_err()
+        })
+        .map(str::to_string)
+        .collect()
+}
+
 /// Assemble the measured report. Shared by the report route and the chat route,
 /// so what the model is told and what the screen shows cannot be two answers.
 pub(crate) async fn build_report(state: &AppState) -> ApiResult<DoctorReport> {
@@ -131,6 +150,7 @@ pub(crate) async fn build_report(state: &AppState) -> ApiResult<DoctorReport> {
         counts,
         source_issues,
         job_issues,
+        missing_ocr_tools: missing_ocr_tools(),
         log,
     })
 }
