@@ -1,0 +1,90 @@
+name: Release
+
+# Tag-driven: pushing a `v*` tag builds the CLI on Linux, Windows and
+# macOS, checksums the artifacts, and publishes a GitHub Release.
+# The frontend is a Next.js build artefact of the checkout, not a
+# per-OS binary, so releases ship the Rust CLI plus a source tarball;
+# install.sh / install.ps1 pin to the tag for reproducible installs.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: place-me-linux-x86_64
+            bin: place-me
+          - os: windows-latest
+            asset: place-me-windows-x86_64
+            bin: place-me.exe
+          - os: macos-latest
+            asset: place-me-macos-arm64
+            bin: place-me
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release CLI
+        run: cargo build --release -p place-me-cli
+      - name: Stage artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}"
+          (cd dist && sha256sum "${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}" > "${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}.sha256")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Source tarball + combined checksums
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          git archive --format=tar.gz --prefix="place-me-${TAG#v}/" -o "place-me-${TAG#v}-source.tar.gz" HEAD
+          cat artifacts/*.sha256 > SHA256SUMS
+          ls -la artifacts "place-me-${TAG#v}-source.tar.gz"
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ${{ inputs.tag || github.ref_name }}
+          draft: false
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
+          files: |
+            artifacts/*
+            SHA256SUMS
+            place-me-*-source.tar.gz
+          body: |
+            Place Me ${{ inputs.tag || github.ref_name }}
+
+            **Back up first:** copy `<data dir>/secret.key` alongside `place-me.db` — provider keys are sealed under it and cannot be read back without it.
+
+            Verify downloads with `sha256sum -c SHA256SUMS`, then install with the pinned installer from this tag.

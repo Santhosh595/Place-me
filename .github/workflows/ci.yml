@@ -43,6 +43,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.82
       - run: cargo check --workspace --all-targets
 
+  # macOS compile proof (arm64 runners). The installer itself is not
+  # exercised end-to-end here; this proves the workspace builds natively.
+  macos:
+    name: macOS (native build)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: cargo build --release -p place-me-cli
+      - run: npm run typecheck
+
   # Windows keeps its dedicated job: the exercised desktop path is Linux,
   # but native Windows compile/link regressions must fail loudly here.
   windows:
