@@ -114,6 +114,16 @@ pub async fn open(url: &str, pool_size: u32) -> Result<SqlitePool, DbError> {
     // only, and to the WAL/SHM files SQLite created beside it.
     restrict_permissions(&path);
 
+    // Seal any legacy plaintext provider keys under the data-dir master
+    // key. In-memory databases have no data dir; the repo falls back to
+    // an ephemeral key there, so nothing to migrate on disk.
+    if !is_memory(&path) {
+        if let Some(dir) = path.parent() {
+            let key = crate::secret_box::load_or_create_key(dir)?;
+            crate::repo_agent::encrypt_legacy_provider_keys(&pool, &key).await?;
+        }
+    }
+
     Ok(pool)
 }
 

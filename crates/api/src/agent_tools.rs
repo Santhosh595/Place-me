@@ -30,7 +30,8 @@ fn err(error: impl std::fmt::Display) -> String {
 /// Whether the reader allows personal details in prompts. Defaults to `false`
 /// when the settings row cannot be read: a broken read must not widen access.
 async fn share_personal_details(state: &AppState) -> Result<bool, String> {
-    place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone())
+    state
+        .agent_repo()
         .settings()
         .await
         .map(|settings| settings.share_personal_details)

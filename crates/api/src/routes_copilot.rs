@@ -291,7 +291,8 @@ pub struct SessionList {
 
 /// `GET /agent/sessions` -- saved Copilot conversations, newest first.
 pub async fn list_sessions(State(state): State<AppState>) -> ApiResult<Json<SessionList>> {
-    let items = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone())
+    let items = state
+        .agent_repo()
         .list_sessions(AgentKind::Copilot, 100)
         .await
         .map_err(ApiError::from)?;
@@ -315,7 +316,7 @@ pub async fn session_detail(
 ) -> ApiResult<Json<SessionDetail>> {
     let id = AgentSessionId::parse(&raw)
         .map_err(|_| ApiError::not_found("agent session", &raw, state.environment))?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let session = repo
         .get_session(id)
         .await?
@@ -362,7 +363,7 @@ pub async fn rename_session(
             state.environment,
         ));
     }
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     if !repo.rename_session(id, title, state.now()).await? {
         return Err(ApiError::not_found(
             "agent session",
@@ -383,9 +384,7 @@ pub async fn delete_session(
 ) -> ApiResult<StatusCode> {
     let id = AgentSessionId::parse(&raw)
         .map_err(|_| ApiError::not_found("agent session", &raw, state.environment))?;
-    let removed = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone())
-        .delete_session(id)
-        .await?;
+    let removed = state.agent_repo().delete_session(id).await?;
     if !removed {
         return Err(ApiError::not_found(
             "agent session",
@@ -519,7 +518,7 @@ pub async fn generate(
     if !crate::routes_agent::reserve_call(&state, &settings).await? {
         return Err(crate::routes_agent::cap_reached(&state, &settings));
     }
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
 
     let system = copilot::system_prompt(kind, &context, focus.as_deref());
     let user = match focus.as_deref() {
@@ -641,7 +640,8 @@ async fn build_context(state: &AppState) -> ApiResult<CopilotContext> {
         .list_docs()
         .await
         .map_err(repo_error)?;
-    let share_personal_details = place_me_db::repo_agent::SqliteAgentRepo::new(pool.clone())
+    let share_personal_details = state
+        .agent_repo()
         .settings()
         .await
         .map(|settings| settings.share_personal_details)
@@ -824,7 +824,7 @@ pub async fn run_task(state: &AppState, input: AgentRunInput) -> ApiResult<Json<
         )
     })?;
     let (secret, settings) = require_provider(state).await?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let now = state.now();
     let session_id = match input.session_id.as_deref() {
         Some(raw) => {
@@ -878,12 +878,7 @@ pub async fn run_task(state: &AppState, input: AgentRunInput) -> ApiResult<Json<
             steps,
             controls,
         );
-        return finish(
-            &place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone()),
-            run_id,
-            state,
-        )
-        .await;
+        return finish(&state.agent_repo(), run_id, state).await;
     }
     advance(state, &secret, &settings, &repo, run_id, steps, controls).await
 }
@@ -896,7 +891,7 @@ pub async fn approve(
 ) -> ApiResult<Json<AgentRun>> {
     let id = place_me_core::ids::AgentRunId::parse(&raw)
         .map_err(|_| ApiError::not_found("agent run", &raw, state.environment))?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let run = repo
         .get_run(id)
         .await?
@@ -977,12 +972,7 @@ pub async fn approve(
     };
     if input.background {
         spawn_advance(state.clone(), secret, settings, repo, id, steps, controls);
-        return finish(
-            &place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone()),
-            id,
-            &state,
-        )
-        .await;
+        return finish(&state.agent_repo(), id, &state).await;
     }
     advance(&state, &secret, &settings, &repo, id, steps, controls).await
 }
@@ -1029,7 +1019,7 @@ pub async fn follow_up(
     }
     let id = place_me_core::ids::AgentRunId::parse(&raw)
         .map_err(|_| ApiError::not_found("agent run", &raw, state.environment))?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let run = repo
         .get_run(id)
         .await?
@@ -1099,12 +1089,7 @@ pub async fn follow_up(
     };
     if input.background {
         spawn_advance(state.clone(), secret, settings, repo, id, steps, controls);
-        return finish(
-            &place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone()),
-            id,
-            &state,
-        )
-        .await;
+        return finish(&state.agent_repo(), id, &state).await;
     }
     advance(&state, &secret, &settings, &repo, id, steps, controls).await
 }
@@ -1119,7 +1104,7 @@ pub async fn cancel(
 ) -> ApiResult<Json<AgentRun>> {
     let id = place_me_core::ids::AgentRunId::parse(&raw)
         .map_err(|_| ApiError::not_found("agent run", &raw, state.environment))?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let run = repo
         .get_run(id)
         .await?
@@ -1166,7 +1151,7 @@ pub async fn steps(
 ) -> ApiResult<Json<Vec<Value>>> {
     let id = place_me_core::ids::AgentRunId::parse(&raw)
         .map_err(|_| ApiError::not_found("agent run", &raw, state.environment))?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     repo.get_run(id)
         .await?
         .ok_or_else(|| ApiError::not_found("agent run", &raw, state.environment))?;

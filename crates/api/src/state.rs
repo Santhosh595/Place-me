@@ -51,6 +51,10 @@ pub struct AppState {
     /// production (resolved from env/PATH/known paths); tests point this at
     /// a fake so CI never touches a real tunnel.
     pub tailscale_bin: Option<PathBuf>,
+    /// Master key sealing provider API keys at rest (see
+    /// `place_me_db::secret_box`). Loaded from `<data_dir>/secret.key`
+    /// when a data dir is set; ephemeral (per-process) otherwise.
+    pub secret_key: Vec<u8>,
     /// Live public-origin override written by the phone-setup wizard.
     /// Outer `None` = no override (boot config rules); `Some(None)` =
     /// explicitly cleared — distinct because a persisted origin must be
@@ -81,6 +85,7 @@ impl AppState {
             trust_reputation: place_me_trust::ReputationProviders::from_env(),
             data_dir: None,
             tailscale_bin: None,
+            secret_key: place_me_db::secret_box::ephemeral_key().unwrap_or_default(),
             public_origin_override: Arc::new(std::sync::RwLock::new(None)),
             phone_children: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
             login_running: Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -105,6 +110,9 @@ impl AppState {
     /// Also seeds the live origin from the wizard-persisted file when boot
     /// config has none, so a wizard-published address survives restarts.
     pub fn with_data_dir(mut self, dir: PathBuf) -> Self {
+        if let Ok(key) = place_me_db::secret_box::load_or_create_key(&dir) {
+            self.secret_key = key;
+        }
         self.data_dir = Some(dir.clone());
         crate::app_lock::reload(&self);
         if self.config.public_origin.is_none() {
@@ -113,6 +121,16 @@ impl AppState {
             }
         }
         self
+    }
+
+    /// The agent repository bound to this state's secret key. Every
+    /// route must build the repo through here (never `::new` with a
+    /// fresh ephemeral key), or sealed provider keys become unreadable.
+    pub fn agent_repo(&self) -> place_me_db::repo_agent::SqliteAgentRepo {
+        place_me_db::repo_agent::SqliteAgentRepo::with_key(
+            self.pool.clone(),
+            self.secret_key.clone(),
+        )
     }
 
     /// The effective public origin: wizard override when set, else boot

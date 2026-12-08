@@ -80,8 +80,10 @@ End-to-end reminder delivery before a deadline is not proven.
   because the default deployment is plain HTTP on loopback. Use TLS before
   exposing the app.
 - Setting `API_KEY` protects the HTTP surface, but keys in the settings database
-  are stored in plaintext and returned only as a last-four hint. There is no
-  OS keyring integration or automatic secret rotation.
+  are sealed at rest (ChaCha20-Poly1305; master key in
+  `<data dir>/secret.key`, mode 600) and returned only as a last-four
+  hint. A backup restored without its `secret.key` cannot read
+  provider keys back. There is no OS keyring or automatic rotation.
 - Uploaded documents are analysed in memory and not persisted. Trust reports
   store the submitted text and URL, so those retain whatever the source
   contained.

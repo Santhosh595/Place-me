@@ -87,7 +87,7 @@ pub async fn shutdown_signal() {
 
 /// Runs left `running` by a previous process cannot still be alive.
 async fn interrupt_agent_runs(state: &crate::state::AppState) {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     match repo
         .interrupt_running(
             state.now(),

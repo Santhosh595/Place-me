@@ -285,7 +285,7 @@ pub async fn chat(
     if !crate::routes_agent::reserve_call(&state, &settings).await? {
         return Err(crate::routes_agent::cap_reached(&state, &settings));
     }
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
 
     let report = build_report(&state).await?;
     let system = system_prompt(&report);
@@ -366,7 +366,7 @@ pub async fn list_runs(
     State(state): State<AppState>,
     Query(query): Query<RunQuery>,
 ) -> ApiResult<Json<Vec<AgentRun>>> {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let agent = query
         .agent
         .as_deref()
@@ -392,7 +392,7 @@ pub async fn get_run(
 ) -> ApiResult<Json<AgentRun>> {
     let id =
         AgentRunId::parse(&id).map_err(|_| ApiError::not_found("run", &id, state.environment))?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     repo.get_run(id)
         .await?
         .map(Json)

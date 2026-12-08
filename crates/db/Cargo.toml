@@ -21,6 +21,9 @@ async-trait.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
 # Only for `extract_domain`; the trust crate owns URL parsing elsewhere.
 url = "2"
+# Provider-key sealing (secret_box.rs); already in the lockfile via place-me-api.
+ring = "0.17"
+base64 = "0.22"
 
 # `bundled` compiles SQLite from the amalgamation, so there is no system library
 # to install on any of the three target OSes (PRD §5). It also enables

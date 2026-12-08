@@ -32,11 +32,64 @@ const SESSION_COLUMNS: &str = "s.id, s.agent, s.title, s.created_at, s.updated_a
 
 pub struct SqliteAgentRepo {
     pool: SqlitePool,
+    key: Vec<u8>,
+}
+
+/// Seals a plaintext provider key for storage; `None` stays `None`.
+fn seal_key(key: &[u8], plain: Option<&str>) -> Result<Option<String>> {
+    match plain {
+        None => Ok(None),
+        Some(v) if v.trim().is_empty() => Ok(None),
+        Some(v) => Ok(Some(crate::secret_box::seal(key, v)?)),
+    }
+}
+
+/// Opens a stored provider key. Legacy plaintext (pre-encryption rows)
+/// passes through; the caller re-seals it on read (see `open_stored_key`).
+fn open_key(key: &[u8], stored: &str) -> Result<String> {
+    crate::secret_box::open(key, stored)
+}
+
+/// Encrypts every legacy plaintext provider key in place. Called from
+/// `pool::open` for file-backed databases so a copied DB holds no
+/// plaintext keys. Idempotent: sealed rows are skipped.
+pub async fn encrypt_legacy_provider_keys(pool: &SqlitePool, key: &[u8]) -> Result<()> {
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, api_key FROM agent_providers WHERE api_key IS NOT NULL")
+            .fetch_all(pool)
+            .await?;
+    for (id, stored) in rows {
+        if crate::secret_box::is_sealed(&stored) || stored.trim().is_empty() {
+            continue;
+        }
+        let sealed = crate::secret_box::seal(key, &stored)?;
+        sqlx::query("UPDATE agent_providers SET api_key = ? WHERE id = ?")
+            .bind(&sealed)
+            .bind(&id)
+            .execute(pool)
+            .await?;
+    }
+    Ok(())
 }
 
 impl SqliteAgentRepo {
     pub fn new(pool: SqlitePool) -> Self {
-        Self { pool }
+        // In-memory/test pools have no data dir: an ephemeral key seals
+        // values for the life of this repo instance, never touching disk.
+        let key = crate::secret_box::ephemeral_key().unwrap_or_default();
+        Self { pool, key }
+    }
+
+    /// Repo bound to a persistent master key (file-backed databases).
+    pub fn with_key(pool: SqlitePool, key: Vec<u8>) -> Self {
+        Self { pool, key }
+    }
+
+    pub fn with_data_dir(pool: SqlitePool, dir: &std::path::Path) -> Result<Self> {
+        Ok(Self {
+            key: crate::secret_box::load_or_create_key(dir)?,
+            pool,
+        })
     }
 
     /// Whether one more model call fits under today's cap, reserving it if so.
@@ -106,9 +159,25 @@ impl SqliteAgentRepo {
         .await?
         .ok_or_else(|| DbError::from(place_me_core::error::Error::not_found("provider", id)))?;
 
+        let stored = opt_string(&row, "api_key").filter(|k| !k.trim().is_empty());
+        let api_key = match stored {
+            None => None,
+            Some(v) if !crate::secret_box::is_sealed(&v) => {
+                // Legacy plaintext row: return it, and seal it in place so
+                // the next copy of this database holds no plaintext.
+                let sealed = crate::secret_box::seal(&self.key, &v)?;
+                let _ = sqlx::query("UPDATE agent_providers SET api_key = ? WHERE id = ?")
+                    .bind(&sealed)
+                    .bind(id.to_string())
+                    .execute(&self.pool)
+                    .await;
+                Some(v)
+            }
+            Some(v) => Some(open_key(&self.key, &v)?),
+        };
         Ok(ProviderSecret {
             provider: map_provider(&row),
-            api_key: opt_string(&row, "api_key").filter(|k| !k.trim().is_empty()),
+            api_key,
         })
     }
 
@@ -119,6 +188,7 @@ impl SqliteAgentRepo {
     ) -> Result<Provider> {
         let id = ProviderId::new();
         let stamp = wire_instant(now);
+        let stored_key = seal_key(&self.key, cfg.api_key.as_deref())?;
         sqlx::query(
             "INSERT INTO agent_providers
                 (id, preset, label, base_url, api_key, key_hint, fallback_models, model,
@@ -129,7 +199,7 @@ impl SqliteAgentRepo {
         .bind(&cfg.preset)
         .bind(&cfg.label)
         .bind(&cfg.base_url)
-        .bind(cfg.api_key.as_deref())
+        .bind(stored_key.as_deref())
         .bind(place_me_core::agent::types::key_hint(
             cfg.api_key.as_deref(),
         ))
@@ -165,6 +235,7 @@ impl SqliteAgentRepo {
         now: DateTime<Utc>,
     ) -> Result<Provider> {
         let stamp = wire_instant(now);
+        let stored_key = seal_key(&self.key, cfg.api_key.as_deref())?;
         let result = sqlx::query(
             "UPDATE agent_providers
                 SET label = ?, base_url = ?, api_key = ?, key_hint = ?, fallback_models = ?,
@@ -173,7 +244,7 @@ impl SqliteAgentRepo {
         )
         .bind(&cfg.label)
         .bind(&cfg.base_url)
-        .bind(cfg.api_key.as_deref())
+        .bind(stored_key.as_deref())
         .bind(place_me_core::agent::types::key_hint(
             cfg.api_key.as_deref(),
         ))
@@ -802,6 +873,56 @@ mod tests {
 
         let secret = repo.get_provider(created.id).await.unwrap();
         assert_eq!(secret.api_key.as_deref(), Some("sk-test-123"));
+    }
+
+    #[tokio::test]
+    async fn provider_keys_are_sealed_at_rest_in_a_file_backed_db() {
+        // The claim that matters: a copied database file contains no
+        // plaintext provider key, yet the repo still reads it back.
+        let dir = std::env::temp_dir().join(format!(
+            "place-me-secretbox-it-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let db_path = dir.join("place-me.db");
+        let pool = crate::pool::open(db_path.to_str().expect("utf8"), 1)
+            .await
+            .expect("open file db");
+        let key = crate::secret_box::load_or_create_key(&dir).expect("key");
+        let repo = SqliteAgentRepo::with_key(pool.clone(), key);
+        let mut c = cfg("groq", "Groq");
+        c.api_key = Some("sk-live-secret-9999".to_string());
+        let created = repo.create_provider(&c, Utc::now()).await.expect("create");
+
+        let raw: String = sqlx::query_scalar("SELECT api_key FROM agent_providers WHERE id = ?")
+            .bind(created.id.to_string())
+            .fetch_one(&pool)
+            .await
+            .expect("raw row");
+        assert!(
+            raw.starts_with("enc:v1:"),
+            "stored value must be sealed: {raw}"
+        );
+        assert!(
+            !raw.contains("sk-live-secret-9999"),
+            "plaintext leaked: {raw}"
+        );
+
+        let secret = repo.get_provider(created.id).await.expect("read back");
+        assert_eq!(secret.api_key.as_deref(), Some("sk-live-secret-9999"));
+        pool.close().await;
+        let bytes = std::fs::read(&db_path).expect("db file");
+        assert!(
+            !bytes
+                .windows(b"sk-live-secret-9999".len())
+                .any(|w| w == b"sk-live-secret-9999"),
+            "copied DB file contains the plaintext key"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

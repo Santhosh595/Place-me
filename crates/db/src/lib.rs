@@ -29,6 +29,7 @@ pub mod repo_track;
 pub mod repo_trust;
 pub mod repo_workspace;
 pub mod row;
+pub mod secret_box;
 pub mod verify;
 
 pub use error::{DbError, Result};

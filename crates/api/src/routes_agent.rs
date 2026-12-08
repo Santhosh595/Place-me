@@ -46,7 +46,7 @@ pub fn routes() -> Router<AppState> {
 /// and the status chip. It counts reservations, including failed attempts, so
 /// the number can only be higher than the calls that produced output.
 pub async fn get_usage(State(state): State<AppState>) -> ApiResult<Json<AgentUsage>> {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let settings = repo.settings().await?;
     let day = state.today().to_string();
     let calls = repo.calls_today(&day).await?;
@@ -84,7 +84,7 @@ pub(crate) const CALL_CAP_MESSAGE: &str =
 /// `Ok(false)` is the cap; `Err` is a database failure. Every model call goes
 /// through here, so a new caller cannot quietly spend past the ceiling.
 pub(crate) async fn reserve_call(state: &AppState, settings: &AgentSettings) -> ApiResult<bool> {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let day = state.today().to_string();
     Ok(repo
         .try_record_call(&day, settings.daily_call_cap, state.now())
@@ -126,7 +126,7 @@ pub(crate) async fn require_provider(
     place_me_core::agent::ProviderSecret,
     place_me_core::agent::AgentSettings,
 )> {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let settings = repo.settings().await?;
     let secret = repo
         .active_provider()
@@ -152,7 +152,7 @@ pub async fn list_presets() -> Json<&'static [ProviderPreset]> {
 pub async fn list_providers(
     State(state): State<AppState>,
 ) -> ApiResult<Json<Vec<place_me_core::agent::Provider>>> {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     Ok(Json(repo.list_providers().await?))
 }
 
@@ -162,7 +162,7 @@ pub async fn create_provider(
     ValidJson(input): ValidJson<ProviderInput>,
 ) -> ApiResult<(StatusCode, Json<place_me_core::agent::Provider>)> {
     let cfg = resolve_create(&input).map_err(ApiError::from)?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let provider = repo.create_provider(&cfg, state.now()).await?;
     Ok((StatusCode::CREATED, Json(provider)))
 }
@@ -174,7 +174,7 @@ pub async fn update_provider(
     ValidJson(patch): ValidJson<ProviderPatch>,
 ) -> ApiResult<Json<place_me_core::agent::Provider>> {
     let id = parse_provider_id(&id, &state)?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let current = repo.get_provider(id).await?;
     let next = apply_patch(&config_of(&current), &patch).map_err(ApiError::from)?;
     Ok(Json(repo.update_provider(id, &next, state.now()).await?))
@@ -186,7 +186,7 @@ pub async fn delete_provider(
     Path(id): Path<String>,
 ) -> ApiResult<StatusCode> {
     let id = parse_provider_id(&id, &state)?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     if !repo.delete_provider(id).await? {
         return Err(ApiError::not_found("provider", id, state.environment));
     }
@@ -202,7 +202,7 @@ pub async fn test_provider(
     Path(id): Path<String>,
 ) -> ApiResult<Json<place_me_agent::TestOutcome>> {
     let id = parse_provider_id(&id, &state)?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let secret = repo.get_provider(id).await?;
     let client = AgentClient::new(state.http.clone());
     let settings = repo.settings().await?;
@@ -216,7 +216,7 @@ pub async fn list_models(
     Path(id): Path<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
     let id = parse_provider_id(&id, &state)?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     let secret = repo.get_provider(id).await?;
     let client = AgentClient::new(state.http.clone());
     let models = client
@@ -235,7 +235,7 @@ pub async fn list_models(
 
 /// `GET /agent/settings`
 pub async fn get_settings(State(state): State<AppState>) -> ApiResult<Json<AgentSettings>> {
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
     Ok(Json(repo.settings().await?))
 }
 
@@ -246,7 +246,7 @@ pub async fn put_settings(
 ) -> ApiResult<Json<AgentSettings>> {
     input.validate().map_err(ApiError::from)?;
     let provider_id = input.provider_id().map_err(ApiError::from)?;
-    let repo = place_me_db::repo_agent::SqliteAgentRepo::new(state.pool.clone());
+    let repo = state.agent_repo();
 
     // Checked here rather than left to the foreign key: a 404 that names the
     // missing provider is actionable, while a constraint failure is a 500 with

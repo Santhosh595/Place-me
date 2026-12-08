@@ -341,8 +341,11 @@ lost-phone steps, and troubleshooting:
 - **Your database** — `~/.local/share/place-me/place-me.db` unless overridden
   with `--db` / `PLACE_ME_DATA_DIR`. Database, WAL, SHM, and backups are
   created mode `600`.
-- **API keys** are stored in the local SQLite file in plaintext; the API
-  returns only a last-four hint. There is no keyring integration.
+- **Provider API keys** are sealed (ChaCha20-Poly1305) in the local
+  SQLite file under a random master key in `<data dir>/secret.key`
+  (mode `600`), so a copied database alone reveals nothing. Backups
+  must ship `secret.key` beside the `.db` file or keys cannot be read
+  back. The API returns only a last-four hint; no OS keyring.
 - **No mock data in production.** Unreachable sources say so in the UI.
 - **No model calls** until you configure a provider and grant consent.
 - **App password** (optional) is a PBKDF2 hash in `<data dir>/app-lock.json`
