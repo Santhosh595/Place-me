@@ -34,6 +34,7 @@ pub fn routes() -> Router<AppState> {
         .route("/updates/apply", post(apply))
         .route("/updates/progress", get(progress))
         .route("/updates/auto-update", post(set_auto_update))
+        .route("/updates/self-update", post(set_self_update))
 }
 
 #[derive(Debug, Serialize)]
@@ -61,6 +62,10 @@ fn repo_dir() -> PathBuf {
     std::env::var_os("PLACE_ME_REPO_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+}
+
+pub fn env_self_update() -> bool {
+    enabled("PLACE_ME_SELF_UPDATE")
 }
 
 fn enabled(name: &str) -> bool {
@@ -110,7 +115,7 @@ async fn git(repo: &Path, args: &[&str], timeout: Duration) -> Result<String, St
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
-async fn collect(fetch: bool, state: &AppState) -> UpdateStatus {
+pub(crate) async fn collect(fetch: bool, state: &AppState) -> UpdateStatus {
     let mut status = UpdateStatus {
         available: false,
         repo: repo_dir().display().to_string(),
@@ -125,19 +130,27 @@ async fn collect(fetch: bool, state: &AppState) -> UpdateStatus {
         commits: Vec::new(),
         checked_at: place_me_core::dates::to_wire(state.now()),
         auto_update: enabled("PLACE_ME_AUTO_UPDATE"), // refined below from the DB
-        self_update: enabled("PLACE_ME_SELF_UPDATE"),
+        self_update: state.self_update.load(std::sync::atomic::Ordering::Relaxed),
         update_command: update_command(),
         error: None,
     };
 
-    // Persisted Updates-page toggle. Env remains an OR override for
-    // headless installs: either source enabling it means on.
-    if let Ok(persisted) =
+    // Persisted Updates-page toggle: in-memory cache is authoritative
+    // (boot-seeded from the DB, synced by the toggle handler); env is an
+    // OR override for headless installs.
+    if state.auto_update.load(std::sync::atomic::Ordering::Relaxed) {
+        status.auto_update = true;
+    } else if let Ok(persisted) =
         place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone())
             .auto_update()
             .await
     {
         status.auto_update = status.auto_update || persisted;
+        if persisted {
+            state
+                .auto_update
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
     }
 
     let repo = repo_dir();
@@ -333,7 +346,7 @@ pub struct ApplyAccepted {
 }
 
 async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<ApplyAccepted>)> {
-    if !enabled("PLACE_ME_SELF_UPDATE") {
+    if !state.self_update.load(std::sync::atomic::Ordering::Relaxed) {
         return Err(ApiError::new(
             Error::validation(
                 "update",
@@ -349,6 +362,25 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
         .with_code("self_update_disabled"));
     }
 
+    match apply_inner(&state).await {
+        Ok(run_id) => Ok((
+            StatusCode::ACCEPTED,
+            Json(ApplyAccepted {
+                started: true,
+                run_id: run_id.clone(),
+                log: state
+                    .config
+                    .resolve_data_dir()
+                    .map(|d| d.join("update.log").display().to_string())
+                    .unwrap_or_default(),
+                message: "The updater started. Watch the progress below; this page will reconnect after the restart.".into(),
+            }),
+        )),
+        Err(error) => Err(error),
+    }
+}
+
+pub(crate) async fn apply_inner(state: &AppState) -> Result<String, ApiError> {
     let repo = repo_dir();
     let root = git(&repo, &["rev-parse", "--show-toplevel"], GIT_TIMEOUT)
         .await
@@ -454,15 +486,7 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
             )
         })?;
 
-    Ok((
-        StatusCode::ACCEPTED,
-        Json(ApplyAccepted {
-            started: true,
-            run_id,
-            log: log_path.display().to_string(),
-            message: "The updater started. Watch the progress below; this page will reconnect after the restart.".into(),
-        }),
-    ))
+    Ok(run_id)
 }
 
 #[derive(Debug, Deserialize)]
@@ -482,5 +506,28 @@ pub async fn set_auto_update(
         .set_auto_update(input.enabled)
         .await
         .map_err(ApiError::from)?;
+    state
+        .auto_update
+        .store(input.enabled, std::sync::atomic::Ordering::Relaxed);
     Ok(Json(serde_json::json!({ "autoUpdate": input.enabled })))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SelfUpdateInput {
+    pub enabled: bool,
+}
+
+/// `POST /updates/self-update` — the Updates-page "allow Update now"
+/// toggle. In-memory only (a restart returns to the boot env value):
+/// granting yourself update permission from the page you are looking
+/// at is the whole point of the button.
+pub async fn set_self_update(
+    State(state): State<AppState>,
+    crate::error::ValidJson(input): crate::error::ValidJson<SelfUpdateInput>,
+) -> ApiResult<Json<serde_json::Value>> {
+    state
+        .self_update
+        .store(input.enabled, std::sync::atomic::Ordering::Relaxed);
+    Ok(Json(serde_json::json!({ "selfUpdate": input.enabled })))
 }

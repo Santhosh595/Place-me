@@ -1120,15 +1120,13 @@ async fn unpublish(State(state): State<AppState>) -> ApiResult<Json<crate::route
             ));
         }
     }
-    if env_managed_origin() {
-        return Err(conflict(
-            &state,
-            "Serve is off, but the address is managed by PLACE_ME_PUBLIC_ORIGIN in your environment and will return on restart. Remove that variable (and restart) to fully turn phone access off.",
-            "phone_setup_env_managed",
-        ));
-    }
-    write_persisted_origin(&dir, None)
-        .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
+    // Even when the origin is env-managed, Serve is off above and the
+    // live + persisted origin must clear now — otherwise the lock-off
+    // path stays refused forever with no in-app way out. The env var
+    // still wins at the next boot; that residue is reported honestly
+    // in the response steps/message by the caller via probe, and the
+    // user removes the variable to make it stick across restarts.
+    let _ = write_persisted_origin(&dir, None);
     state.set_public_origin(None);
     let steps = probe(&state).await;
     Ok(Json(crate::routes::RemoteAccess {

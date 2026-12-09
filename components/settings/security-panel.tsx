@@ -23,6 +23,8 @@ export function SecurityPanel() {
   const [confirm, setConfirm] = useState("");
   const [disablePassword, setDisablePassword] = useState("");
   const [revokePassword, setRevokePassword] = useState("");
+  const [showTurnOff, setShowTurnOff] = useState(false);
+  const [turnOffError, setTurnOffError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -70,10 +72,11 @@ export function SecurityPanel() {
     try {
       await api.disableLock(disablePassword);
       setDisablePassword("");
+      setShowTurnOff(false);
       setNote("Lock disabled. The password file was removed.");
       status.reload();
     } catch (cause) {
-      setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+      setTurnOffError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
     } finally {
       setBusy(false);
     }
@@ -133,8 +136,9 @@ export function SecurityPanel() {
             disabled={busy || status.loading}
             onClick={() => {
               if (enabled) {
-                document.getElementById("turn-off-lock")?.scrollIntoView({ behavior: "smooth", block: "center" });
-                document.getElementById("turn-off-password")?.focus();
+                setTurnOffError(null);
+                setShowTurnOff((v) => !v);
+                window.setTimeout(() => document.getElementById("turn-off-password")?.focus(), 60);
               } else {
                 document.getElementById("enable-lock")?.scrollIntoView({ behavior: "smooth", block: "center" });
                 document.getElementById("new-password")?.focus();
@@ -160,7 +164,7 @@ export function SecurityPanel() {
           </p>
         </div>
 
-        <form onSubmit={save} className="flex flex-col gap-3 border-t border-line pt-3">
+        <form id="enable-lock" onSubmit={save} className="flex flex-col gap-3 border-t border-line pt-3">
           <div className="grid gap-3 sm:grid-cols-2">
             {enabled ? (
               <Field label="Current password">
@@ -244,7 +248,7 @@ export function SecurityPanel() {
 
         <PhoneAccess enabled={enabled} />
 
-        {enabled ? (
+        {enabled && showTurnOff ? (
           <form id="turn-off-lock" onSubmit={disable} className="flex flex-col gap-3 border-t border-line pt-3">
             <Field label="Turn off the lock">
               <Input
@@ -257,9 +261,15 @@ export function SecurityPanel() {
                 placeholder="Current password"
               />
             </Field>
-            <Button type="submit" variant="quiet" disabled={busy || !disablePassword}>
-              Remove password
-            </Button>
+            {turnOffError ? <FormError>{turnOffError}</FormError> : null}
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="quiet" disabled={busy || !disablePassword}>
+                Turn off app lock
+              </Button>
+              <Button type="button" variant="quiet" disabled={busy} onClick={() => { setShowTurnOff(false); setTurnOffError(null); setDisablePassword(""); }}>
+                Keep the lock on
+              </Button>
+            </div>
           </form>
         ) : null}
       </div>

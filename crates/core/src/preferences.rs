@@ -130,6 +130,10 @@ pub struct Preferences {
     pub color_mode: Option<ColorMode>,
     /// `#rrggbb`. Optional for the same reason as `color_mode`.
     pub accent: Option<String>,
+    /// Updates-page auto-update toggle. Serialised so every reader sees
+    /// one value; `#[serde(default)]` keeps pre-toggle JSON readable.
+    #[serde(default)]
+    pub auto_update: bool,
 }
 
 /// A partial update. Every field optional; `None` means "leave it alone".
@@ -167,6 +171,8 @@ pub struct PreferencesPatch {
         deserialize_with = "crate::validate::double_option"
     )]
     pub color_mode: Option<Option<ColorMode>>,
+    #[serde(default)]
+    pub auto_update: Option<bool>,
     #[serde(
         default,
         rename = "accent",

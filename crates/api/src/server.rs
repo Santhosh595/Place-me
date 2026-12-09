@@ -195,9 +195,21 @@ pub async fn run_with_worker(
     );
     refuse_open_remote(&state, &config)?;
     interrupt_agent_runs(&state).await;
+    if let Ok(persisted) =
+        place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone())
+            .auto_update()
+            .await
+    {
+        if persisted {
+            state
+                .auto_update
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
 
     let scheduler_state = state.clone();
     let digest_scheduler_state = state.clone();
+    let update_scheduler_state = state.clone();
     let app = crate::router::router(state).layer(
         tower_http::compression::CompressionLayer::new()
             .br(true)
@@ -232,6 +244,13 @@ pub async fn run_with_worker(
         })
     };
 
+    let update_scheduler_task = {
+        let rx = tx.subscribe();
+        tokio::spawn(async move {
+            crate::update_scheduler::run(update_scheduler_state, rx).await;
+        })
+    };
+
     let server = tokio::spawn({
         let rx = tx.subscribe();
         async move { serve(app, addr, shutdown_rx(rx)).await }
@@ -255,6 +274,11 @@ pub async fn run_with_worker(
     let _ = tokio::time::timeout(
         std::time::Duration::from_secs(SHUTDOWN_GRACE_SECS),
         digest_scheduler_task,
+    )
+    .await;
+    let _ = tokio::time::timeout(
+        std::time::Duration::from_secs(SHUTDOWN_GRACE_SECS),
+        update_scheduler_task,
     )
     .await;
 

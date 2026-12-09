@@ -94,6 +94,14 @@ export default function UpdatesPage() {
   const [reconnecting, setReconnecting] = useState(false);
 
   const status = checked ?? initial.data;
+  useEffect(() => {
+    try {
+      const stored = window.sessionStorage.getItem("place-me:update-run");
+      if (stored && runId === null) setRunId(stored);
+    } catch { /* storage unavailable: overlay simply will not resume */ }
+    // mount-only restore
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const router = useRouter();
   const [overlayDismissed, setOverlayDismissed] = useState(false);
   const [autoBusy, setAutoBusy] = useState(false);
@@ -138,6 +146,7 @@ export default function UpdatesPage() {
     setReconnecting(false);
     try {
       const result = await api.applyUpdate();
+      try { window.sessionStorage.setItem("place-me:update-run", result.runId); } catch { /* private mode */ }
       setRunId(result.runId);
       setProgress(null);
     } catch (cause) {
@@ -157,10 +166,12 @@ export default function UpdatesPage() {
         setProgress(next);
         setReconnecting(false);
         if (next.state === "done") {
+          try { window.sessionStorage.removeItem("place-me:update-run"); } catch { /* ignore */ }
           setMessage(`Updated to ${next.commit || "the latest commit"}.`);
           window.setTimeout(() => router.push("/"), 1200);
           setChecked(await api.updateStatus());
         } else if (next.state === "failed") {
+          try { window.sessionStorage.removeItem("place-me:update-run"); } catch { /* ignore */ }
           setApplyError(next.error || next.message || "The update failed.");
         }
       } catch {
@@ -215,6 +226,7 @@ export default function UpdatesPage() {
           }
           failed={progress?.state === "failed"}
           onDismiss={() => {
+            try { window.sessionStorage.removeItem("place-me:update-run"); } catch { /* ignore */ }
             setOverlayDismissed(true);
             setRunId(null);
             setProgress(null);

@@ -28,6 +28,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
 const LOCK_FILE: &str = "app-lock.json";
+const SESSIONS_FILE: &str = "sessions.json";
 const COOKIE: &str = "place_me_session";
 const SESSION_HOURS: i64 = 12;
 /// OWASP's 2023 guidance for PBKDF2-HMAC-SHA256 is 600,000 iterations.
@@ -49,7 +50,7 @@ pub struct LockFile {
     pub hash: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Session {
     /// Absolute expiry (issue + 12h). The cookie's `Max-Age` is this bound.
     expires_at: DateTime<Utc>,
@@ -120,6 +121,51 @@ pub fn lock_path(state: &AppState) -> Option<PathBuf> {
     state.data_dir.as_ref().map(|dir| dir.join(LOCK_FILE))
 }
 
+pub fn sessions_path(state: &AppState) -> Option<PathBuf> {
+    state.data_dir.as_ref().map(|dir| dir.join(SESSIONS_FILE))
+}
+
+/// SHA-256 hex of a session token — what actually rests on disk. The raw
+/// cookie token never touches the file.
+fn token_hash(token: &str) -> String {
+    use ring::digest::{digest, SHA256};
+    hex(digest(&SHA256, token.as_bytes()).as_ref())
+}
+
+fn persist_sessions(state: &AppState) {
+    let (Some(path), Ok(lock)) = (sessions_path(state), state.lock.lock()) else {
+        return;
+    };
+    let stored: std::collections::HashMap<String, Session> = lock
+        .sessions
+        .iter()
+        .map(|(tok, sess)| (token_hash(tok), sess.clone()))
+        .collect();
+    if let Ok(body) = serde_json::to_string(&stored) {
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, body).is_ok() {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+            }
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+}
+
+fn load_sessions(state: &AppState) -> std::collections::HashMap<String, Session> {
+    let Some(path) = sessions_path(state) else {
+        return std::collections::HashMap::new();
+    };
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return std::collections::HashMap::new();
+    };
+    // Values written by older/other shapes are ignored wholesale: a
+    // corrupt sessions file must never brick boot (worst case: re-login).
+    serde_json::from_str::<std::collections::HashMap<String, Session>>(&raw).unwrap_or_default()
+}
+
 /// Reads the lock file into memory. A missing file means "no password", which
 /// is the default for a fresh clone.
 pub fn reload(state: &AppState) {
@@ -142,6 +188,9 @@ pub fn reload(state: &AppState) {
     };
     if let Ok(mut lock) = state.lock.lock() {
         lock.record = record;
+        // Sessions survive restarts (e.g. self-update): loaded hashes are
+        // kept alongside live raw-token keys; has_session tries both.
+        lock.sessions = load_sessions(state);
     }
 }
 
@@ -171,7 +220,13 @@ pub fn has_session(state: &AppState, request: &axum::extract::Request) -> bool {
     };
     let now = Utc::now();
     retain_live_sessions(&mut lock.sessions, now);
-    match lock.sessions.get_mut(&token) {
+    let hashed = token_hash(&token);
+    let live = if lock.sessions.contains_key(&token) {
+        lock.sessions.get_mut(&token)
+    } else {
+        lock.sessions.get_mut(&hashed)
+    };
+    match live {
         Some(session) => {
             // Sliding idle window: activity keeps the session alive, but
             // `retain_live_sessions` has already evicted it if it sat idle
@@ -234,6 +289,7 @@ fn issue_session(state: &AppState, headers: &mut HeaderMap) {
         );
     }
     set_session_header(headers, state, &token);
+    persist_sessions(state);
 }
 
 /// How long the global lockout lasts after `consecutive` straight failures,
@@ -430,7 +486,9 @@ pub async fn logout(
     if let Some(token) = cookie_token(&request) {
         if let Ok(mut lock) = state.lock.lock() {
             lock.sessions.remove(&token);
+            lock.sessions.remove(&token_hash(&token));
         }
+        persist_sessions(&state);
     }
     let mut headers = HeaderMap::new();
     clear_session_header(&mut headers, &state);
@@ -467,6 +525,7 @@ pub async fn logout_all(
     if let Ok(mut lock) = state.lock.lock() {
         lock.sessions.clear();
     }
+    persist_sessions(&state);
     let mut headers = HeaderMap::new();
     issue_session(&state, &mut headers);
     Ok((
@@ -612,6 +671,7 @@ pub async fn disable(
         lock.record = None;
         lock.sessions.clear();
     }
+    persist_sessions(&state);
     let mut headers = HeaderMap::new();
     clear_session_header(&mut headers, &state);
     Ok((

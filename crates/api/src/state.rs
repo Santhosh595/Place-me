@@ -47,6 +47,14 @@ pub struct AppState {
     /// The optional whole-app password gate. Process memory only: restarting
     /// the server locks the app again.
     pub lock: Arc<std::sync::Mutex<crate::app_lock::AppLock>>,
+    /// Persisted auto-update toggle, mirrored in memory so the update
+    /// scheduler never hits SQLite on every tick. Seeded from
+    /// `user_preferences.auto_update` at boot (see `with_data_dir`).
+    pub auto_update: Arc<std::sync::atomic::AtomicBool>,
+    /// In-app Update-now permission. Env at boot, or flipped by the
+    /// Updates-page button (`POST /updates/self-update`). Never persisted:
+    /// a restart returns to the boot value.
+    pub self_update: Arc<std::sync::atomic::AtomicBool>,
     /// Explicit tailscale binary for phone-setup probes. `None` in
     /// production (resolved from env/PATH/known paths); tests point this at
     /// a fake so CI never touches a real tunnel.
@@ -90,6 +98,10 @@ impl AppState {
             phone_children: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
             login_running: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             lock: Arc::new(std::sync::Mutex::new(crate::app_lock::AppLock::default())),
+            auto_update: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            self_update: Arc::new(std::sync::atomic::AtomicBool::new(
+                crate::routes_updates::env_self_update(),
+            )),
             http: reqwest::Client::builder()
                 // Bound the connect phase so a dead upstream fails in seconds rather
                 // than holding a request open until the OS gives up.

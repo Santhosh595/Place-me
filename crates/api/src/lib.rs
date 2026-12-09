@@ -64,4 +64,5 @@ pub mod routes_settings;
 pub mod routes_sources;
 pub mod routes_trust;
 pub mod routes_updates;
+pub mod update_scheduler;
 pub use state::{AppState, Health};

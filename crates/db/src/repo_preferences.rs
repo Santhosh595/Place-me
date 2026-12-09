@@ -36,12 +36,17 @@ impl SqlitePreferencesRepo {
     pub async fn set_auto_update(&self, enabled: bool) -> Result<()> {
         // Row is materialised on first read; insert-or-update keeps this
         // callable before any preferences read has happened.
+        let now = to_wire(chrono::Utc::now());
         sqlx::query(
-            "INSERT INTO user_preferences (user_id, auto_update) VALUES (?, ?)
-             ON CONFLICT(user_id) DO UPDATE SET auto_update = excluded.auto_update",
+            "INSERT INTO user_preferences (user_id, auto_update, created_at, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(user_id) DO UPDATE SET
+                 auto_update = excluded.auto_update, updated_at = excluded.updated_at",
         )
         .bind(USER_ID)
         .bind(i64::from(enabled))
+        .bind(&now)
+        .bind(&now)
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -60,7 +65,7 @@ impl SqlitePreferencesRepo {
         let row = sqlx::query(
             "SELECT user_id, schema_version, template, theme_id, custom_themes,
                     dashboard_views, active_view, sidebar_config, motion,
-                    color_mode, accent
+                    color_mode, accent, auto_update
                FROM user_preferences WHERE user_id = ?",
         )
         .bind(USER_ID)
@@ -73,7 +78,8 @@ impl SqlitePreferencesRepo {
                 self.insert_default().await?;
                 let r = sqlx::query(
                     "SELECT user_id, schema_version, template, theme_id, custom_themes,
-                            dashboard_views, active_view, sidebar_config, motion
+                            dashboard_views, active_view, sidebar_config, motion,
+                            color_mode, accent, auto_update
                        FROM user_preferences WHERE user_id = ?",
                 )
                 .bind(USER_ID)
@@ -111,7 +117,7 @@ impl SqlitePreferencesRepo {
         let row = sqlx::query(
             "SELECT user_id, schema_version, template, theme_id, custom_themes,
                     dashboard_views, active_view, sidebar_config, motion,
-                    color_mode, accent
+                    color_mode, accent, auto_update
                FROM user_preferences WHERE user_id = ?",
         )
         .bind(USER_ID)
@@ -193,6 +199,7 @@ impl SqlitePreferencesRepo {
                 Some(next) => next.clone(),
                 None => current.accent.clone(),
             },
+            auto_update: patch.auto_update.unwrap_or(current.auto_update),
         };
 
         // Checked against the *merged* custom themes, so a PUT that points at a
@@ -214,8 +221,8 @@ impl SqlitePreferencesRepo {
             "INSERT INTO user_preferences (
                  user_id, schema_version, template, theme_id, custom_themes,
                  dashboard_views, active_view, sidebar_config, motion,
-                 color_mode, accent, created_at, updated_at
-             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                 color_mode, accent, auto_update, created_at, updated_at
+             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
              ON CONFLICT (user_id) DO UPDATE SET
                  schema_version = excluded.schema_version,
                  template = excluded.template,
@@ -227,6 +234,7 @@ impl SqlitePreferencesRepo {
                  motion = excluded.motion,
                  color_mode = excluded.color_mode,
                  accent = excluded.accent,
+                 auto_update = excluded.auto_update,
                  updated_at = excluded.updated_at",
         )
         .bind(&next.user_id)
@@ -240,6 +248,7 @@ impl SqlitePreferencesRepo {
         .bind(next.motion.as_str())
         .bind(next.color_mode.map(|m| m.as_str()))
         .bind(next.accent.as_deref())
+        .bind(i64::from(next.auto_update))
         .bind(to_wire(chrono::Utc::now()))
         .bind(to_wire(chrono::Utc::now()))
         .execute(&mut *tx)
@@ -286,6 +295,7 @@ fn map(row: &SqliteRow) -> Preferences {
         // state to preserve, not a missing value to invent.
         color_mode: opt_string(row, "color_mode").and_then(|s| ColorMode::parse(&s)),
         accent: opt_string(row, "accent"),
+        auto_update: int(row, "auto_update") != 0,
     }
 }
 
@@ -303,6 +313,7 @@ fn default_preferences() -> Preferences {
         active_view: None,
         sidebar_config: serde_json::Map::new(),
         motion: Motion::Full,
+        auto_update: false,
     }
 }
 
