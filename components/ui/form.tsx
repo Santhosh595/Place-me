@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 const control =
@@ -28,6 +29,42 @@ export function Field({
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-11 sm:h-9", className)} {...props} />;
+}
+
+/**
+ * Password/PIN field with an eye toggle. `numeric` hints a touch keypad
+ * for 4-6 digit PINs without forcing digits on longer passwords.
+ */
+export function PasswordInput({
+  label,
+  numeric = false,
+  className,
+  ...props
+}: ComponentProps<"input"> & { label: string; numeric?: boolean }) {
+  const [show, setShow] = useState(false);
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-ink-3">{label}</span>
+      <span className="relative block">
+        <input
+          {...props}
+          type={show ? "text" : "password"}
+          inputMode={numeric ? "numeric" : props.inputMode}
+          autoComplete={props.autoComplete ?? "current-password"}
+          className={cn(control, "h-11 sm:h-9 pr-10", className)}
+        />
+        <button
+          type="button"
+          aria-label={show ? "Hide password" : "Show password"}
+          aria-pressed={show}
+          onClick={() => setShow((v) => !v)}
+          className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-ink-3 transition-colors hover:text-ink"
+        >
+          {show ? <EyeSlash size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+        </button>
+      </span>
+    </label>
+  );
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LockKey } from "@phosphor-icons/react";
 import { api, describeError } from "@/lib/api";
 import { Button } from "@/components/ui/kit";
-import { Input } from "@/components/ui/form";
+import { PasswordInput } from "@/components/ui/form";
 
 /**
  * The whole-app password gate.
@@ -52,18 +52,17 @@ export function AppLock({ onUnlocked }: { onUnlocked: () => void }) {
           Enter the password set for this install. It stays on your machine and is
           checked by the local server, not by a third party.
         </p>
-        <label className="mt-5 flex flex-col gap-1.5">
-          <span className="gutter">Password</span>
-          <Input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoFocus
-            autoComplete="current-password"
-            aria-invalid={error ? true : undefined}
-            disabled={busy}
-          />
-        </label>
+        <PasswordInput
+          label="Password or PIN"
+          numeric
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoFocus
+          autoComplete="current-password"
+          aria-invalid={error ? true : undefined}
+          disabled={busy}
+          className="mt-5"
+        />
         {error ? (
           <p role="alert" className="mt-2 text-[11px] text-ink-2">
             {error}

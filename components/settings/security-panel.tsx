@@ -5,7 +5,7 @@ import { Copy, DeviceMobile, LockKey, SignOut } from "@phosphor-icons/react";
 import { api, describeError, type RemoteAccess } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { Badge, Button, Panel, PanelHead, Skeleton } from "@/components/ui/kit";
-import { Field, FormError, FormNotice, Input } from "@/components/ui/form";
+import { FormError, FormNotice, PasswordInput } from "@/components/ui/form";
 
 /**
  * Enables, changes or removes the optional whole-app password.
@@ -36,8 +36,9 @@ export function SecurityPanel() {
       setError("The two new passwords do not match.");
       return;
     }
-    if (next.length < 12) {
-      setError("Use at least twelve characters — the server requires it.");
+    const isPin = /^[0-9]+$/.test(next) && next.length >= 4 && next.length <= 6;
+    if (!isPin && next.length < 12) {
+      setError("Use a 4-6 digit PIN, or at least twelve characters.");
       return;
     }
     setBusy(true);
@@ -167,35 +168,31 @@ export function SecurityPanel() {
         <form id="enable-lock" onSubmit={save} className="flex flex-col gap-3 border-t border-line pt-3">
           <div className="grid gap-3 sm:grid-cols-2">
             {enabled ? (
-              <Field label="Current password">
-                <Input
-                  type="password"
-                  value={current}
-                  onChange={(event) => setCurrent(event.target.value)}
-                  autoComplete="current-password"
-                  disabled={busy}
-                />
-              </Field>
+              <PasswordInput
+                label="Current password"
+                value={current}
+                onChange={(event) => setCurrent(event.target.value)}
+                autoComplete="current-password"
+                disabled={busy}
+              />
             ) : null}
-            <Field label={enabled ? "New password" : "Password"}>
-              <Input
-                id="new-password"
-                type="password"
-                value={next}
-                onChange={(event) => setNext(event.target.value)}
-                autoComplete="new-password"
-                disabled={busy}
-              />
-            </Field>
-            <Field label="Confirm">
-              <Input
-                type="password"
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
-                autoComplete="new-password"
-                disabled={busy}
-              />
-            </Field>
+            <PasswordInput
+              id="new-password"
+              label={enabled ? "New password" : "Password"}
+              numeric
+              value={next}
+              onChange={(event) => setNext(event.target.value)}
+              autoComplete="new-password"
+              disabled={busy}
+            />
+            <PasswordInput
+              label="Confirm"
+              numeric
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              autoComplete="new-password"
+              disabled={busy}
+            />
           </div>
           {error ? <FormError>{error}</FormError> : null}
           {note ? <FormNotice>{note}</FormNotice> : null}
@@ -225,19 +222,14 @@ export function SecurityPanel() {
 
         {enabled ? (
           <form onSubmit={revokeAll} className="flex flex-col gap-3 border-t border-line pt-3">
-            <Field
+            <PasswordInput
               label="Sign out everywhere"
-              hint="Ends every session on every device. This browser stays signed in."
-            >
-              <Input
-                type="password"
-                value={revokePassword}
+              value={revokePassword}
                 onChange={(event) => setRevokePassword(event.target.value)}
                 autoComplete="current-password"
                 disabled={busy}
                 placeholder="Current password"
               />
-            </Field>
             {error ? <FormError>{error}</FormError> : null}
             {note ? <FormNotice>{note}</FormNotice> : null}
             <Button type="submit" variant="quiet" disabled={busy || !revokePassword}>
@@ -250,17 +242,15 @@ export function SecurityPanel() {
 
         {enabled && showTurnOff ? (
           <form id="turn-off-lock" onSubmit={disable} className="flex flex-col gap-3 border-t border-line pt-3">
-            <Field label="Turn off the lock">
-              <Input
-                id="turn-off-password"
-                type="password"
-                value={disablePassword}
+            <PasswordInput
+              id="turn-off-password"
+              label="Turn off the lock"
+              value={disablePassword}
                 onChange={(event) => setDisablePassword(event.target.value)}
                 autoComplete="current-password"
                 disabled={busy}
                 placeholder="Current password"
               />
-            </Field>
             {turnOffError ? <FormError>{turnOffError}</FormError> : null}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="quiet" disabled={busy || !disablePassword}>

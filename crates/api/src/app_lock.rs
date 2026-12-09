@@ -39,6 +39,19 @@ const SALT_BYTES: usize = 16;
 const KEY_BYTES: usize = 32;
 const MIN_PASSWORD: usize = 12;
 const MAX_PASSWORD: usize = 256;
+const MIN_PIN: usize = 4;
+const MAX_PIN: usize = 6;
+
+/// A credential is valid when it is either a 4-6 digit PIN or a password
+/// of at least MIN_PASSWORD characters. Existing 12+ records keep
+/// verifying unchanged (hash verification does not depend on length).
+fn credential_is_valid(value: &str) -> bool {
+    let len = value.chars().count();
+    let is_pin = (MIN_PIN..=MAX_PIN).contains(&len)
+        && !value.is_empty()
+        && value.chars().all(|c| c.is_ascii_digit());
+    is_pin || (MIN_PASSWORD..=MAX_PASSWORD).contains(&len)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -543,12 +556,14 @@ pub async fn set_password(
     Json(input): Json<NewPasswordInput>,
 ) -> ApiResult<(HeaderMap, Json<AuthStatus>)> {
     let new_password = input.new_password.trim();
-    if !(MIN_PASSWORD..=MAX_PASSWORD).contains(&new_password.chars().count()) {
+    if !credential_is_valid(new_password) {
         return Err(ApiError::new(
             Error::validation(
                 "auth",
                 "newPassword",
-                format!("use between {MIN_PASSWORD} and {MAX_PASSWORD} characters"),
+                format!(
+                    "use a {MIN_PIN}-{MAX_PIN} digit PIN, or at least {MIN_PASSWORD} characters"
+                ),
             ),
             state.environment,
         ));
