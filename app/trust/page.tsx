@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/kit";
 import { Field, FormError, FormNotice, Input, Textarea } from "@/components/ui/form";
 import { AskAiAboutThis } from "@/components/trust/ask-ai";
+import { OfferUploadPanel } from "@/components/trust/offer-upload-panel";
+import { useSearchParams } from "next/navigation";
 
 function verdictTone(verdict: TrustVerdict): "solid" | "line" {
   return verdict === "suspicious" || verdict === "scam" ? "solid" : "line";
@@ -224,6 +226,10 @@ export default function TrustPage() {
   const quarantine = useResource(() => api.quarantine());
   const blocklist = useResource(() => api.blocklist());
   const profile = useResource(() => api.profile());
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<"paste" | "upload">(
+    searchParams.get("tab") === "upload" ? "upload" : "paste",
+  );
 
   const [message, setMessage] = useState("");
   const [url, setUrl] = useState("");
@@ -374,11 +380,16 @@ export default function TrustPage() {
       <div className="grid gap-4 lg:grid-cols-12">
         <Reveal className="min-w-0 lg:col-span-7">
           <Panel>
+            <div className="flex gap-1 border-b border-line p-2" role="tablist" aria-label="Check method">
+              <Button variant={tab === "paste" ? "primary" : "quiet"} onClick={() => setTab("paste")} aria-selected={tab === "paste"}>Paste message</Button>
+              <Button variant={tab === "upload" ? "primary" : "quiet"} onClick={() => setTab("upload")} aria-selected={tab === "upload"}>Upload offer letter</Button>
+            </div>
             <PanelHead
-              label="Analyse a message"
+              label={tab === "paste" ? "Analyse a message" : "Upload an offer letter"}
               action={<Badge tone="quiet">local rules</Badge>}
             />
-            <form onSubmit={analyze} className="flex flex-col gap-4 p-4 md:p-5">
+            {tab === "paste" ? (<>
+              <form onSubmit={analyze} className="flex flex-col gap-4 p-4 md:p-5">
               <Field label="Message" hint="Paste the recruiter email, DM or job post. Quoted phrases stay short in the report.">
                 <Textarea
                   value={message}
@@ -457,6 +468,10 @@ export default function TrustPage() {
               </div>
             </form>
             {analysis ? <AnalysisResult result={analysis} context={{ message, url: url.trim() || undefined, company: company.trim() || undefined }} /> : null}
+            </>
+            ) : (
+              <OfferUploadPanel />
+            )}
           </Panel>
         </Reveal>
 

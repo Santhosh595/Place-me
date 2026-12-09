@@ -17,7 +17,6 @@ import {
   Database,
   Wrench,
   AppWindow,
-  ShieldWarning,
   ListChecks,
   BookOpen,
   FolderOpen,
@@ -58,7 +57,6 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/opportunities", label: "Opportunities", icon: Compass, hint: "Internships, roles, hackathons" },
       { href: "/eligibility", label: "Eligibility", icon: Student, hint: "Read the rules before you apply" },
-      { href: "/offer", label: "Offer check", icon: ShieldWarning, hint: "Read an offer before signing" },
       { href: "/applications", label: "Applications", icon: Stack, hint: "Pipeline and follow-ups" },
       { href: "/calendar", label: "Calendar", icon: CalendarBlank, hint: "Deadlines, one list" },
     ],
@@ -95,7 +93,7 @@ export const NAV: NavGroup[] = [
     title: "System",
     items: [
       { href: "/targets", label: "Targets", icon: Target, hint: "What you are aiming at" },
-      { href: "/trust", label: "Scam Shield", icon: ShieldCheck, hint: "Trust rules and quarantine" },
+      { href: "/trust", label: "Scam Shield", icon: ShieldCheck, hint: "Paste or upload — same local checker" },
       { href: "/sources", label: "Sources", icon: Database, hint: "Connectors, syncs, health" },
       { href: "/updates", label: "Updates", icon: ArrowClockwise, hint: "Check, back up, restart" },
       { href: "/diagnostics", label: "Diagnostics", icon: Wrench, hint: "Doctor, audit, search" },
