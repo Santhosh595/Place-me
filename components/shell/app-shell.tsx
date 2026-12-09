@@ -15,6 +15,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { InstallPrompt } from "./install-prompt";
 import { PageHelpButton } from "./page-help-button";
 import { NotepadPanel } from "@/components/notepad/notepad-panel";
+import { FirstRunTour } from "./first-run-tour";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -389,6 +390,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       <InstallPrompt />
+      <FirstRunTour />
       <NotepadPanel />
       <PageHelpButton />
     </div>

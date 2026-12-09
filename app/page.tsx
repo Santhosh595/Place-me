@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarCheck, Check, Lightning, SlidersHorizontal, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, CalendarCheck, Check, SlidersHorizontal, WarningCircle } from "@phosphor-icons/react";
 import { api, describeError, type MissionTask, type Opportunity } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { PageHeader } from "@/components/page-header";
@@ -25,20 +25,19 @@ import { SocialLinks } from "@/components/apps/social-links";
 import { ActivityHeatmap } from "@/components/ui/activity-heatmap";
 import { Clock } from "@/components/ui/clock";
 
-type WidgetId = "mission" | "activity" | "agenda" | "closing" | "copilot" | "followups" | "links" | "note";
+type WidgetId = "mission" | "activity" | "agenda" | "closing" | "followups" | "links" | "note";
 
 const WIDGETS: { id: WidgetId; label: string; detail: string }[] = [
   { id: "mission", label: "Today's mission", detail: "The planner's ordered task list." },
   { id: "activity", label: "Activity", detail: "Completed missions and a GitHub-style heatmap." },
   { id: "agenda", label: "Today's schedule", detail: "Reminders, deadlines and next steps due today." },
   { id: "closing", label: "Closing soon", detail: "Roles whose deadline is nearest." },
-  { id: "copilot", label: "Copilot card", detail: "The large shortcut into the agent." },
   { id: "followups", label: "Follow-ups", detail: "Applications with a next step." },
   { id: "links", label: "Quick links", detail: "GitHub, LinkedIn, YouTube and Discord." },
   { id: "note", label: "Scratchpad", detail: "A local note saved in this browser." },
 ];
 
-const DEFAULT_WIDGETS: WidgetId[] = ["mission", "activity", "agenda", "closing", "copilot", "followups", "links"];
+const DEFAULT_WIDGETS: WidgetId[] = ["mission", "activity", "agenda", "closing", "followups", "links"];
 
 function WidgetPicker({
   enabled,
@@ -366,12 +365,7 @@ export default function OverviewPage() {
               </p>
             </div>
             <div className="hidden sm:block">
-              <div className="mono-num text-[44px] leading-none tracking-[-0.04em] text-ink">
-                {mission.loading ? <Skeleton className="h-10 w-12" /> : minutes(mission.data?.plannedMinutes ?? 0)}
-              </div>
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">
-                planned
-              </p>
+              <Clock big />
             </div>
           </div>
         }
@@ -730,41 +724,7 @@ export default function OverviewPage() {
         </Reveal>
         ) : null}
 
-        {widgets.includes("copilot") ? (
-        <Reveal delay={0.12} className="min-w-0 lg:col-span-4">
-          <div className="flex h-full flex-col justify-between gap-8 border border-accent bg-accent p-5 text-accent-ink">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] opacity-60">
-                Copilot
-              </span>
-              <Lightning size={16} weight="fill" aria-hidden />
-            </div>
-            <div>
-              <p className="text-[22px] font-semibold leading-[1.05] tracking-[-0.03em]">
-                Reads first.
-                <br />
-                Asks before changing.
-              </p>
-              <p className="mt-3 max-w-[30ch] text-[12.5px] leading-relaxed opacity-70">
-                A local agent with twenty-six audited tools. Changes pause for
-                a tick; only a short memory note saves itself.
-              </p>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-accent-ink/20 pt-4">
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] opacity-60">
-                local agent · memory notes auto-save
-              </span>
-              <Link
-                href="/copilot"
-                className="inline-flex h-8 items-center gap-1.5 border border-accent-ink bg-accent-ink px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-accent transition-opacity hover:opacity-85"
-              >
-                Open
-                <ArrowRight size={11} weight="bold" aria-hidden />
-              </Link>
-            </div>
-          </div>
-        </Reveal>
-        ) : null}
+        
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
