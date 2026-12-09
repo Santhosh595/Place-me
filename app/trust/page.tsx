@@ -25,6 +25,7 @@ import {
   SkeletonRows,
 } from "@/components/ui/kit";
 import { Field, FormError, FormNotice, Input, Textarea } from "@/components/ui/form";
+import { AskAiAboutThis } from "@/components/trust/ask-ai";
 
 function verdictTone(verdict: TrustVerdict): "solid" | "line" {
   return verdict === "suspicious" || verdict === "scam" ? "solid" : "line";
@@ -35,7 +36,7 @@ function when(value: string | null | undefined): string {
   return value.replace("T", " ").replace(/\.\d+Z$/, "Z").slice(0, 16);
 }
 
-function AnalysisResult({ result }: { result: TrustAnalysis }) {
+function AnalysisResult({ result, context }: { result: TrustAnalysis; context: { message: string; url?: string; company?: string } }) {
   return (
     <div className="border-t border-line">
       <div className="flex flex-wrap items-start justify-between gap-4 p-4 md:p-5">
@@ -114,6 +115,13 @@ function AnalysisResult({ result }: { result: TrustAnalysis }) {
           No rule fired. That is a clean content reading, not a guarantee.
         </p>
       )}
+
+      <AskAiAboutThis
+        message={context.message}
+        url={context.url}
+        company={context.company}
+        localVerdict={`${result.verdict} (${result.score}/100)`}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 md:px-5">
         <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-3">
@@ -448,7 +456,7 @@ export default function TrustPage() {
                 </span>
               </div>
             </form>
-            {analysis ? <AnalysisResult result={analysis} /> : null}
+            {analysis ? <AnalysisResult result={analysis} context={{ message, url: url.trim() || undefined, company: company.trim() || undefined }} /> : null}
           </Panel>
         </Reveal>
 

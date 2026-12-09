@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { Reveal } from "@/components/motion/primitives";
 import { Badge, Button, Gutter, Panel, PanelHead, Stat } from "@/components/ui/kit";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { AskAiAboutThis } from "@/components/trust/ask-ai";
 
 const TONE: Record<string, string> = {
   safe: "border-line-strong text-ink",
@@ -143,6 +144,16 @@ export default function OfferPage() {
                 ) : (
                   <p className="border-t border-line px-4 py-3 text-[11.5px] text-ink-2">No weighted reasons were returned.</p>
                 )}
+              </Panel>
+
+              <Panel>
+                <PanelHead label="Ask AI about this offer" action={<Badge tone="quiet">layer 2 · optional</Badge>} />
+                <AskAiAboutThis
+                  message={result.text}
+                  url={url.trim() || undefined}
+                  company={company.trim() || undefined}
+                  localVerdict={`${result.verdict} (${result.score}/100)`}
+                />
               </Panel>
 
               <Panel>
