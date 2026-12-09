@@ -16,6 +16,12 @@ export const miscEndpoints = {
     return raw;
   },
 
+  resetData: (confirmation: string) =>
+    request<{ reset: boolean; deletedRows: number }>("/settings/reset-data", {
+      method: "POST",
+      body: JSON.stringify({ confirmation }),
+    }),
+
   doctorChat: (messages: { role: "user" | "assistant"; content: string }[]) =>
     request<AgentRun>("/agent/doctor/chat", {
       method: "POST",

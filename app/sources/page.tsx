@@ -462,6 +462,22 @@ export default function SourcesPage() {
     }
   }
 
+  async function removeSource(id: string, name: string) {
+    if (!window.confirm(`Remove source "${name}"? It will stop appearing here and in sync-all. Already-fetched opportunities stay.`)) return;
+    setBusyId(id);
+    setError(null);
+    setNote(null);
+    try {
+      await api.deleteSource(id);
+      setNote(`Removed ${name}.`);
+      pipeline.reload();
+    } catch (cause) {
+      setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function toggle(id: string, enabled: boolean, name: string) {
     setBusyId(id);
     setError(null);
@@ -644,6 +660,13 @@ export default function SourcesPage() {
                         disabled={busyId === source.id}
                       >
                         {source.enabled ? "Disable" : "Enable"}
+                      </Button>
+                      <Button
+                        variant="quiet"
+                        onClick={() => void removeSource(source.id, source.name)}
+                        disabled={busyId === source.id}
+                      >
+                        Remove
                       </Button>
                     </div>
                   </div>

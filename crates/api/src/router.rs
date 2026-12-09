@@ -24,6 +24,7 @@ use crate::routes_mission;
 use crate::routes_outcomes;
 use crate::routes_quarantine;
 use crate::routes_roadmap;
+use crate::routes_settings;
 use crate::routes_sources;
 use crate::routes_trust;
 use crate::routes_updates;
@@ -206,6 +207,7 @@ pub fn router(state: AppState) -> Router {
         // them. Also declared before "/sources/{id}".
         .route("/sources/quick-start", post(routes_sources::quick_start))
         // Facets for the Opportunities filter bar.
+        .route("/settings/reset-data", post(routes_settings::reset_data))
         .route("/opportunities/facets", get(routes_sources::facets))
         // Pipeline screen data: real health, real last-OK, real next run, real
         // collected counts. Mounted under `/api` as well; see the note on `build`.
@@ -267,7 +269,10 @@ pub fn router(state: AppState) -> Router {
             "/college/records/{id}/resume",
             post(routes_college::add_to_resume),
         )
-        .route("/sources/{id}", patch(routes::patch_source))
+        .route(
+            "/sources/{id}",
+            patch(routes::patch_source).delete(routes::delete_source),
+        )
         .route("/sources/{id}/sync", post(routes::sync_source))
         // --- profile ---
         .route(
@@ -614,6 +619,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/sources/quick-start"),
     ("GET", "/opportunities/facets"),
     ("PATCH", "/sources/{id}"),
+    ("DELETE", "/sources/{id}"),
     ("POST", "/sources/{id}/sync"),
     ("GET", "/profile"),
     ("PATCH", "/profile"),
@@ -663,6 +669,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/agent/providers/{id}/test"),
     ("GET", "/agent/providers/{id}/models"),
     ("GET", "/agent/settings"),
+    ("POST", "/settings/reset-data"),
     ("PUT", "/agent/settings"),
     ("GET", "/agent/usage"),
     ("GET", "/agent/doctor"),

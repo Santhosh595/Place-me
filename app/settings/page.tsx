@@ -11,6 +11,7 @@ import { AppearancePanel } from "@/components/settings/appearance-panel";
 import { MemoryPanel } from "@/components/settings/memory-panel";
 import { SecurityPanel } from "@/components/settings/security-panel";
 import { NotepadSettings } from "@/components/settings/notepad-settings";
+import { ResetDataPanel } from "@/components/settings/reset-data";
 import {
   Badge,
   Button,
@@ -247,6 +248,7 @@ export default function SettingsPage() {
 
           <Reveal delay={0.075}>
             <NotepadSettings />
+            <ResetDataPanel />
             <SecurityPanel />
           </Reveal>
 

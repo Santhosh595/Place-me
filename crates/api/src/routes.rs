@@ -1269,6 +1269,25 @@ pub async fn patch_source(
     Ok(Json(repo.patch(id, &patch).await.map_err(ApiError::from)?))
 }
 
+/// `DELETE /sources/:id` — remove a connector source entirely.
+///
+/// Disable (PATCH enabled=false) stops fetching; delete removes the row
+/// so a source the user no longer wants stops cluttering Settings and
+/// the sync-all set. Opportunities already fetched keep their
+/// `source_id` text; only the source row goes.
+pub async fn delete_source(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let id =
+        SourceId::parse(&id).map_err(|_| ApiError::not_found("source", &id, state.environment))?;
+    let repo = place_me_db::repo_ops::SqliteSourceRepo::new(state.pool.clone());
+    repo.delete(id).await.map_err(ApiError::from)?;
+    Ok(Json(
+        serde_json::json!({ "deleted": true, "id": id.0.to_string() }),
+    ))
+}
+
 /// `POST /sources/:id/sync` — enqueues a run without waiting for it (F-16).
 pub async fn sync_source(
     State(state): State<AppState>,

@@ -60,6 +60,7 @@ pub mod routes_profile;
 pub mod routes_quarantine;
 pub mod routes_roadmap;
 pub mod routes_schedules;
+pub mod routes_settings;
 pub mod routes_sources;
 pub mod routes_trust;
 pub mod routes_updates;

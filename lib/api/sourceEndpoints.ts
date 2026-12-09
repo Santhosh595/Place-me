@@ -33,6 +33,9 @@ export const sourceEndpoints = {
       body: JSON.stringify(patch),
     }),
 
+  deleteSource: (id: string) =>
+    request<{ deleted: boolean; id: string }>(`/sources/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
   syncSource: (id: string) =>
     request<unknown>(`/sources/${encodeURIComponent(id)}/sync`, { method: "POST" }),
 
