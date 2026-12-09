@@ -103,7 +103,16 @@ emit_progress() {
 # On any failure after the old stack was stopped, restart the previous
 # build so a broken update never leaves the user with no app at all.
 start_stack() {
-  PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >> "$LOG" 2>&1 &
+  # setsid: the new supervisor must survive this update unit exiting.
+  # Under systemd-run (--collect), the unit's cgroup is cleaned up when
+  # update.sh exits; a plain child sharing the cgroup gets SIGTERM with
+  # it (measured 2026-12-09: stack came up, then died with the unit).
+  # setsid puts run.sh in its own session/process group outside the cgroup.
+  if command -v setsid >/dev/null 2>&1; then
+    PLACE_ME_SKIP_BUILD=1 setsid nohup ./run.sh >> "$LOG" 2>&1 < /dev/null &
+  else
+    PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >> "$LOG" 2>&1 < /dev/null &
+  fi
   UPDATE_PID=$!
   echo "$UPDATE_PID" > "${DATA_DIR}/update-supervisor.pid"
   chmod 600 "${DATA_DIR}/update-supervisor.pid" 2>/dev/null || true
