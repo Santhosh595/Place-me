@@ -106,6 +106,19 @@ export default function UpdatesPage() {
   const [overlayDismissed, setOverlayDismissed] = useState(false);
   const [autoBusy, setAutoBusy] = useState(false);
 
+  async function toggleSelfUpdate(enabled: boolean) {
+    setAutoBusy(true);
+    setApplyError(null);
+    try {
+      await api.setSelfUpdate(enabled);
+      setChecked(await api.updateStatus());
+    } catch (cause) {
+      setApplyError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    } finally {
+      setAutoBusy(false);
+    }
+  }
+
   async function toggleAutoUpdate(enabled: boolean) {
     setAutoBusy(true);
     setApplyError(null);
@@ -452,28 +465,39 @@ export default function UpdatesPage() {
                 </div>
               </div>
               <div className="mt-4 border-t border-line pt-4">
+                <Checkbox
+                  label="Allow the Update button in this page"
+                  checked={Boolean(status?.selfUpdate)}
+                  disabled={autoBusy || !status}
+                  onChange={(event) => void toggleSelfUpdate(event.target.checked)}
+                />
+                <p className="mt-1 text-[10px] leading-relaxed text-ink-3">
+                  Off by default. When on, you can update from this page and watch it restart:
+                  the full-screen updater takes over until the new version is back.
+                </p>
                 {status?.selfUpdate ? (
                   <>
-                    <Button onClick={apply} disabled={busy || status.dirty}>
-                      <CheckCircle size={12} aria-hidden />
-                      {applying
-                        ? "Starting"
-                        : updateRunning
-                          ? "Updating…"
-                          : status.behind > 0
-                            ? "Update now"
-                            : "Refresh install"}
-                    </Button>
+                    <div className="mt-3">
+                      <Button onClick={apply} disabled={busy || status.dirty}>
+                        <CheckCircle size={12} aria-hidden />
+                        {applying
+                          ? "Starting"
+                          : updateRunning
+                            ? "Updating…"
+                            : status.behind > 0
+                              ? "Update now"
+                              : "Refresh install"}
+                      </Button>
+                    </div>
                     <p className="mt-2 text-[10.5px] leading-relaxed text-ink-3">
                       Self-update is enabled. Progress appears above, and the page reconnects after
                       the restart.
                     </p>
                   </>
                 ) : (
-                  <p className="text-[10.5px] leading-relaxed text-ink-3">
-                    In-app apply is off. Run the command above, or start with{" "}
-                    <code className="font-mono text-ink-2">PLACE_ME_SELF_UPDATE=1</code> to
-                    enable the button.
+                  <p className="mt-2 text-[10.5px] leading-relaxed text-ink-3">
+                    Turn the switch above on to enable the button here — or run the manual
+                    command above in a terminal.
                   </p>
                 )}
               </div>

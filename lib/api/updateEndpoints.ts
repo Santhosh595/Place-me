@@ -19,6 +19,12 @@ export const updateEndpoints = {
       body: JSON.stringify({ enabled }),
     }),
 
+  setSelfUpdate: (enabled: boolean) =>
+    request<{ selfUpdate: boolean }>("/updates/self-update", {
+      method: "POST",
+      body: JSON.stringify({ enabled }),
+    }),
+
   updateProgress: (runId?: string) =>
     request<UpdateProgress>(
       `/updates/progress${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`,
