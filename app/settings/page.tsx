@@ -10,6 +10,7 @@ import { ProviderSetup } from "@/components/settings/provider-setup";
 import { AppearancePanel } from "@/components/settings/appearance-panel";
 import { MemoryPanel } from "@/components/settings/memory-panel";
 import { SecurityPanel } from "@/components/settings/security-panel";
+import { NotepadSettings } from "@/components/settings/notepad-settings";
 import {
   Badge,
   Button,
@@ -245,6 +246,7 @@ export default function SettingsPage() {
           </Reveal>
 
           <Reveal delay={0.075}>
+            <NotepadSettings />
             <SecurityPanel />
           </Reveal>
 
