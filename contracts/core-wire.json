@@ -1,4 +1,37 @@
 {
+  "ApplicationInput": [
+    "appliedAt",
+    "company",
+    "links",
+    "nextStep",
+    "nextStepAt",
+    "notes",
+    "opportunityId",
+    "resumeVariantId",
+    "role",
+    "source",
+    "status"
+  ],
+  "ApplicationPatch": [
+    "appliedAt",
+    "force",
+    "links",
+    "nextStep",
+    "nextStepAt",
+    "notes",
+    "resumeVariantId",
+    "source",
+    "status"
+  ],
+  "AuditEntry": [
+    "action",
+    "actor",
+    "at",
+    "diff",
+    "entity",
+    "entityId",
+    "id"
+  ],
   "Company": [
     "appliedCount",
     "createdAt",
@@ -8,6 +41,15 @@
     "tier",
     "updatedAt",
     "website"
+  ],
+  "Delivery": [
+    "channel",
+    "error",
+    "id",
+    "kind",
+    "payloadHash",
+    "sentAt",
+    "status"
   ],
   "DoctorReport": [
     "counts",

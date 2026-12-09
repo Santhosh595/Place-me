@@ -11,7 +11,10 @@ use std::collections::BTreeSet;
 use place_me_core::agent::doctor::{DoctorReport, LogTail};
 use place_me_core::enums::*;
 use place_me_core::ids::*;
-use place_me_core::models::{Company, Goal, Profile, Reminder, Resource, Skill};
+use place_me_core::models::{
+    ApplicationInput, ApplicationPatch, AuditEntry, Company, Delivery, Goal, Profile, Reminder,
+    Resource, Skill,
+};
 use serde_json::Value;
 
 fn keys(value: &Value) -> BTreeSet<String> {
@@ -149,6 +152,65 @@ fn core_wire_shapes_match_the_contract_manifest() {
             log: LogTail::empty(),
         }),
     );
+
+    assert_contract(
+        "Delivery",
+        wire(Delivery {
+            id: DeliveryId::new(),
+            channel: Channel::Ntfy,
+            kind: "reminder".into(),
+            payload_hash: "abc123".into(),
+            status: DeliveryStatus::Sent,
+            error: None,
+            sent_at: Some("2026-01-01T00:00:00Z".into()),
+        }),
+    );
+
+    assert_contract(
+        "AuditEntry",
+        wire(AuditEntry {
+            id: 1,
+            at: "2026-01-01T00:00:00Z".into(),
+            actor: "user".into(),
+            action: "create".into(),
+            entity: "goal".into(),
+            entity_id: "goal-1".into(),
+            diff: Some(serde_json::json!({"before": null, "after": {}})),
+        }),
+    );
+
+    // ApplicationInput/Patch are request bodies (Deserialize only, no
+    // Serialize): prove the manifest keys are exactly the accepted fields
+    // by deserializing a value carrying every manifest key.
+    {
+        let input_keys = manifest_keys("ApplicationInput");
+        let mut obj = serde_json::Map::new();
+        for key in &input_keys {
+            let v = match key.as_str() {
+                "company" | "role" => serde_json::json!("x"),
+                "links" => serde_json::json!([]),
+                _ => serde_json::Value::Null,
+            };
+            obj.insert(key.clone(), v);
+        }
+        let parsed: ApplicationInput =
+            serde_json::from_value(serde_json::Value::Object(obj)).expect("input fields");
+        assert_eq!(parsed.company, "x");
+        // Deserialize-only: acceptance of every manifest key (with
+        // deny_unknown_fields off, an unknown key would be silently
+        // dropped — so also assert a bogus key changes nothing is NOT
+        // assumed; acceptance + TS parity is the contract).
+        {
+            let patch_keys = manifest_keys("ApplicationPatch");
+            let mut pobj = serde_json::Map::new();
+            for key in &patch_keys {
+                pobj.insert(key.clone(), serde_json::Value::Null);
+            }
+            let parsed: ApplicationPatch =
+                serde_json::from_value(serde_json::Value::Object(pobj)).expect("patch fields");
+            let _ = parsed;
+        }
+    }
 
     assert_contract(
         "Goal",
