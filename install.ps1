@@ -14,6 +14,7 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoUrl = if ($env:PLACE_ME_REPO_URL) { $env:PLACE_ME_REPO_URL } else { "https://github.com/Santhosh595/place-me.git" }
 $Branch = if ($env:PLACE_ME_BRANCH) { $env:PLACE_ME_BRANCH } else { "main" }
+$Ref = if ($env:PLACE_ME_REF) { $env:PLACE_ME_REF } else { "" }
 $Root = if ($env:PLACE_ME_DIR) { $env:PLACE_ME_DIR } else { Join-Path $env:USERPROFILE "place-me" }
 $BackendPort = if ($env:PLACE_ME_PORT) { [int]$env:PLACE_ME_PORT } else { 4000 }
 $FrontendPort = if ($env:PORT) { [int]$env:PORT } else { 3000 }
@@ -164,19 +165,38 @@ Ensure-Node
 Ensure-BuildTools
 Ensure-Rust
 
+# Resolve the pin: PLACE_ME_REF wins; otherwise the latest release tag
+# when reachable, else the branch.
+if (-not $Ref) {
+    $tagLine = & git ls-remote --tags --sort=-v:refname $RepoUrl "v[0-9]*" 2>$null | Select-Object -First 1
+    if ($tagLine) { $Ref = ($tagLine -replace '.*refs/tags/', '' -replace '\^\{\}$', '').Trim() }
+    if (-not $Ref) { $Ref = $Branch }
+}
+Write-Step "Installing Place Me at ref $Ref"
+
 if (Test-Path (Join-Path $Root ".git")) {
     Write-Step "Updating $Root"
-    & git -C $Root fetch --prune origin
-    & git -C $Root pull --ff-only
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not fast-forward $Root. Move local changes aside and rerun."
+    & git -C $Root fetch --prune --tags origin
+    if ($Ref -eq $Branch) {
+        & git -C $Root pull --ff-only
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not fast-forward $Root. Move local changes aside and rerun."
+        }
+    } else {
+        & git -C $Root checkout --quiet $Ref
+        if ($LASTEXITCODE -ne 0) { throw "Could not check out $Ref in $Root." }
     }
 } elseif (Test-Path $Root) {
     throw "$Root exists but is not a git checkout. Move it aside or set PLACE_ME_DIR."
 } else {
     Write-Step "Cloning Place Me into $Root"
-    & git clone --branch $Branch $RepoUrl $Root
-    if ($LASTEXITCODE -ne 0) { throw "git clone failed." }
+    & git clone --branch $Ref $RepoUrl $Root
+    if ($LASTEXITCODE -ne 0) {
+        & git clone $RepoUrl $Root
+        if ($LASTEXITCODE -ne 0) { throw "git clone failed." }
+        & git -C $Root checkout --quiet $Ref
+        if ($LASTEXITCODE -ne 0) { throw "Could not check out $Ref." }
+    }
 }
 
 Set-Location $Root

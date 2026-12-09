@@ -3,6 +3,7 @@
 # install.sh - one-line installer for Place Me.
 #
 #   curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh | bash
+#   Pin a release with PLACE_ME_REF=v0.1.1 (default: latest release tag).
 #
 # It installs the missing toolchain, clones or updates ~/place-me, builds both
 # halves, installs a desktop launcher, starts the app, and opens it.
@@ -10,6 +11,8 @@ set -euo pipefail
 
 REPO_URL="${PLACE_ME_REPO_URL:-https://github.com/Santhosh595/place-me.git}"
 BRANCH="${PLACE_ME_BRANCH:-main}"
+# PLACE_ME_REF pins the checkout to a tag/commit (default: latest release tag).
+REF="${PLACE_ME_REF:-}"
 ROOT="${PLACE_ME_DIR:-$HOME/place-me}"
 TOOLCHAIN="${PLACE_ME_TOOLCHAIN_DIR:-$HOME/.local/share/place-me/toolchain}"
 DATA_DIR="${PLACE_ME_DATA_DIR:-$HOME/.local/share/place-me}"
@@ -221,15 +224,28 @@ open_install_popup 1
 install_rust
 open_install_popup 2
 
+# Resolve the pin: explicit PLACE_ME_REF wins; otherwise the latest
+# release tag if the remote is reachable, else the branch. A pinned
+# checkout is reproducible; a floating branch is not.
+if [ -z "$REF" ]; then
+  REF="$(git ls-remote --tags --sort=-v:refname "$REPO_URL" 'v[0-9]*' 2>/dev/null | head -n 1 | sed -E 's#.*refs/tags/##; s#\^\{\}##' || true)"
+  [ -n "$REF" ] || REF="$BRANCH"
+fi
+log "Installing Place Me at ref $REF"
+
 if [ -d "$ROOT/.git" ]; then
   log "Updating $ROOT"
-  git -C "$ROOT" fetch --prune --quiet origin
-  git -C "$ROOT" pull --ff-only --quiet || die "could not fast-forward $ROOT; move local changes aside and rerun"
+  git -C "$ROOT" fetch --prune --tags --quiet origin
+  if [ "$REF" = "$BRANCH" ]; then
+    git -C "$ROOT" pull --ff-only --quiet || die "could not fast-forward $ROOT; move local changes aside and rerun"
+  else
+    git -C "$ROOT" checkout --quiet "$REF" || die "could not check out $REF in $ROOT"
+  fi
 elif [ -e "$ROOT" ]; then
   die "$ROOT exists but is not a git checkout; move it aside or set PLACE_ME_DIR"
 else
   log "Cloning Place Me into $ROOT"
-  git clone --branch "$BRANCH" "$REPO_URL" "$ROOT"
+  git clone --branch "$REF" "$REPO_URL" "$ROOT" 2>/dev/null || { git clone "$REPO_URL" "$ROOT" && git -C "$ROOT" checkout --quiet "$REF"; }
 fi
 open_install_popup 3
 
