@@ -366,6 +366,10 @@ pub struct ApplicationView {
     pub next_step_at: Option<String>,
     pub notes: Option<String>,
     pub links: Vec<String>,
+    /// Whether this row was moved against the transition table on
+    /// purpose. Recorded on the row (see `Application::forced`); the
+    /// tracker badges it so a forced move never looks ordinary.
+    pub forced: bool,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -409,6 +413,7 @@ impl ApplicationView {
             next_step_at: app.next_step_at.clone(),
             notes: app.notes.clone(),
             links: app.links.clone(),
+            forced: app.forced,
             created_at: app.created_at.clone(),
             updated_at: app.updated_at.clone(),
         }
@@ -505,6 +510,71 @@ mod tests {
 
     fn date(s: &str) -> NaiveDate {
         NaiveDate::parse_from_str(s, "%Y-%m-%d").expect("date")
+    }
+
+    #[test]
+    fn view_wire_keys_match_the_contract_manifest() {
+        // contracts/core-wire.json is the shared Rust/TS source of truth;
+        // scripts/check-wire-contract.mjs checks the TS side.
+        let manifest: serde_json::Value =
+            serde_json::from_str(include_str!("../../../contracts/core-wire.json"))
+                .expect("manifest parses");
+        let keys = |name: &str, value: serde_json::Value| -> std::collections::BTreeSet<String> {
+            let _ = name;
+            value
+                .as_object()
+                .expect("view serializes as object")
+                .keys()
+                .cloned()
+                .collect()
+        };
+        let want = |name: &str| -> std::collections::BTreeSet<String> {
+            manifest[name]
+                .as_array()
+                .unwrap_or_else(|| panic!("manifest missing {name}"))
+                .iter()
+                .map(|f| f.as_str().expect("field name").to_string())
+                .collect()
+        };
+
+        let opp_view = OpportunityView::from_row(
+            &opp(Some("2026-10-13T17:00:01Z")),
+            &lookups(),
+            date("2026-10-04"),
+        );
+        assert_eq!(
+            keys(
+                "OpportunityView",
+                serde_json::to_value(&opp_view).expect("serialize")
+            ),
+            want("OpportunityView")
+        );
+
+        let app = place_me_core::models::Application {
+            id: place_me_core::ids::ApplicationId::new(),
+            opportunity_id: None,
+            company: "Zerion".into(),
+            role: "Intern".into(),
+            status: place_me_core::enums::ApplicationStatus::Applied,
+            applied_at: None,
+            source: None,
+            resume_variant_id: None,
+            next_step: None,
+            next_step_at: None,
+            notes: None,
+            links: vec![],
+            forced: false,
+            created_at: "2026-10-04T05:14:37Z".into(),
+            updated_at: "2026-10-04T05:14:37Z".into(),
+        };
+        let app_view = ApplicationView::from_row(&app, &lookups());
+        assert_eq!(
+            keys(
+                "ApplicationView",
+                serde_json::to_value(&app_view).expect("serialize")
+            ),
+            want("ApplicationView")
+        );
     }
 
     #[test]

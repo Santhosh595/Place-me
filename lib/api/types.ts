@@ -274,12 +274,15 @@ export type ApplicationHistoryEntry = {
   happenedAt: string;
 };
 
+export type ApplicationView = Application;
+
 export type Application = {
   id: string;
   opportunityId: string | null;
   company: string;
   companyName: string;
   companyNameKnown: boolean;
+  companyId: string | null;
   role: string;
   status: string;
   appliedAt: string | null;
@@ -498,9 +501,14 @@ export type ScoreComponent = {
 export type ScoreBreakdown = { total: number; components: ScoreComponent[] };
 
 export type OpportunityDetail = Opportunity & {
+  // Mirrors crates/api/src/view.rs OpportunityView extras beyond the
+  // list projection above. Contract-checked against contracts/core-wire.json.
+  companyId?: string | null;
   canonicalUrl?: string;
   startsAt?: string | null;
   endsAt?: string | null;
+  sourceId?: string;
+  externalId?: string | null;
   status?: string;
   relevanceScore?: number | null;
   verified?: string;
@@ -509,6 +517,7 @@ export type OpportunityDetail = Opportunity & {
   postedAt?: string | null;
   country?: string | null;
   postedDaysAgo?: number | null;
+  raw?: unknown;
   trust?: { verdict: string; score: number } | null;
 };
 
