@@ -28,21 +28,85 @@ use crate::types::{AnalyzeRequest, Evidence, Reason};
 /// Applied once per rule rather than once per message because each rule scans
 /// differently, but the cost is trivial and it keeps the rules independent.
 fn norm(s: &str) -> String {
-    let lowered = s.to_lowercase();
-    let mut out = String::with_capacity(lowered.len());
-    let mut prev_space = false;
+    // Lowercase + NFKC, then undo the cheap obfuscations scam pastes use to
+    // slip keyword filters: zero-width/format characters inserted inside
+    // words, letter-spacing ("r e g i s t r a t i o n   f e e"), and
+    // leetspeak in payment vocabulary ("f33", "d3p0sit"). Without this a
+    // long message can hide its fee demand in plain sight; with it the
+    // clause-scoped negation logic still decides false cases honestly.
+    let lowered = s.to_lowercase().nfkc().collect::<String>();
+    let mut cleaned = String::with_capacity(lowered.len());
     for ch in lowered.chars() {
-        if ch.is_whitespace() {
-            if !prev_space {
-                out.push(' ');
+        if matches!(
+            ch,
+            '\u{200b}' | '\u{200c}' | '\u{200d}' | '\u{2060}' | '\u{feff}'
+        ) {
+            continue;
+        }
+        let mapped = ch;
+        if mapped.is_whitespace() {
+            if !cleaned.ends_with(' ') && !cleaned.is_empty() {
+                cleaned.push(' ');
             }
-            prev_space = true;
         } else {
-            out.push(ch);
-            prev_space = false;
+            cleaned.push(mapped);
         }
     }
-    out
+    let deleeted = cleaned
+        .split(' ')
+        .map(|word| {
+            if word.chars().any(|c| c.is_alphabetic()) {
+                word.chars()
+                    .map(|c| match c {
+                        '0' => 'o',
+                        '1' => 'i',
+                        '3' => 'e',
+                        '4' => 'a',
+                        '5' => 's',
+                        '7' => 't',
+                        '$' => 's',
+                        '@' => 'a',
+                        _ => c,
+                    })
+                    .collect::<String>()
+            } else {
+                word.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    collapse_spaced_words(deleeted.trim())
+}
+
+/// Collapse runs of single-letter "words" back into words: scammers space
+/// out fee demands ("r e g i s t r a t i o n f e e") to defeat substring
+/// filters. A run is 3+ consecutive single-character tokens; shorter runs
+/// (initials, "a", "I") are left alone so honest text is untouched.
+fn collapse_spaced_words(s: &str) -> String {
+    let tokens: Vec<&str> = s.split(' ').collect();
+    let mut out: Vec<String> = Vec::with_capacity(tokens.len());
+    let mut i = 0;
+    while i < tokens.len() {
+        let mut j = i;
+        while j < tokens.len()
+            && tokens[j].chars().count() == 1
+            && tokens[j].chars().all(|c| c.is_ascii_alphabetic())
+        {
+            j += 1;
+        }
+        if j - i >= 3 {
+            out.push(tokens[i..j].concat());
+        } else if j > i {
+            out.extend(tokens[i..j].iter().map(|t| t.to_string()));
+        } else {
+            // Single non-alphabetic token: emit verbatim and advance, or
+            // this loop never terminates.
+            out.push(tokens[i].to_string());
+            j = i + 1;
+        }
+        i = j;
+    }
+    out.join(" ")
 }
 
 /// Truncate to the scan budget so a huge paste cannot blow up the work.
@@ -143,6 +207,20 @@ fn fee_or_payment(hay: &str, out: &mut Vec<Reason>) {
         ("deposit Rs", "a deposit"),
         ("deposit ₹", "a deposit"),
         ("invoice for", "an invoice"),
+        ("send rs", "an amount to send"),
+        ("send ₹", "an amount to send"),
+        ("send $", "an amount to send"),
+        ("transfer rs", "an amount to transfer"),
+        ("transfer ₹", "an amount to transfer"),
+        ("transfer $", "an amount to transfer"),
+        ("fee of rs", "a specified fee"),
+        ("fee of ₹", "a specified fee"),
+        ("fee of $", "a specified fee"),
+        ("admission fee", "an admission fee"),
+        ("enrollment fee", "an enrollment fee"),
+        ("refundable deposit", "a refundable deposit"),
+        ("security amount", "a security amount"),
+        ("joining fee", "a joining fee"),
     ];
 
     // Reassurance language is scoped to the same clause as the matched demand.
@@ -308,6 +386,11 @@ fn urgency_language(req: &AnalyzeRequest, hay: &str, out: &mut Vec<Reason>) {
         ("right away", "an instruction to act right away"),
         ("asap", "an instruction to act immediately"),
         ("urgent", "urgent language"),
+        ("act now", "an instruction to act now"),
+        ("today only", "a today-only claim"),
+        ("expires tonight", "a tonight deadline"),
+        ("before it is gone", "a vanishing-opportunity claim"),
+        ("no second chance", "a no-second-chance claim"),
         ("last chance", "last-chance language"),
         ("final warning", "threatening urgency"),
         ("expires today", "a same-day deadline"),
@@ -1322,6 +1405,55 @@ mod evidence_and_posting_tests {
             ..AnalyzeRequest::default()
         });
         assert!(!result.iter().any(|r| r.code == "reposted_posting"));
+    }
+
+    #[test]
+    fn spaced_out_fee_demand_is_caught_in_a_long_message() {
+        // Regression for the long-paste evasion: the demand hides at the
+        // end of a long, polite message with letter-spacing.
+        let mut message = "Dear candidate, thank you for applying. ".repeat(120);
+        message.push_str("To proceed, pay a r e g i s t r a t i o n   f e e of Rs 499 today.");
+        let result = reasons(AnalyzeRequest {
+            message,
+            company: Some("Acme".into()),
+            ..AnalyzeRequest::default()
+        });
+        assert!(
+            result.iter().any(|r| r.code == "fee_or_payment"),
+            "spaced fee demand must fire: {result:?}"
+        );
+    }
+
+    #[test]
+    fn zero_width_and_leet_obfuscation_do_not_hide_a_fee_demand() {
+        let result = reasons(AnalyzeRequest {
+            message: "Please complete pay\u{200b}ment of Rs 999 via the link.".into(),
+            ..AnalyzeRequest::default()
+        });
+        assert!(
+            result.iter().any(|r| r.code == "fee_or_payment"),
+            "{result:?}"
+        );
+        let leet = reasons(AnalyzeRequest {
+            message: "A small registration f33 applies. Pay $49 to confirm.".into(),
+            ..AnalyzeRequest::default()
+        });
+        assert!(leet.iter().any(|r| r.code == "fee_or_payment"), "{leet:?}");
+    }
+
+    #[test]
+    fn honest_no_fee_long_message_stays_clean() {
+        let mut message = "We never ask for any payment. ".repeat(60);
+        message.push_str("There is no fee for this role. Apply on our careers page.");
+        let result = reasons(AnalyzeRequest {
+            message,
+            company: Some("Acme".into()),
+            ..AnalyzeRequest::default()
+        });
+        assert!(
+            !result.iter().any(|r| r.code == "fee_or_payment"),
+            "negated fees must not fire: {result:?}"
+        );
     }
 
     fn score_for(reasons: &[Reason]) -> u16 {
