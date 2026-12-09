@@ -76,7 +76,9 @@ both halves, creates a launcher, starts the processes, and opens the app.
   tools with `winget`; creates desktop and Start Menu shortcuts.
 
 Default checkout: `~/place-me` (`%USERPROFILE%\place-me` on Windows). Override
-with `PLACE_ME_DIR`.
+with `PLACE_ME_DIR`. Installers pin to the **latest release tag** by default (override with
+`PLACE_ME_REF=v0.1.1`), so a fresh install is reproducible instead of
+tracking moving `main`.
 
 > **First run:** the workspace starts empty — no demo rows, no sources enabled,
 > no provider configured. Open **Opportunities** and choose **Set up & sync** to
