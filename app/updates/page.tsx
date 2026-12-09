@@ -23,6 +23,9 @@ import {
   Skeleton,
 } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/form";
+import { UpdatingOverlay, type UpdatePhase } from "@/components/updates/updating-overlay";
+import { useRouter } from "next/navigation";
 
 const PHASES = [
   ["check", "Check"],
@@ -60,6 +63,24 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+
+function overlayPhases(current: string | undefined, failed: boolean): UpdatePhase[] {
+  const currentIndex = PHASES.findIndex(([key]) => key === current);
+  return PHASES.map(([key, label], index) => ({
+    id: key,
+    label,
+    state: failed
+      ? index < currentIndex ? "done" : index === currentIndex ? "active" : "pending"
+      : currentIndex < 0
+        ? "pending"
+        : index < currentIndex
+          ? "done"
+          : index === currentIndex
+            ? "active"
+            : "pending",
+  })) as UpdatePhase[];
+}
+
 export default function UpdatesPage() {
   const initial = useResource(() => api.updateStatus());
   const [checked, setChecked] = useState<UpdateStatus | null>(null);
@@ -73,6 +94,25 @@ export default function UpdatesPage() {
   const [reconnecting, setReconnecting] = useState(false);
 
   const status = checked ?? initial.data;
+  const router = useRouter();
+  const [overlayDismissed, setOverlayDismissed] = useState(false);
+  const [autoBusy, setAutoBusy] = useState(false);
+
+  async function toggleAutoUpdate(enabled: boolean) {
+    setAutoBusy(true);
+    setApplyError(null);
+    try {
+      await api.setAutoUpdate(enabled);
+      initial.reload();
+      if (checked) {
+        try { setChecked(await api.updateStatus()); } catch { /* reload covers it */ }
+      }
+    } catch (cause) {
+      setApplyError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+    } finally {
+      setAutoBusy(false);
+    }
+  }
   const updateRunning =
     runId !== null && progress?.state !== "done" && progress?.state !== "failed";
   const busy = checking || applying || updateRunning;
@@ -91,6 +131,7 @@ export default function UpdatesPage() {
   }
 
   async function apply() {
+    setOverlayDismissed(false);
     setApplying(true);
     setApplyError(null);
     setMessage(null);
@@ -117,6 +158,7 @@ export default function UpdatesPage() {
         setReconnecting(false);
         if (next.state === "done") {
           setMessage(`Updated to ${next.commit || "the latest commit"}.`);
+          window.setTimeout(() => router.push("/"), 1200);
           setChecked(await api.updateStatus());
         } else if (next.state === "failed") {
           setApplyError(next.error || next.message || "The update failed.");
@@ -133,7 +175,7 @@ export default function UpdatesPage() {
       stopped = true;
       window.clearInterval(timer);
     };
-  }, [runId, progress?.state]);
+  }, [runId, progress?.state, router]);
 
   async function copy() {
     if (!status) return;
@@ -146,8 +188,39 @@ export default function UpdatesPage() {
     }
   }
 
+  const showOverlay =
+    !overlayDismissed &&
+    (applying || runId !== null) &&
+    (updateRunning || progress?.state === "failed" || progress?.state === "done");
+
   return (
     <div className="flex flex-col gap-8">
+      {showOverlay ? (
+        <UpdatingOverlay
+          title={
+            progress?.state === "done"
+              ? "Update complete"
+              : progress?.state === "failed"
+                ? "Update failed"
+                : "Updating Place Me"
+          }
+          phases={overlayPhases(progress?.phase ?? "check", progress?.state === "failed")}
+          pct={progress?.state === "done" ? 100 : Math.round((progress?.pct ?? 0) * 100)}
+          detail={
+            progress?.state === "failed"
+              ? progress.error || progress.message || "The update did not finish. Nothing was half-applied silently — check the log below."
+              : reconnecting
+                ? "Restarting… waiting for the new version to answer."
+                : (progress?.message || "Backing up, pulling, rebuilding and restarting. This page unlocks when the new version is back.")
+          }
+          failed={progress?.state === "failed"}
+          onDismiss={() => {
+            setOverlayDismissed(true);
+            setRunId(null);
+            setProgress(null);
+          }}
+        />
+      ) : null}
       <PageHeader
         eyebrow="System · updates"
         title={
@@ -179,9 +252,17 @@ export default function UpdatesPage() {
                     ? `${status.behind} behind`
                     : "up to date"}
             </Badge>
-            <p className="mt-3 max-w-[24ch] text-[11px] leading-relaxed text-ink-3">
-              Automatic updates are {status?.autoUpdate ? "enabled" : "off"} by default.
-            </p>
+            <div className="mt-3">
+              <Checkbox
+                label="Auto-update when the timer runs"
+                checked={Boolean(status?.autoUpdate)}
+                disabled={autoBusy || !status}
+                onChange={(event) => void toggleAutoUpdate(event.target.checked)}
+              />
+              <p className="mt-1 text-[10px] leading-relaxed text-ink-3">
+                Off by default. When on, the update timer applies new versions automatically.
+              </p>
+            </div>
           </div>
         }
       />

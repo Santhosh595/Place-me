@@ -33,6 +33,7 @@ pub fn routes() -> Router<AppState> {
         .route("/updates/check", post(check))
         .route("/updates/apply", post(apply))
         .route("/updates/progress", get(progress))
+        .route("/updates/auto-update", post(set_auto_update))
 }
 
 #[derive(Debug, Serialize)]
@@ -123,11 +124,21 @@ async fn collect(fetch: bool, state: &AppState) -> UpdateStatus {
         ahead: 0,
         commits: Vec::new(),
         checked_at: place_me_core::dates::to_wire(state.now()),
-        auto_update: enabled("PLACE_ME_AUTO_UPDATE"),
+        auto_update: enabled("PLACE_ME_AUTO_UPDATE"), // refined below from the DB
         self_update: enabled("PLACE_ME_SELF_UPDATE"),
         update_command: update_command(),
         error: None,
     };
+
+    // Persisted Updates-page toggle. Env remains an OR override for
+    // headless installs: either source enabling it means on.
+    if let Ok(persisted) =
+        place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone())
+            .auto_update()
+            .await
+    {
+        status.auto_update = status.auto_update || persisted;
+    }
 
     let repo = repo_dir();
     let root = match git(&repo, &["rev-parse", "--show-toplevel"], GIT_TIMEOUT).await {
@@ -452,4 +463,24 @@ async fn apply(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<App
             message: "The updater started. Watch the progress below; this page will reconnect after the restart.".into(),
         }),
     ))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AutoUpdateInput {
+    pub enabled: bool,
+}
+
+/// `POST /updates/auto-update` — the Updates-page toggle. Persisted in
+/// `user_preferences`; off by default. The timer script reads the same
+/// row indirectly via status on its next tick (see auto-update.sh).
+pub async fn set_auto_update(
+    State(state): State<AppState>,
+    crate::error::ValidJson(input): crate::error::ValidJson<AutoUpdateInput>,
+) -> ApiResult<Json<serde_json::Value>> {
+    place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone())
+        .set_auto_update(input.enabled)
+        .await
+        .map_err(ApiError::from)?;
+    Ok(Json(serde_json::json!({ "autoUpdate": input.enabled })))
 }

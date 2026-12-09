@@ -13,6 +13,12 @@ export const updateEndpoints = {
 
   applyUpdate: () => request<UpdateApply>("/updates/apply", { method: "POST" }),
 
+  setAutoUpdate: (enabled: boolean) =>
+    request<{ autoUpdate: boolean }>("/updates/auto-update", {
+      method: "POST",
+      body: JSON.stringify({ enabled }),
+    }),
+
   updateProgress: (runId?: string) =>
     request<UpdateProgress>(
       `/updates/progress${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`,

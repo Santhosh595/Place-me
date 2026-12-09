@@ -709,6 +709,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/updates/status"),
     ("POST", "/updates/check"),
     ("POST", "/updates/apply"),
+    ("POST", "/updates/auto-update"),
     ("POST", "/mcp"),
     ("GET", "/mcp"),
     ("DELETE", "/mcp"),

@@ -116,6 +116,38 @@ export function SecurityPanel() {
         }
       />
       <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+          <div>
+            <p className="text-[12px] font-medium text-ink">App lock</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-ink-3">
+              {enabled
+                ? "On — a password is required to open Place Me."
+                : "Off — anyone who can open this machine can read the app."}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label="App lock"
+            disabled={busy || status.loading}
+            onClick={() => {
+              if (enabled) {
+                document.getElementById("turn-off-lock")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                document.getElementById("turn-off-password")?.focus();
+              } else {
+                document.getElementById("enable-lock")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                document.getElementById("new-password")?.focus();
+              }
+            }}
+            className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors disabled:opacity-40 ${enabled ? "border-accent bg-accent" : "border-line-strong bg-canvas-2"}`}
+          >
+            <span
+              aria-hidden
+              className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full transition-all ${enabled ? "left-6 bg-accent-ink" : "left-1 bg-ink-3"}`}
+            />
+          </button>
+        </div>
         <div className="flex items-start gap-3">
           <span className="mt-0.5 text-accent">
             <LockKey size={16} weight="bold" aria-hidden />
@@ -143,6 +175,7 @@ export function SecurityPanel() {
             ) : null}
             <Field label={enabled ? "New password" : "Password"}>
               <Input
+                id="new-password"
                 type="password"
                 value={next}
                 onChange={(event) => setNext(event.target.value)}
@@ -212,9 +245,10 @@ export function SecurityPanel() {
         <PhoneAccess enabled={enabled} />
 
         {enabled ? (
-          <form onSubmit={disable} className="flex flex-col gap-3 border-t border-line pt-3">
+          <form id="turn-off-lock" onSubmit={disable} className="flex flex-col gap-3 border-t border-line pt-3">
             <Field label="Turn off the lock">
               <Input
+                id="turn-off-password"
                 type="password"
                 value={disablePassword}
                 onChange={(event) => setDisablePassword(event.target.value)}

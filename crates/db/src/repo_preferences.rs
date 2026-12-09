@@ -24,6 +24,29 @@ pub struct SqlitePreferencesRepo {
 }
 
 impl SqlitePreferencesRepo {
+    /// Persisted auto-update toggle (Updates page). Default off.
+    pub async fn auto_update(&self) -> Result<bool> {
+        let row = sqlx::query("SELECT auto_update FROM user_preferences WHERE user_id = ?")
+            .bind(USER_ID)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map(|r| int(&r, "auto_update") != 0).unwrap_or(false))
+    }
+
+    pub async fn set_auto_update(&self, enabled: bool) -> Result<()> {
+        // Row is materialised on first read; insert-or-update keeps this
+        // callable before any preferences read has happened.
+        sqlx::query(
+            "INSERT INTO user_preferences (user_id, auto_update) VALUES (?, ?)
+             ON CONFLICT(user_id) DO UPDATE SET auto_update = excluded.auto_update",
+        )
+        .bind(USER_ID)
+        .bind(i64::from(enabled))
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     pub fn new(pool: sqlx::SqlitePool) -> Self {
         Self { pool }
     }

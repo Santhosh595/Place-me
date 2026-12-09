@@ -12,8 +12,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-if [[ "${PLACE_ME_AUTO_UPDATE:-0}" != "1" ]]; then
-  printf 'Automatic updates are off. Set PLACE_ME_AUTO_UPDATE=1 to enable.\n'
+# Enabled by env OR the persisted Updates-page toggle (0038 migration).
+auto_enabled() {
+  [[ "${PLACE_ME_AUTO_UPDATE:-0}" == "1" ]] && return 0
+  local db="${PLACE_ME_DATA_DIR:-$HOME/.local/share/place-me}/place-me.db"
+  command -v sqlite3 >/dev/null 2>&1 && [[ -f "$db" ]] || return 1
+  [[ "$(sqlite3 "$db" "SELECT auto_update FROM user_preferences LIMIT 1;" 2>/dev/null || true)" == "1" ]]
+}
+if ! auto_enabled; then
+  printf 'Automatic updates are off. Enable them in Updates or set PLACE_ME_AUTO_UPDATE=1.\n'
   exit 0
 fi
 
@@ -23,6 +30,8 @@ case "$INTERVAL" in
 esac
 
 while true; do
+  auto_enabled || sleep "$INTERVAL"
+  auto_enabled || continue
   code=0
   ./update.sh --check --quiet || code=$?
   if [[ "$code" -eq 10 ]]; then
