@@ -107,6 +107,7 @@ function Reader({
   onDeleted: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [viewingBody, setViewingBody] = useState(false);
   const [title, setTitle] = useState(doc.title);
   const [organization, setOrganization] = useState(doc.organization ?? "");
   const [folderId, setFolderId] = useState(doc.folder_id ?? "");
@@ -118,6 +119,7 @@ function Reader({
 
   useEffect(() => {
     setEditing(false);
+    setViewingBody(false);
     setTitle(doc.title);
     setOrganization(doc.organization ?? "");
     setFolderId(doc.folder_id ?? "");
@@ -198,6 +200,10 @@ function Reader({
           </p>
         </div>
         <div className="flex items-center gap-1.5">
+          <Button variant="quiet" onClick={() => setViewingBody((value) => !value)} aria-expanded={viewingBody || editing}>
+            {viewingBody || editing ? <X size={11} weight="bold" /> : <BookOpen size={11} weight="bold" />}
+            {viewingBody || editing ? "Hide body" : "View body"}
+          </Button>
           <Button variant="quiet" onClick={() => setEditing((value) => !value)}>
             {editing ? <X size={11} weight="bold" /> : <PencilSimple size={11} weight="bold" />}
             {editing ? "Cancel" : "Edit"}
@@ -247,7 +253,14 @@ function Reader({
       ) : null}
 
       <div className="flex-1 overflow-hidden">
-        {isPdf ? (
+        {!viewingBody && !editing ? (
+          <div className="px-4 py-8">
+            <EmptyState
+              title="Body hidden."
+              body="Metadata only. Use View body when you need to read or inspect this file; nothing is loaded until then."
+            />
+          </div>
+        ) : isPdf ? (
           <iframe src={fileUrl} title={doc.title} className="h-[560px] w-full bg-white" />
         ) : isImage ? (
           <div className="grid min-h-[420px] place-items-center bg-canvas-2 p-4">
@@ -394,6 +407,7 @@ export default function WorkspacePage() {
   const [matching, setMatching] = useState(false);
   const [matchError, setMatchError] = useState<string | null>(null);
   const [requirements, setRequirements] = useState<JdRequirement[] | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   const allDocs = useMemo(() => docs.data ?? [], [docs.data]);
   const selected = allDocs.find((doc) => doc.id === selectedId) ?? null;
@@ -468,30 +482,41 @@ export default function WorkspacePage() {
     }
   }
 
-  async function upload(event: React.FormEvent) {
-    event.preventDefault();
-    const file = fileRef.current?.files?.[0];
-    if (!file) {
+  async function uploadFiles(files: File[]) {
+    if (files.length === 0) {
       setUploadError("Choose a file first.");
       return;
     }
     setUploadError(null);
     setUploadNote(null);
+    let lastCreated: WorkspaceDoc | null = null;
     try {
-      const created = await api.uploadWorkspaceDoc({
-        file,
-        title: file.name.replace(/\.[^.]+$/, ""),
-        folderId: folderFilter || undefined,
-        docKind: "other",
-      });
-      setUploadNote(`${file.name} stored.${["pdf", "png", "jpg", "jpeg"].includes(extension(created)) ? " It is stored; the reader will say whether its text was examined." : ""}`);
+      for (const file of files) {
+        lastCreated = await api.uploadWorkspaceDoc({
+          file,
+          title: file.name.replace(/\.[^.]+$/, ""),
+          folderId: folderFilter || undefined,
+          docKind: "other",
+        });
+      }
+      setUploadNote(
+        files.length === 1
+          ? `${files[0].name} stored.${lastCreated && ["pdf", "png", "jpg", "jpeg"].includes(extension(lastCreated)) ? " It is stored; the reader will say whether its text was examined." : ""}`
+          : `${files.length} files stored.`,
+      );
       if (fileRef.current) fileRef.current.value = "";
       docs.reload();
-      setSelectedId(created.id);
+      if (lastCreated) setSelectedId(lastCreated.id);
     } catch (cause) {
       setUploadError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
-    } finally {
     }
+    setDragOver(false);
+  }
+
+  async function upload(event: React.FormEvent) {
+    event.preventDefault();
+    const files = [...(fileRef.current?.files ?? [])];
+    await uploadFiles(files);
   }
 
   async function createNote(event: React.FormEvent) {
@@ -561,7 +586,15 @@ export default function WorkspacePage() {
 
       <div className="grid gap-3 lg:grid-cols-12">
         <div className="lg:col-span-3">
-          <Panel className="flex flex-col">
+          <div
+            className={cn("flex flex-col border border-line bg-surface/80 backdrop-blur-[2px] transition-colors", dragOver && "border-accent bg-raise/40")}
+            onDragOver={(event: React.DragEvent) => { event.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(event: React.DragEvent) => {
+              event.preventDefault();
+              void uploadFiles([...event.dataTransfer.files]);
+            }}
+          >
             <PanelHead
               label="Files"
               action={<span className="mono-num text-[10px] text-ink-3">{filtered.length}</span>}
@@ -569,13 +602,16 @@ export default function WorkspacePage() {
             <div className="border-b border-line p-2">
               <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search files and text…" className="h-8 text-[11px]" aria-label="Search workspace documents" />
             </div>
+            <p className={cn("border-b border-line px-3 py-2 text-[10px] leading-relaxed", dragOver ? "text-accent" : "text-ink-3")} role="status">
+              {dragOver ? "Release to upload here." : "Drop files here, or use Upload — multiple files are stored one by one."}
+            </p>
             <div className="flex gap-1 border-b border-line p-2">
               <Button variant="quiet" onClick={() => setCreating(true)} className="flex-1">
                 <Notebook size={11} weight="bold" aria-hidden /> New note
               </Button>
               <label className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1 border border-line px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-ink-2 transition-colors hover:border-accent hover:text-ink">
                 <FileArrowUp size={11} weight="bold" aria-hidden /> Upload
-                <input ref={fileRef} type="file" onChange={() => void upload({ preventDefault() {} } as React.FormEvent)} className="sr-only" />
+                <input ref={fileRef} type="file" multiple onChange={() => void upload({ preventDefault() {} } as React.FormEvent)} className="sr-only" />
               </label>
             </div>
             <button
@@ -623,7 +659,7 @@ export default function WorkspacePage() {
               <Button type="submit" variant="quiet" disabled={folderBusy || !folderName.trim()} aria-label="Create folder"><Plus size={11} weight="bold" /></Button>
             </form>
             {folderError ? <div className="px-2 pb-2"><FormError>{folderError}</FormError></div> : null}
-          </Panel>
+          </div>
         </div>
 
         <div className="min-w-0 lg:col-span-6">
