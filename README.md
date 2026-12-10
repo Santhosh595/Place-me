@@ -576,11 +576,9 @@ contributors.
   credentials and was verified against mocked Drive responses plus a full
   local pack→encrypt→stage→swap→restart run; create your client and try
   **Back up now** once to close that loop on your account.
-- **Release binaries** are built by the tag-driven Release workflow
-  (Linux/Windows/macOS CLI + source tarball + SHA256SUMS). If a release run
-  fails with zero steps executed and no runner assigned, that is the GitHub
-  account’s billing/spending limit, not the code — fix Billing & plans,
-  then re-run the tag.
+- **Release binaries** are built by the tag-driven Release workflow on
+  `v*` tags (Linux/Windows/macOS CLI + source tarball + SHA256SUMS) —
+  see [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ## License
 

@@ -161,7 +161,7 @@ it downloads everything, ask only what's needed").
 Probes (all timeout-bounded, all read-only):
 - `tailscale_installed`: `tailscale version` succeeds.
 - `tailscale_signed_in` + identity: `tailscale status --json` → own DNS name
-  (`sunny-…​.tailXXXX.ts.net`) and peer list.
+  (`example-pc.tailXXXX.ts.net`) and peer list.
 - `serve_active` + published port: `tailscale serve status` output contains
   this machine's name and the expected frontend port.
 - `frontend_port`: from `${data_dir}/run.ports` if present, else start from
@@ -196,7 +196,7 @@ Status payload (extends `RemoteAccess`, additive fields only):
     "tailscaleSignedIn": true,
     "servePublished": true,
     "frontendPort": 3000,
-    "deviceName": "sunny-…", "tailnet": "tailXXXX.ts.net"
+    "deviceName": "example-pc", "tailnet": "tailXXXX.ts.net"
   }
 }
 ```

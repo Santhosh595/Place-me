@@ -7,23 +7,26 @@ use place_me_api::phone_setup::{
     read_persisted_origin, write_persisted_origin,
 };
 
+// Fixture hostnames are invented example values (example-PC / tailXXXX),
+// not any real machine: the parsers only care about shape.
 const STATUS_JSON: &str = r#"{
   "Version": "1.106.4-t88274021a-g0d21e28df",
   "Self": {
-    "ID": "nDGS1izsyh11CNTRL",
-    "HostName": "sunny-HP-250-G8-Notebook-PC",
-    "DNSName": "sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net.",
-    "TailscaleIPs": ["100.118.96.117"]
+    "ID": "nExample0000000000",
+    "HostName": "example-PC",
+    "DNSName": "example-pc.tailXXXX.ts.net.",
+    "TailscaleIPs": ["100.101.102.103"]
   },
-  "MagicDNSSuffix": "tailfc8342.ts.net"
+  "MagicDNSSuffix": "tailXXXX.ts.net"
 }"#;
 
-const SERVE_TEXT: &str = "https://sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net (tailnet only)\n|-- / proxy http://127.0.0.1:3000\n";
+const SERVE_TEXT: &str =
+    "https://example-pc.tailXXXX.ts.net (tailnet only)\n|-- / proxy http://127.0.0.1:3000\n";
 
 const SERVE_JSON: &str = r#"{
   "TCP": { "443": { "HTTPS": true } },
   "Web": {
-    "sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net:443": {
+    "example-pc.tailXXXX.ts.net:443": {
       "Handlers": { "/": { "Proxy": "http://127.0.0.1:3000" } }
     }
   }
@@ -32,8 +35,8 @@ const SERVE_JSON: &str = r#"{
 #[test]
 fn parses_status_json_real_shape() {
     let (dns, suffix) = parse_status_json(STATUS_JSON).expect("parses");
-    assert_eq!(dns, "sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net");
-    assert_eq!(suffix, "tailfc8342.ts.net");
+    assert_eq!(dns, "example-pc.tailXXXX.ts.net");
+    assert_eq!(suffix, "tailXXXX.ts.net");
 }
 
 #[test]

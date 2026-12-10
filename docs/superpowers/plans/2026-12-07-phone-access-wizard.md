@@ -152,7 +152,7 @@ Auth note (verified): none of these are in `is_public_path`, so `require_api_key
 - Produces: `PhoneSteps`, `probe`, `tailscale_bin`, the four parsers, `frontend_port` (signatures above).
 
 - [ ] **Step 1: Write failing unit tests** for the parsers with captured real output shapes:
-  - `parse_status_json` on a real `tailscale status --json` fixture (trimmed): `Self.DNSName="sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net."`, `MagicDNSSuffix="tailfc8342.ts.net"` → `Some(("sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net", "tailfc8342.ts.net"))` (trailing dot stripped). Logged-out/garbage input → `None`.
+  - `parse_status_json` on a real `tailscale status --json` fixture (trimmed): `Self.DNSName="example-pc.tailXXXX.ts.net."`, `MagicDNSSuffix="tailXXXX.ts.net"` → `Some(("example-pc.tailXXXX.ts.net", "tailXXXX.ts.net"))` (trailing dot stripped). Logged-out/garbage input → `None`.
   - `parse_serve_status` on real output `https://…ts.net (tailnet only)\n|-- / proxy http://127.0.0.1:3000` → `Some(3000)`; on `No serve config` → `None`; on a wrong-port fixture (proxy `127.0.0.1:3100`) → `Some(3100)` (Review Focus #4: parser reports, `probe` decides).
   - `parse_login_url` on a log tail containing `To authenticate, visit:\n\n\thttps://login.tailscale.com/a/…` → that URL; absent → `None`.
   - `frontend_port` reads `FRONTEND_PORT=3000` from a temp `run.ports`; missing file/malformed line → `None`.
@@ -261,7 +261,7 @@ Auth note (verified): none of these are in `is_public_path`, so `require_api_key
 
 - [ ] **Step 1: Manual live pass on this machine** (real binaries, fake only where noted):
   - PATH-shadow probe check: with `PLACE_ME_TAILSCALE_BIN` unset vs a failing fake, Settings shows the matching honest state (screenshots not required — record the status JSON).
-  - Real round-trip: current install is already published+passworded. POST unpublish → status `servePublished:false, enabled:false`; POST publish → back to Ready with the same `https://sunny-hp-250-g8-notebook-pc.tailfc8342.ts.net`; config file contains the origin; restart backend (`./run.sh` relaunch) → GET /remote-access still `enabled:true` (persistence proven, not assumed).
+  - Real round-trip: current install is already published+passworded. POST unpublish → status `servePublished:false, enabled:false`; POST publish → back to Ready with the same `https://example-pc.tailXXXX.ts.net`; config file contains the origin; restart backend (`./run.sh` relaunch) → GET /remote-access still `enabled:true` (persistence proven, not assumed).
   - Phone pass over `ts.net` with the USB tunnel removed (`adb reverse --list` empty): unlock screen → password → home loads; wizard card shows Ready. (Text dumps only — no screenshots into the model.)
   - Windows: record "not exercised here" with the command-construction tests as the measured part.
 - [ ] **Step 2: Full gates** — `cargo test --workspace`, clippy `-D warnings`, `cargo fmt --check`, `npm run typecheck`, `npm run build`, smoke 108/0.

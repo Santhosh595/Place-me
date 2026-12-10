@@ -84,3 +84,9 @@ __pycache__/
 # Provider-key master key (secret_box.rs) — never commit.
 secret.key
 *.key
+
+# Local-only working files — never part of the public repo.
+TASK_BATCH.md
+phone-home.png
+docs/assets/
+.synopsis-work/
