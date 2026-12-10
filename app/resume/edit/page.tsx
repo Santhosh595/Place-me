@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, FileArrowUp, Plus } from "@phosphor-icons/react";
+import { FileArrowUp, Plus } from "@phosphor-icons/react";
 import {
   api,
   describeError,
@@ -10,6 +10,7 @@ import {
   type ResumeProfileDoc,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Button, ButtonLink, ErrorNote, Gutter, Panel, PanelHead, Skeleton } from "@/components/ui/kit";
 import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
@@ -146,6 +147,36 @@ export default function ResumeEditorPage() {
     if (resume.data) setDoc(structuredClone(resume.data));
   }, [resume.data]);
 
+  const router = useRouter();
+  const agentSettings = useResource(() => api.settings());
+  const [copilotBusy, setCopilotBusy] = useState(false);
+  const [copilotError, setCopilotError] = useState<string | null>(null);
+  const [copilotPrompt, setCopilotPrompt] = useState("");
+
+  async function askResumeCopilot() {
+    if (copilotBusy) return;
+    const instruction = copilotPrompt.trim();
+    setCopilotBusy(true);
+    setCopilotError(null);
+    try {
+      const run = await api.runCopilot(
+        [
+          "You are the Resume Copilot. First read my resume with get_resume, then help with this request.",
+          instruction
+            ? `Request: ${instruction}.`
+            : "Summarise what is strong, what is missing or inconsistent, and propose concrete entry edits with propose_resume_edit (each pauses for my approval).",
+          "Never invent entries, dates, employers or achievements. Quote entry ids when updating.",
+        ].join(" "),
+        [],
+        true,
+      );
+      router.push(`/copilot?run=${encodeURIComponent(run.id)}`);
+    } catch (cause) {
+      setCopilotError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+      setCopilotBusy(false);
+    }
+  }
+
   async function save() {
     if (!doc) return;
     if (doc.contact.email && !doc.contact.email.includes("@")) {
@@ -257,15 +288,51 @@ export default function ResumeEditorPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <ButtonLink href="/resume" variant="quiet">
-          <ArrowLeft size={11} weight="bold" aria-hidden />
-          Resume
-        </ButtonLink>
         <Button onClick={() => void save()} variant="primary" disabled={busy || !doc}>
           {busy ? "Saving…" : "Save profile"}
         </Button>
+        <ButtonLink href="/api/resume/export.pdf" variant="quiet">Download PDF</ButtonLink>
+        <ButtonLink href="/api/resume/export.docx" variant="quiet">Download DOCX</ButtonLink>
+        <ButtonLink href="/api/resume/export.txt" variant="quiet">Plain text</ButtonLink>
         {notice ? <span role="status" className="text-[11px] text-ink-2">{notice}</span> : null}
       </div>
+      <Panel>
+        <PanelHead label="Resume Copilot" action={<Badge tone="quiet">reads + proposes edits</Badge>} />
+        <div className="flex flex-col gap-3 p-4">
+          <p className="text-[12px] leading-relaxed text-ink-2">
+            Copilot reads this document with <span className="font-mono text-[11px]">get_resume</span> and
+            proposes entry changes with <span className="font-mono text-[11px]">propose_resume_edit</span> —
+            each edit pauses for your approval in Copilot before anything is saved. Nothing is invented:
+            entries, dates and achievements come only from what you have stored or tell it.
+          </p>
+          <Field label="What should Resume Copilot do?" hint="Leave blank for a full review summary with proposed fixes.">
+            <Textarea
+              rows={3}
+              value={copilotPrompt}
+              onChange={(event) => setCopilotPrompt(event.target.value)}
+              placeholder="e.g. Tighten my experience bullets for a backend internship, and flag any missing dates."
+            />
+          </Field>
+          {!agentSettings.data?.activeProviderId && !agentSettings.loading ? (
+            <p className="text-[11px] leading-relaxed text-ink-3">
+              No AI provider is selected, so Resume Copilot is off — editing below still works fully.
+              Add one in Account settings → Providers to enable it.
+            </p>
+          ) : null}
+          {copilotError ? <FormError>{copilotError}</FormError> : null}
+          <div>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => void askResumeCopilot()}
+              disabled={copilotBusy || !agentSettings.data?.activeProviderId}
+            >
+              {copilotBusy ? "Asking Copilot…" : "Ask Resume Copilot"}
+            </Button>
+          </div>
+        </div>
+      </Panel>
+
       {error ? <FormError>{error}</FormError> : null}
 
       {resume.error ? (

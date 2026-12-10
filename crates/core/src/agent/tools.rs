@@ -49,7 +49,7 @@ pub fn category(name: &str) -> &'static str {
         "get_roadmap" | "add_milestone" | "set_milestone_status" => "roadmap",
         "search_opportunities" | "save_opportunity" | "dismiss_opportunity" => "opportunities",
         "list_applications" | "add_application" | "set_application_status" => "applications",
-        "get_profile" => "profile",
+        "get_profile" | "get_resume" | "propose_resume_edit" => "profile",
         "recent_activity" | "list_reminders" | "add_reminder" => "activity",
         "diagnose" | "read_logs" | "retry_failed_jobs" => "installation",
         "remember" | "recall_memory" => "memory",
@@ -135,7 +135,7 @@ impl ToolSpec {
     }
 }
 
-pub const TOOLS: [ToolSpec; 24] = [
+pub const TOOLS: [ToolSpec; 26] = [
     ToolSpec {
         name: "search_opportunities",
         description: "Search the reader's live opportunity feed. Returns id, title, type, organizer, url, deadline, location and remote.",
@@ -215,6 +215,34 @@ pub const TOOLS: [ToolSpec; 24] = [
         description: "Read the reader's profile: name, college, target roles and locations, remote preference, graduation year.",
         mutating: false,
         schema: || json!({"type": "object", "properties": {}}),
+    },
+    ToolSpec {
+        name: "get_resume",
+        description: "Read the reader's resume profile document (about, contact, and section entries). Personal details (name/college/email) are hidden unless the reader enabled sharing.",
+        mutating: false,
+        schema: || json!({"type": "object", "properties": {}}),
+    },
+    ToolSpec {
+        name: "propose_resume_edit",
+        description: "Propose one resume entry edit (add, or update by id) in a named section. This is a proposal: it pauses for the reader's approval before anything is saved. Never invent entries, dates, or achievements.",
+        mutating: true,
+        schema: || {
+            json!({
+                "type": "object",
+                "required": ["section", "title"],
+                "properties": {
+                    "section": {"type": "string", "enum": ["education", "experience", "projects", "achievements", "hackathons", "certificates", "badges", "skills"]},
+                    "id": {"type": "string", "description": "Existing entry id to update; omit to add a new entry"},
+                    "title": {"type": "string"},
+                    "subtitle": {"type": "string"},
+                    "detail": {"type": "string"},
+                    "start": {"type": "string"},
+                    "end": {"type": "string"},
+                    "ongoing": {"type": "boolean"},
+                    "include": {"type": "boolean"}
+                }
+            })
+        },
     },
     ToolSpec {
         name: "diagnose",
@@ -750,8 +778,10 @@ mod access_tests {
         }
     }
 
-    const LOCKED_TOOLS: [&str; 24] = [
+    const LOCKED_TOOLS: [&str; 26] = [
         "check_eligibility",
+        "get_resume",
+        "propose_resume_edit",
         "search_opportunities",
         "list_skills",
         "list_goals",
@@ -851,7 +881,7 @@ mod tests {
 
     #[test]
     fn every_spec_validates_its_own_example() {
-        assert_eq!(TOOLS.len(), 24);
+        assert_eq!(TOOLS.len(), 26);
         for tool in TOOLS {
             assert!(spec(tool.name).is_some());
             let value = tool.json();

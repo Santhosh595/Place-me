@@ -647,6 +647,126 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
             }
             Ok(out)
         }
+        "get_resume" => {
+            let share = share_personal_details(state).await?;
+            let data_dir = state
+                .data_dir
+                .clone()
+                .ok_or_else(|| "no data directory configured".to_string())?;
+            let doc =
+                place_me_db::repo_profile::SqliteProfileRepo::new(state.pool.clone(), &data_dir)
+                    .get()
+                    .await
+                    .map_err(err)?;
+            let mut out = serde_json::to_value(&doc).map_err(err)?;
+            if !share {
+                if let Some(contact) = out.get_mut("contact") {
+                    contact["name"] = Value::Null;
+                    contact["email"] = Value::Null;
+                    if let Some(links) = contact.get("links") {
+                        let _ = links;
+                        contact["links"] = json!([]);
+                    }
+                }
+                out["personalDetails"] = json!("hidden");
+            }
+            Ok(bounded(out))
+        }
+        "propose_resume_edit" => {
+            let section = args
+                .get("section")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            let title = args
+                .get("title")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if section.is_empty() || title.is_empty() {
+                return Err("propose_resume_edit needs a section and a title".into());
+            }
+            let entry_id = args
+                .get("id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_string);
+            let data_dir = state
+                .data_dir
+                .clone()
+                .ok_or_else(|| "no data directory configured".to_string())?;
+            let mut doc =
+                place_me_db::repo_profile::SqliteProfileRepo::new(state.pool.clone(), &data_dir)
+                    .get()
+                    .await
+                    .map_err(err)?;
+            let text = |k: &str| {
+                args.get(k)
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string()
+            };
+            if let Some(id) = &entry_id {
+                let exists = doc.entries(&section).iter().any(|e| &e.id == id);
+                if !exists {
+                    return Err(format!("no entry {id} in section {section}"));
+                }
+                let mut entry = doc
+                    .entries(&section)
+                    .iter()
+                    .find(|e| &e.id == id)
+                    .cloned()
+                    .expect("exists checked above");
+                entry.title = title.clone();
+                if args.get("subtitle").is_some() {
+                    entry.subtitle = text("subtitle");
+                }
+                if args.get("detail").is_some() {
+                    entry.detail = text("detail");
+                }
+                if args.get("start").is_some() {
+                    entry.start = text("start");
+                }
+                if args.get("end").is_some() {
+                    entry.end = text("end");
+                }
+                if let Some(v) = args.get("ongoing").and_then(Value::as_bool) {
+                    entry.ongoing = v;
+                }
+                if let Some(v) = args.get("include").and_then(Value::as_bool) {
+                    entry.include = v;
+                }
+                doc.update_entry(&section, entry)?;
+                Ok(bounded(
+                    json!({ "proposed": "update", "section": section, "id": id, "title": title }),
+                ))
+            } else {
+                let entry = place_me_core::profile_doc::Entry {
+                    id: String::new(),
+                    title: title.clone(),
+                    subtitle: text("subtitle"),
+                    detail: text("detail"),
+                    start: text("start"),
+                    end: text("end"),
+                    ongoing: args
+                        .get("ongoing")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    marks: String::new(),
+                    marks_kind: Default::default(),
+                    upload_id: None,
+                    include: args.get("include").and_then(Value::as_bool).unwrap_or(true),
+                };
+                doc.add_entry(&section, entry)?;
+                Ok(bounded(
+                    json!({ "proposed": "add", "section": section, "title": title }),
+                ))
+            }
+        }
         "diagnose" => match crate::routes_doctor::build_report(state).await {
             Ok(report) => Ok(bounded(serde_json::to_value(report).unwrap_or(Value::Null))),
             Err(_) => Err("the health report could not be built".to_string()),
