@@ -25,7 +25,6 @@ import {
   ArrowClockwise,
   Certificate,
   Student,
-  Bell,
 } from "@phosphor-icons/react/dist/ssr";
 
 export type NavItem = {
@@ -46,7 +45,6 @@ export const NAV: NavGroup[] = [
     title: "Today",
     items: [
       { href: "/", label: "Overview", icon: Gauge, hint: "What needs attention" },
-      { href: "/notifications", label: "Notifications", icon: Bell, hint: "Everything that needs you" },
       { href: "/copilot", label: "Copilot", icon: Robot, hint: "Reads first, writes on approval" },
       { href: "/schedules", label: "Schedules", icon: Clock, hint: "Background runs that ask before writing" },
       { href: "/apps", label: "Launcher", icon: AppWindow, hint: "Tools you actually open" },

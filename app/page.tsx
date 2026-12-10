@@ -24,6 +24,7 @@ import { cn, titleCase } from "@/lib/utils";
 import { SocialLinks } from "@/components/apps/social-links";
 import { ActivityHeatmap } from "@/components/ui/activity-heatmap";
 import { Clock } from "@/components/ui/clock";
+import { NotificationsBell } from "@/components/notifications-bell";
 
 type WidgetId = "mission" | "activity" | "agenda" | "closing" | "followups" | "links" | "note";
 
@@ -366,6 +367,9 @@ export default function OverviewPage() {
             </div>
             <div className="hidden sm:block">
               <Clock big />
+            </div>
+            <div className="pb-1">
+              <NotificationsBell />
             </div>
           </div>
         }

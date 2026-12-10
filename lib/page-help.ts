@@ -97,18 +97,6 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       "Nothing here is sampled or estimated — a zero is shown as zero.",
     ],
   },
-  "/notifications": {
-    purpose:
-      "One local inbox for everything that needs you: due reminders, applications that have gone quiet, failing sources, and agent runs waiting on your approval — built only from records already in your database.",
-    actions: [
-      "Filter by severity (action required / warning / info) or by kind, and open any item on its owning page.",
-      "Mark reminders done right here, or mark all due reminders read in one click.",
-    ],
-    limits: [
-      "No outbound call is made and nothing is invented: a feed that did not load says so instead of showing a fake 'all clear'.",
-      "Approving or cancelling an agent run stays on Copilot; this page only surfaces it.",
-    ],
-  },
   "/copilot": {
     purpose:
       "An agent with audited tools that reads your data and answers questions. Reads run immediately; anything that would change your data pauses as a proposal for your approval.",
