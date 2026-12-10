@@ -11,6 +11,8 @@ import {
   CheckCircle,
   DownloadSimple,
   FilePlus,
+  Gear,
+  List,
   Plus,
   ShieldCheck,
   Sparkle,
@@ -25,6 +27,7 @@ import {
   type AgentStep,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { AnimatePresence, motion } from "motion/react";
 import { EligibilityPanel } from "@/components/copilot/eligibility-panel";
 import { cn } from "@/lib/utils";
 
@@ -240,6 +243,8 @@ export default function CopilotPage() {
   const [now, setNow] = useState(0);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(true);
   const composer = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -270,6 +275,12 @@ export default function CopilotPage() {
     () => (sessions.data ?? []).find((item) => item.id === sessionId) ?? null,
     [sessionId, sessions.data],
   );
+  const interacted = Boolean(activeSession || run || sessionId || message.trim());
+
+  useEffect(() => {
+    if (interacted) setAccessOpen(false);
+  }, [interacted]);
+
   const running = run?.status === "running";
   const stale = run ? runIsStale(run) : false;
   const working = running && !stale;
@@ -558,6 +569,81 @@ export default function CopilotPage() {
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-[520px] flex-col lg:flex-row">
+      {/* Left chat-history panel (ChatGPT-style) */}
+      <AnimatePresence>
+        {historyOpen ? (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close chat history"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setHistoryOpen(false)}
+              className="fixed inset-0 z-30 bg-canvas/60 backdrop-blur-[2px] lg:hidden"
+            />
+            <motion.aside
+              aria-label="Chat history"
+              initial={{ x: -300 }}
+              animate={{ x: 0 }}
+              exit={{ x: -300 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed left-0 top-0 z-40 flex h-[100dvh] w-[300px] max-w-[85vw] flex-col border-r border-line bg-surface shadow-[24px_0_60px_rgba(0,0,0,0.35)]"
+            >
+              <div className="flex h-12 items-center justify-between border-b border-line px-4">
+                <span className="gutter">Chat history</span>
+                <button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close chat history" className="grid h-7 w-7 place-items-center rounded-md text-ink-3 hover:text-ink">
+                  <XCircle size={14} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3">
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="gutter">Sessions</span>
+            <button type="button" onClick={startNew} disabled={live || busy} className="inline-flex items-center gap-1 text-[11px] text-ink-2 hover:text-ink disabled:opacity-40">
+              <Plus size={11} weight="bold" /> New
+            </button>
+          </div>
+          {sessions.loading ? (
+            <div className="mt-3 h-16 w-full animate-pulse rounded-xl border border-line bg-white/[0.02]" />
+          ) : sessions.error ? (
+            <p className="mt-3 text-[11px] text-ink-3">Sessions unavailable. <button type="button" onClick={sessions.reload} className="underline">Retry</button></p>
+          ) : (sessions.data ?? []).length === 0 ? (
+            <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">No saved sessions yet. Send a message and it appears here.</p>
+          ) : (
+            <div className="mt-2 flex flex-col gap-1">
+              {(sessions.data ?? []).map(session => {
+                const selected = session.id === sessionId;
+                const sessionLive = session.lastStatus === "running" || session.lastStatus === "waiting";
+                return (
+                  <div key={session.id} className={cn(
+                    "group flex items-center rounded-xl border px-3 py-2.5 transition-colors",
+                    selected ? "border-accent/40 bg-white/[0.04]" : "border-transparent hover:bg-white/[0.03]",
+                  )}>
+                    <button type="button" onClick={() => void openSession(session)} disabled={busy} className="min-w-0 flex-1 text-left">
+                      <span className="block truncate text-[12.5px] text-ink-2 group-hover:text-ink">{session.title}</span>
+                      <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">
+                        {session.runCount} run{session.runCount === 1 ? "" : "s"}{session.lastStatus ? ` · ${statusWord(session.lastStatus)}` : ""}
+                      </span>
+                    </button>
+                    {selected && !sessionLive && (
+                      <button type="button" onClick={() => void removeSession(session)} disabled={busy} aria-label={`Delete ${session.title}`} className="ml-2 grid h-6 w-6 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity hover:text-ink group-hover:opacity-100">
+                        <Trash size={11} weight="bold" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+              </div>
+            </motion.aside>
+          </>
+        ) : null}
+      </AnimatePresence>
+
       {/* Chat main */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Chat header */}
@@ -580,6 +666,26 @@ export default function CopilotPage() {
             ) : null}
           </div>
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((v) => !v)}
+              aria-expanded={historyOpen}
+              aria-label="Chat history"
+              title="Chat history"
+              className="grid h-7 w-7 place-items-center rounded-md text-ink-3 hover:bg-white/5 hover:text-ink"
+            >
+              <List size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccessOpen((v) => !v)}
+              aria-expanded={accessOpen}
+              aria-label="Access and eligibility"
+              title="Access and eligibility"
+              className="grid h-7 w-7 place-items-center rounded-md text-ink-3 hover:bg-white/5 hover:text-ink"
+            >
+              <Gear size={13} />
+            </button>
             <button type="button" onClick={downloadLog} disabled={steps.length === 0} aria-label="Download log" title="Download log" className="grid h-7 w-7 place-items-center rounded-md text-ink-3 hover:bg-white/5 hover:text-ink disabled:opacity-40">
               <DownloadSimple size={13} />
             </button>
@@ -800,49 +906,14 @@ export default function CopilotPage() {
       </div>
 
       {/* Right sidebar */}
-      <aside className="hidden w-[300px] shrink-0 overflow-y-auto border-l border-line bg-surface/40 lg:block">
+      <aside
+        aria-hidden={!accessOpen}
+        className={cn(
+          "hidden shrink-0 overflow-y-auto border-l border-line bg-surface/40 transition-all duration-300 lg:block",
+          accessOpen ? "w-[300px] opacity-100" : "w-0 overflow-hidden border-l-0 opacity-0",
+        )}
+      >
         <div className="flex flex-col gap-5 p-4">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="gutter">Sessions</span>
-              <button type="button" onClick={startNew} disabled={live || busy} className="inline-flex items-center gap-1 text-[11px] text-ink-2 hover:text-ink disabled:opacity-40">
-                <Plus size={11} weight="bold" /> New
-              </button>
-            </div>
-            {sessions.loading ? (
-              <div className="mt-3 h-16 w-full animate-pulse rounded-xl border border-line bg-white/[0.02]" />
-            ) : sessions.error ? (
-              <p className="mt-3 text-[11px] text-ink-3">Sessions unavailable. <button type="button" onClick={sessions.reload} className="underline">Retry</button></p>
-            ) : (sessions.data ?? []).length === 0 ? (
-              <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">No saved sessions yet. Send a message and it appears here.</p>
-            ) : (
-              <div className="mt-2 flex flex-col gap-1">
-                {(sessions.data ?? []).map(session => {
-                  const selected = session.id === sessionId;
-                  const sessionLive = session.lastStatus === "running" || session.lastStatus === "waiting";
-                  return (
-                    <div key={session.id} className={cn(
-                      "group flex items-center rounded-xl border px-3 py-2.5 transition-colors",
-                      selected ? "border-accent/40 bg-white/[0.04]" : "border-transparent hover:bg-white/[0.03]",
-                    )}>
-                      <button type="button" onClick={() => void openSession(session)} disabled={busy} className="min-w-0 flex-1 text-left">
-                        <span className="block truncate text-[12.5px] text-ink-2 group-hover:text-ink">{session.title}</span>
-                        <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">
-                          {session.runCount} run{session.runCount === 1 ? "" : "s"}{session.lastStatus ? ` · ${statusWord(session.lastStatus)}` : ""}
-                        </span>
-                      </button>
-                      {selected && !sessionLive && (
-                        <button type="button" onClick={() => void removeSession(session)} disabled={busy} aria-label={`Delete ${session.title}`} className="ml-2 grid h-6 w-6 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity hover:text-ink group-hover:opacity-100">
-                          <Trash size={11} weight="bold" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
           <EligibilityPanel />
 
           <div>
