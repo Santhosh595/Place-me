@@ -67,7 +67,14 @@ function Row({ item, index }: { item: Opportunity; index: number }) {
 
       <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 lg:contents">
         <span className="truncate text-[12px] text-ink-2 lg:col-start-auto lg:pt-[3px]">
-          {item.remote ? "Remote" : item.location ?? "—"}
+          {item.country
+            ? `${item.country}${item.remote ? " · Remote" : ""}`
+            : item.remote
+              ? "Remote"
+              : item.location ?? "—"}
+          <span className="ml-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">
+            {item.bucket === "india" ? "India" : item.bucket === "remote" ? "Remote" : "International"}
+          </span>
         </span>
 
         <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3 lg:col-start-auto lg:pt-[4px]">

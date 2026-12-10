@@ -42,6 +42,7 @@ export type Opportunity = {
   location: string | null;
   remote: boolean;
   bucket?: "india" | "remote" | "international" | string;
+  country?: string | null;
   prize: string | null;
   eligibility: string | null;
   skills: string[];
