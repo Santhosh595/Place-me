@@ -525,9 +525,10 @@ export default function UpdatesPage() {
       ) : null}
 
       <p className="max-w-[80ch] text-[11px] leading-relaxed text-ink-3">
-        Automatic updates are opt-in: set <code className="font-mono">PLACE_ME_AUTO_UPDATE=1</code>{" "}
-        and run <code className="font-mono">scripts/auto-update.sh</code> from a timer. It checks
-        first and applies only when the branch is behind. This page never updates without a click.
+        Automatic updates are <strong>off by default</strong> on a fresh install. Opt in with the
+        toggle above, or set <code className="font-mono">PLACE_ME_AUTO_UPDATE=1</code> and run{" "}
+        <code className="font-mono">scripts/auto-update.sh</code> from a timer. It checks first and
+        applies only when the branch is behind. This page never updates without a click.
       </p>
     </div>
   );

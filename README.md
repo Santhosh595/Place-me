@@ -321,7 +321,7 @@ in `.env.local` — see the comments in [`.env.example`](.env.example).
 | `PLACE_ME_PUBLIC_ORIGIN` | Exact HTTPS origin for phone access via Tailscale Serve (unset → loopback only) |
 | `PLACE_ME_LLM_CONSENT` | Must be `1` before offer text may leave the machine for the trust LLM |
 | `PLACE_ME_SELF_UPDATE` | `1` enables the in-app **Update now** button |
-| `PLACE_ME_AUTO_UPDATE` | `1` + `scripts/auto-update.sh` on a timer for automatic updates |
+| `PLACE_ME_AUTO_UPDATE` | `0` (off by default; `1` + `scripts/auto-update.sh` on a timer opts in) |
 
 Secrets are read from the environment only and never logged. Never commit a
 real `.env` — it's git-ignored; [`.env.example`](.env.example) is the template.
@@ -395,7 +395,7 @@ The updater refuses to pull over tracked local changes, backs up the SQLite
 database first, fast-forwards, rebuilds, and restarts. The in-app **Updates**
 page shows the current commit and what's available. In-app apply stays off
 unless started with `PLACE_ME_SELF_UPDATE=1`; automatic updates stay off
-unless you opt in with `PLACE_ME_AUTO_UPDATE=1` + a cron/systemd timer.
+unless you opt in with the Updates-page toggle or `PLACE_ME_AUTO_UPDATE=1` + a cron/systemd timer. Default: off.
 
 ## Development & verification
 

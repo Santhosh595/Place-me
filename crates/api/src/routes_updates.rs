@@ -5,9 +5,10 @@
 //! module only reports what a checkout knows and, when explicitly enabled,
 //! starts that script.
 //!
-//! Automatic updates are off by default. `PLACE_ME_AUTO_UPDATE=1` is the
-//! documented opt-in for the timer in `scripts/auto-update.sh`; the API never
-//! applies an update on its own.
+//! Automatic updates are OFF by default (fresh installs start empty and
+//! stay off). Opt in via the Updates-page toggle (persisted) or
+//! `PLACE_ME_AUTO_UPDATE=1` for the timer in `scripts/auto-update.sh`;
+//! the API never applies an update on its own.
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;

@@ -176,7 +176,8 @@ Automatic updates are off by default. To opt in, run from cron or a systemd
 timer:
 
 ```bash
-PLACE_ME_AUTO_UPDATE=1 PLACE_ME_UPDATE_INTERVAL=21600 scripts/auto-update.sh
+# Off by default. Opt in either way:
+# PLACE_ME_AUTO_UPDATE=1 PLACE_ME_UPDATE_INTERVAL=21600 scripts/auto-update.sh
 ```
 
 It checks first and applies only when behind. `PLACE_ME_UPDATE_INTERVAL` is in
