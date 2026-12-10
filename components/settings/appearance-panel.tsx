@@ -57,6 +57,7 @@ export function AppearancePanel() {
   const [ready, setReady] = useState(false);
   const [customPreview, setCustomPreview] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [appliedNote, setAppliedNote] = useState<string | null>(null);
 
   useEffect(() => {
     setValue(loadAppearance());
@@ -73,6 +74,15 @@ export function AppearancePanel() {
     setValue(merged);
     applyAppearance(merged);
     saveAppearance(merged);
+    if (next.wallpaper !== undefined) {
+      setAppliedNote(
+        next.wallpaper === "none"
+          ? "Background off — solid colour restored."
+          : next.wallpaper === "custom"
+            ? "Your photo applied across Place Me. It stays saved on this device."
+            : "Background applied across Place Me.",
+      );
+    }
   }
 
   async function uploadWallpaper(file: File | undefined) {
@@ -208,6 +218,9 @@ export function AppearancePanel() {
             />
           </div>
 
+          {appliedNote ? (
+            <p role="status" className="border border-line bg-raise/60 px-3 py-2 text-[11px] text-ink-2">{appliedNote}</p>
+          ) : null}
           <div className="mt-3 flex flex-col gap-3">
             <label className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 border border-line-strong px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink transition-colors hover:border-accent hover:bg-surface">
               Upload wallpaper
