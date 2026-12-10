@@ -245,7 +245,6 @@ export default function CopilotPage() {
   const [dragOver, setDragOver] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [showEligibility, setShowEligibility] = useState(false);
-  const [showMidOptions, setShowMidOptions] = useState(false);
   // Desktop default: history column visible (set after mount to avoid hydration mismatch).
   useEffect(() => {
     if (window.innerWidth >= 1024) setHistoryOpen(true);
@@ -827,26 +826,6 @@ export default function CopilotPage() {
           </div>
         )}
 
-        {/* Mid-options (collapsed): boundary facts + usage, kept out of the Access rail */}
-        {showMidOptions ? (
-          <div className="mx-auto w-full max-w-[760px] px-4 pb-2">
-            <div className="grid gap-3 rounded-2xl border border-line bg-white/[0.02] px-4 py-3 sm:grid-cols-3">
-              <div>
-                <p className="mono-num text-[14px] text-ink">26 tools</p>
-                <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-3">Audited, no shell/files. Two reviewed network tools.</p>
-              </div>
-              <div>
-                <p className="mono-num text-[14px] text-ink">0 writes</p>
-                <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-3">Run without your tick. Changes pause for approval.</p>
-              </div>
-              <div>
-                <p className="mono-num text-[14px] text-ink">{usage.data ? `${usage.data.calls}/${usage.data.cap}` : "—"}</p>
-                <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-3">Calls today{usage.data ? ` · ${usage.data.day}` : ""}. 6 KB cap per tool result.</p>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
         {/* Eligibility pre-prompt drawer (opened from the composer shortcut) */}
         {showEligibility ? (
           <div className="mx-auto max-h-[45dvh] w-full max-w-[760px] overflow-y-auto px-4 pb-2">
@@ -911,17 +890,6 @@ export default function CopilotPage() {
                 )}
               >
                 Check eligibility
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowMidOptions((v) => !v)}
-                aria-expanded={showMidOptions}
-                className={cn(
-                  "rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
-                  showMidOptions ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-3 hover:text-ink",
-                )}
-              >
-                Boundary & usage
               </button>
             </div>
 <button type="button" aria-label="Attach file" title="Attach file (uploads to Workspace)" onClick={() => fileInput.current?.click()} className="grid h-8 w-8 place-items-center rounded-full text-white/50 hover:bg-white/5 hover:text-white">
@@ -1001,6 +969,41 @@ export default function CopilotPage() {
             </div>
           </div>
 
+          <div>
+            <span className="gutter">Boundary</span>
+            <div className="mt-2 flex flex-col gap-2">
+              {[
+                ["26", "audited tools. No shell, no files. Two reviewed network tools."],
+                ["0", "writes run without a tick. Only a new goal may be pre-approved."],
+                ["6 KB", "cap on any single tool result."],
+              ].map(([value, line]) => (
+                <div key={line} className="flex gap-3">
+                  <span className="mono-num w-9 shrink-0 text-[12px] text-ink">{value}</span>
+                  <span className="text-[11.5px] leading-relaxed text-ink-2">{line}</span>
+                </div>
+              ))}
+              <div className="flex items-center gap-2 border-t border-line pt-2.5">
+                <ShieldCheck size={12} className="text-ink-3" aria-hidden />
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-3">same operations as the app</span>
+              </div>
+            </div>
+          </div>
+
+          {usage.data && (
+            <div>
+              <span className="gutter">Usage</span>
+              <div className="mt-2">
+                <div className="flex items-baseline justify-between">
+                  <span className="mono-num text-[24px] leading-none text-ink">{usage.data.calls}</span>
+                  <span className="mono-num text-[11px] text-ink-3">of {usage.data.cap} today</span>
+                </div>
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-line">
+                  <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.min(100, Math.round((usage.data.calls / Math.max(1, usage.data.cap)) * 100))}%` }} />
+                </div>
+                <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">{usage.data.day}</p>
+              </div>
+            </div>
+          )}
         </div>
       </aside>
     </div>
