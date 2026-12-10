@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, Clock, Play, Plus, Trash } from "@phosphor-icons/react";
 import { api, ApiError, describeError, type AgentSchedule } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
-import { PageHeader } from "@/components/page-header";
 import { Reveal } from "@/components/motion/primitives";
 import {
   Badge,
@@ -117,7 +116,12 @@ function ScheduleRow({
   );
 }
 
-export default function SchedulesPage() {
+
+/**
+ * Agent schedules (cron runs) embedded in the Schedule page.
+ * Extracted verbatim from the deleted /schedules page.
+ */
+export function AgentSchedulesPanel() {
   const schedules = useResource(() => api.schedules());
   const [name, setName] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -166,41 +170,9 @@ export default function SchedulesPage() {
   }
 
   const rows = schedules.data ?? [];
-  const armed = rows.filter((row) => row.enabled).length;
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader
-        eyebrow="Today · schedules"
-        title={
-          <>
-            Runs on a clock.
-            <br />
-            Still asks first.
-          </>
-        }
-        lede="A schedule starts the same Copilot run you would start by hand. It reads, researches and prepares; every write becomes a proposal. Nothing is submitted from here."
-        aside={
-          <div className="flex items-end gap-8 border-l border-line pl-6">
-            <div>
-              <div className="mono-num text-[44px] leading-none tracking-[-0.04em] text-ink">
-                {schedules.loading ? "—" : armed}
-              </div>
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">
-                armed
-              </p>
-            </div>
-            <div className="hidden sm:block">
-              <div className="mono-num text-[44px] leading-none tracking-[-0.04em] text-ink">
-                {schedules.loading ? "—" : rows.length}
-              </div>
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">
-                total
-              </p>
-            </div>
-          </div>
-        }
-      />
+    <>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Reveal className="min-w-0 lg:col-span-7">
@@ -358,6 +330,6 @@ export default function SchedulesPage() {
           Times are shown in UTC; cron fields are evaluated in the server&apos;s timezone. A run needs a configured model provider, and will record the refusal here if there is none.
         </Gutter>
       </div>
-    </div>
+    </>
   );
 }

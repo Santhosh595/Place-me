@@ -21,7 +21,6 @@ import {
   BookOpen,
   FolderOpen,
   Trophy,
-  Clock,
   ArrowClockwise,
   Certificate,
   Student,
@@ -46,7 +45,6 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/", label: "Overview", icon: Gauge, hint: "What needs attention" },
       { href: "/copilot", label: "Copilot", icon: Robot, hint: "Reads first, writes on approval" },
-      { href: "/schedules", label: "Schedules", icon: Clock, hint: "Background runs that ask before writing" },
       { href: "/apps", label: "Launcher", icon: AppWindow, hint: "Tools you actually open" },
     ],
   },
@@ -56,7 +54,7 @@ export const NAV: NavGroup[] = [
       { href: "/opportunities", label: "Opportunities", icon: Compass, hint: "Internships, roles, hackathons" },
       { href: "/eligibility", label: "Eligibility", icon: Student, hint: "Read the rules before you apply" },
       { href: "/applications", label: "Applications", icon: Stack, hint: "Pipeline and follow-ups" },
-      { href: "/calendar", label: "Calendar", icon: CalendarBlank, hint: "Deadlines, one list" },
+      { href: "/calendar", label: "Schedule", icon: CalendarBlank, hint: "Deadlines and reminders, one list" },
     ],
   },
   {

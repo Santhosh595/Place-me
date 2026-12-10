@@ -110,17 +110,6 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       "Personal details stay hidden from prompts unless you enable sharing in Settings.",
     ],
   },
-  "/schedules": {
-    purpose:
-      "Background Copilot runs on a timetable — the same agent you would start by hand, prepared ahead of time.",
-    actions: [
-      "Create a schedule (what to research, when), pause or delete it.",
-      "Run one immediately to preview its proposal before the timetable does.",
-    ],
-    limits: [
-      "Every write still becomes a proposal. Nothing is ever submitted from a schedule.",
-    ],
-  },
   "/apps": {
     purpose:
       "A launcher for the tools you actually open: a built-in catalogue plus apps you add yourself, ranked by how often you really open them.",
@@ -181,7 +170,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
   },
   "/calendar": {
     purpose:
-      "Every role with a published closing date, placed on the day it closes — one month view of your real deadlines and reminders.",
+      "Schedule: every published closing date on its day, reminders with one date-time picker, and Today/All filtering — one list, no clutter.",
     actions: ["See what closes today/week, open a day's roles, and set reminders on deadlines."],
     limits: ["Dates are read as UTC and never re-interpreted by your browser timezone."],
   },

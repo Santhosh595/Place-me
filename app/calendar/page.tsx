@@ -17,7 +17,9 @@ import {
   PanelHead,
   Skeleton,
 } from "@/components/ui/kit";
-import { Field, FormError, FormNotice, Input, Select } from "@/components/ui/form";
+import { Field, FormError, FormNotice, Select } from "@/components/ui/form";
+import { DateTimePicker } from "@/components/schedule/date-time-picker";
+import { AgentSchedulesPanel } from "@/components/schedule/agent-schedules-panel";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -77,6 +79,7 @@ export default function CalendarPage() {
 
   const [month, setMonth] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [scope, setScope] = useState<"today" | "all">("all");
   const [targetType, setTargetType] = useState("application");
   const [targetId, setTargetId] = useState("");
   const [dueAt, setDueAt] = useState("");
@@ -184,6 +187,12 @@ export default function CalendarPage() {
   const cells = month ? grid(month) : [];
   const today = preferences.data?.today ?? null;
   const selectedItems = selected ? byDate.get(selected) ?? [] : [];
+
+  const visibleReminders = useMemo(() => {
+    const all = reminders.data ?? [];
+    if (scope === "all" || !today) return all;
+    return all.filter((r) => (r.dueAt ?? "").slice(0, 10) === today);
+  }, [reminders.data, scope, today]);
   const monthDeadlines = cells.reduce(
     (sum, cell) => sum + (cell.date ? byDate.get(cell.date)?.length ?? 0 : 0),
     0,
@@ -370,20 +379,28 @@ export default function CalendarPage() {
           <Panel>
             <PanelHead
               label="Reminders"
-              action={<span className="mono-num text-[10px] text-ink-3">{(reminders.data ?? []).length}</span>}
+              action={
+                <span className="flex items-center gap-2">
+                  <span className="flex border border-line" role="tablist" aria-label="Reminder range">
+                    <button type="button" role="tab" aria-selected={scope === "today"} onClick={() => setScope("today")} className={`px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] ${scope === "today" ? "bg-accent text-accent-ink" : "text-ink-3 hover:text-ink"}`}>Today</button>
+                    <button type="button" role="tab" aria-selected={scope === "all"} onClick={() => setScope("all")} className={`px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] ${scope === "all" ? "bg-accent text-accent-ink" : "text-ink-3 hover:text-ink"}`}>All</button>
+                  </span>
+                  <span className="mono-num text-[10px] text-ink-3">{visibleReminders.length}</span>
+                </span>
+              }
             />
             {reminders.error ? (
               <ErrorNote title="Reminders did not load" detail={describeError(reminders.error)} action={<Button onClick={reminders.reload}>Try again</Button>} />
             ) : reminders.loading ? (
               <div className="p-4"><Skeleton className="h-20 w-full" /></div>
-            ) : (reminders.data ?? []).length === 0 ? (
+            ) : visibleReminders.length === 0 ? (
               <EmptyState
-                title="No reminders yet."
+                title={scope === "today" ? "Nothing due today." : "No reminders yet."}
                 body="A reminder is a due instant tied to a real opportunity, application or goal. It is delivered by the worker, not by this page opening."
               />
             ) : (
               <ul className="divide-y divide-line">
-                {(reminders.data ?? []).slice(0, 20).map((reminder) => (
+                {visibleReminders.slice(0, 20).map((reminder) => (
                   <li key={reminder.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] text-ink">{reminderLabel(reminder.targetType, reminder.targetId)}</p>
@@ -429,9 +446,7 @@ export default function CalendarPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Due">
-                <Input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
-              </Field>
+              <DateTimePicker label="Due" value={dueAt} onChange={setDueAt} hint="One picker: date and time together. Clear resets it." />
               <Field label="Channel" hint="Only configured channels can deliver.">
                 <Select value={channel} onChange={(event) => setChannel(event.target.value)}>
                   {["in_app", "telegram", "discord", "ntfy", "email"].map((item) => (
@@ -458,6 +473,7 @@ export default function CalendarPage() {
           </Gutter>
         </div>
       </Reveal>
+          <AgentSchedulesPanel />
     </div>
   );
 }
