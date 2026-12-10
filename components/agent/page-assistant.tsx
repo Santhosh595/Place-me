@@ -181,14 +181,14 @@ export function PageAssistant({
                     <>
                       No model is configured. The assistant needs one before it can answer.{" "}
                       <Link href="/settings" className="underline underline-offset-2">
-                        Open Settings
+                        Open Account settings
                       </Link>
                     </>
                   ) : availability.state === "consent" ? (
                     <>
                       {availability.label} is a hosted model, and external consent is off.{" "}
                       <Link href="/settings" className="underline underline-offset-2">
-                        Review consent in Settings
+                        Review consent in Account settings
                       </Link>
                     </>
                   ) : (

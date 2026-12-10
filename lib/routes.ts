@@ -92,7 +92,7 @@ export const NAV: NavGroup[] = [
       { href: "/sources", label: "Sources", icon: Database, hint: "Connectors, syncs, health" },
       { href: "/updates", label: "Updates", icon: ArrowClockwise, hint: "Check, back up, restart" },
       { href: "/diagnostics", label: "Diagnostics", icon: Wrench, hint: "Doctor, audit, search" },
-      { href: "/settings", label: "Settings", icon: Gear, hint: "Providers, data, keys" },
+      { href: "/settings", label: "Account settings", icon: Gear, hint: "Profile, providers, security, data" },
       { href: "/profile", label: "Profile hub", icon: Student, hint: "You, your proof, your goals — one place" },
     ],
   },

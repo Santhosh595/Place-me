@@ -676,7 +676,7 @@ export default function CopilotPage() {
                   <p className="text-[12px] font-medium text-red-300">{errorTitle}</p>
                   <p className="mt-1 text-[11.5px] text-red-200/60">{error.status ? `HTTP ${error.status} · ` : ""}{error.message}</p>
                   {error.status === 409 && (
-                    <a href="/settings" className="mt-2 inline-flex items-center gap-1 text-[11.5px] text-white/70 underline underline-offset-2 hover:text-white">Open settings <ArrowRight size={10} weight="bold" /></a>
+                    <a href="/settings" className="mt-2 inline-flex items-center gap-1 text-[11.5px] text-white/70 underline underline-offset-2 hover:text-white">Open Account settings <ArrowRight size={10} weight="bold" /></a>
                   )}
                 </div>
               )}

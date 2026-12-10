@@ -136,12 +136,12 @@ export function AskAiAboutThis({
         <div className="mt-3">
           <FormNotice>
             {hasProviderRow
-              ? "No active AI provider is selected. Choose one in Settings → Providers to enable this layer; the local checker above already ran."
+              ? "No active AI provider is selected. Choose one in Account settings → Providers to enable this layer; the local checker above already ran."
               : "No AI provider is configured, so this layer is off. The local checker above is the default and needs nothing. Add a provider in Settings to enable AI investigations."}
           </FormNotice>
           <p className="mt-2">
             <a href="/settings" className="text-[11.5px] text-accent underline underline-offset-4">
-              Open Settings → Providers
+              Open Account settings → Providers
             </a>
           </p>
         </div>

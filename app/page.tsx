@@ -318,7 +318,7 @@ export default function OverviewPage() {
       label: "Configure a provider",
       done: (providers.data ?? []).length > 0,
       href: "/settings",
-      detail: "The copilot refuses to run until one exists.",
+      detail: "The copilot refuses to run until one exists. Opens Account settings.",
     },
     {
       label: "Track one application",

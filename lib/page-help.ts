@@ -328,10 +328,11 @@ export const PAGE_HELP: Record<string, PageHelp> = {
   },
   "/settings": {
     purpose:
-      "How this install is wired: model provider, appearance, app-lock/password, phone access, data health, and exports. Provider keys stay on this machine.",
+      "Your account settings: profile sections at the top, followed by how this install is wired — model provider, appearance, app-lock/password, phone access, data health, and exports. Provider keys stay on this machine.",
     actions: [
-      "Configure the agent provider, theme/text size/appearance, and agent memory.",
-      "Set or change the app-lock password, sign out everywhere, and copy your phone-access URL when remote mode is on.",
+      "Use the profile navigation at the top to complete Basics, Contact, Education, Achievements, Skills, Experience, and Goals.",
+      "Configure the agent provider, theme/text size/appearance, and agent memory below.",
+      "Set or change the app-lock password with the one On/Off switch, lock this browser now, sign out everywhere, and copy your phone-access URL when remote mode is on.",
       "Export the database/CSV/iCalendar/audit log — reads only, they change nothing.",
     ],
     limits: ["There is no account, email, or password reset — losing the app-lock password means deleting its file as the OS user (see docs/RUNBOOK.md)."],

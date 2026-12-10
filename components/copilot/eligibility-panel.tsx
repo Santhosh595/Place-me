@@ -269,7 +269,7 @@ export function EligibilityPanel() {
             {!settings.data?.activeProviderId && !settings.loading ? (
               <p className="mt-3 text-[11px] leading-relaxed text-ink-3">
                 No AI provider is selected, so Copilot checking is off — the local check above still runs.
-                Add one in Settings → Providers to enable it.
+                Add one in Account settings → Providers to enable it.
               </p>
             ) : null}
             {copilotError ? <div className="mt-3"><FormError>{copilotError}</FormError></div> : null}
