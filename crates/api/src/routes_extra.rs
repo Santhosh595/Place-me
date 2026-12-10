@@ -354,7 +354,7 @@ pub async fn notify_test(
         )
     })?;
 
-    let notify_config = state.config.notify.clone();
+    let notify_config = state.effective_notify();
     let notifier = place_me_notify::all_notifiers(&notify_config)
         .into_iter()
         .find(|n| n.channel() == channel)
@@ -372,7 +372,7 @@ pub async fn notify_test(
         return Err(ApiError::unprocessable(
             "channel",
             format!(
-                "{} is not configured; set its credentials in .env before sending a test",
+                "{} is not configured; add its credentials in Settings → Notifications (or .env) before sending a test",
                 channel.as_str()
             ),
             state.environment,

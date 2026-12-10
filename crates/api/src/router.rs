@@ -207,7 +207,8 @@ pub fn router(state: AppState) -> Router {
         // them. Also declared before "/sources/{id}".
         .route("/sources/quick-start", post(routes_sources::quick_start))
         // Facets for the Opportunities filter bar.
-        .route("/settings/reset-data", post(routes_settings::reset_data))
+        .merge(routes_settings::routes())
+        .nest("/api", routes_settings::routes())
         .route("/opportunities/facets", get(routes_sources::facets))
         // Pipeline screen data: real health, real last-OK, real next run, real
         // collected counts. Mounted under `/api` as well; see the note on `build`.
@@ -670,6 +671,8 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/agent/providers/{id}/models"),
     ("GET", "/agent/settings"),
     ("POST", "/settings/reset-data"),
+    ("GET", "/settings/notifications"),
+    ("POST", "/settings/notifications"),
     ("PUT", "/agent/settings"),
     ("GET", "/agent/usage"),
     ("GET", "/agent/doctor"),

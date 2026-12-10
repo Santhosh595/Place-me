@@ -71,7 +71,7 @@ fn iso_weekday_index(iso: u8) -> u8 {
 }
 
 pub(crate) async fn tick(state: &AppState) -> Result<(), String> {
-    let config = state.config.notify.clone();
+    let config = state.effective_notify();
     if !config.enabled {
         return Ok(());
     }
@@ -107,7 +107,7 @@ pub(crate) async fn deliver_digest(
     state: &AppState,
     digest: &place_me_notify::Digest,
 ) -> Result<Vec<place_me_notify::SendOutcome>, String> {
-    let config = state.config.notify.clone();
+    let config = state.effective_notify();
     let repo = place_me_db::repo_ops::SqliteDeliveryRepo::new(state.pool.clone());
     let ctx = place_me_notify::SendCtx {
         http: state.http.clone(),

@@ -166,6 +166,9 @@ pub async fn run(
     );
     refuse_open_remote(&state, &config)?;
     interrupt_agent_runs(&state).await;
+    if let Some(cfg) = crate::routes_settings::load_sealed_notify(&state).await {
+        state.set_notify(cfg);
+    }
 
     let app = crate::router::router(state).layer(
         // Applied last so it wraps the whole stack, including the fallback.
@@ -195,6 +198,9 @@ pub async fn run_with_worker(
     );
     refuse_open_remote(&state, &config)?;
     interrupt_agent_runs(&state).await;
+    if let Some(cfg) = crate::routes_settings::load_sealed_notify(&state).await {
+        state.set_notify(cfg);
+    }
     if let Ok(persisted) =
         place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone())
             .auto_update()

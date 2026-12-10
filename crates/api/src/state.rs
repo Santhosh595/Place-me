@@ -68,6 +68,11 @@ pub struct AppState {
     /// explicitly cleared — distinct because a persisted origin must be
     /// able to disappear at runtime without editing boot config.
     pub public_origin_override: Arc<std::sync::RwLock<Option<Option<String>>>>,
+    /// Live notification-config override written by Settings → Notifications.
+    /// `None` = no override (boot config rules); `Some(cfg)` = the sealed
+    /// DB settings merged over boot config. Every sender must read
+    /// `effective_notify()` so saves take effect immediately.
+    pub notify_override: Arc<std::sync::RwLock<Option<place_me_core::config::NotifyConfig>>>,
     /// Live phone-setup children (login/install/operator), keyed by phase.
     /// Holding the handles lets a new attempt kill/reap the old child
     /// instead of orphaning it (review I1/I6).
@@ -95,6 +100,7 @@ impl AppState {
             tailscale_bin: None,
             secret_key: place_me_db::secret_box::ephemeral_key().unwrap_or_default(),
             public_origin_override: Arc::new(std::sync::RwLock::new(None)),
+            notify_override: Arc::new(std::sync::RwLock::new(None)),
             phone_children: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
             login_running: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             lock: Arc::new(std::sync::Mutex::new(crate::app_lock::AppLock::default())),
@@ -127,12 +133,20 @@ impl AppState {
         }
         self.data_dir = Some(dir.clone());
         crate::app_lock::reload(&self);
+        // Sealed notification settings are seeded async at boot
+        // (server.rs) because with_data_dir is sync.
         if self.config.public_origin.is_none() {
             if let Some(origin) = crate::phone_setup::read_persisted_origin(&dir) {
                 self.set_public_origin(Some(origin));
             }
         }
         self
+    }
+
+    /// Reads the sealed notification blob (raw stored string), if any.
+    pub async fn pool_pool_sealed_notify(&self) -> Result<Option<String>, place_me_db::DbError> {
+        let repo = place_me_db::repo_preferences::SqlitePreferencesRepo::new(self.pool.clone());
+        Ok(repo.get().await?.notification_settings)
     }
 
     /// The agent repository bound to this state's secret key. Every
@@ -165,6 +179,24 @@ impl AppState {
     pub fn set_public_origin(&self, origin: Option<String>) {
         if let Ok(mut guard) = self.public_origin_override.write() {
             *guard = Some(origin);
+        }
+    }
+
+    /// Effective notification config: Settings override when present,
+    /// else boot config. The one reader every sender must use.
+    pub fn effective_notify(&self) -> place_me_core::config::NotifyConfig {
+        match self.notify_override.read() {
+            Ok(guard) => match &*guard {
+                Some(cfg) => cfg.clone(),
+                None => self.config.notify.clone(),
+            },
+            Err(_) => self.config.notify.clone(),
+        }
+    }
+
+    pub fn set_notify(&self, cfg: place_me_core::config::NotifyConfig) {
+        if let Ok(mut guard) = self.notify_override.write() {
+            *guard = Some(cfg);
         }
     }
 

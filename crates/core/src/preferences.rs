@@ -134,6 +134,11 @@ pub struct Preferences {
     /// one value; `#[serde(default)]` keeps pre-toggle JSON readable.
     #[serde(default)]
     pub auto_update: bool,
+    /// Notification channel settings (Settings → Notifications).
+    /// Stored sealed at rest (see `notification_settings` column); the
+    /// API only ever returns configured/empty state, never values.
+    #[serde(default, skip_serializing)]
+    pub notification_settings: Option<String>,
 }
 
 /// A partial update. Every field optional; `None` means "leave it alone".
@@ -173,6 +178,10 @@ pub struct PreferencesPatch {
     pub color_mode: Option<Option<ColorMode>>,
     #[serde(default)]
     pub auto_update: Option<bool>,
+    /// Sealed JSON blob for notification channels; write-only from the
+    /// client (sealed server-side). `Some("")` clears it.
+    #[serde(default)]
+    pub notification_settings: Option<String>,
     #[serde(
         default,
         rename = "accent",

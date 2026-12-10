@@ -65,7 +65,7 @@ impl SqlitePreferencesRepo {
         let row = sqlx::query(
             "SELECT user_id, schema_version, template, theme_id, custom_themes,
                     dashboard_views, active_view, sidebar_config, motion,
-                    color_mode, accent, auto_update
+                    color_mode, accent, auto_update, notification_settings
                FROM user_preferences WHERE user_id = ?",
         )
         .bind(USER_ID)
@@ -79,7 +79,7 @@ impl SqlitePreferencesRepo {
                 let r = sqlx::query(
                     "SELECT user_id, schema_version, template, theme_id, custom_themes,
                             dashboard_views, active_view, sidebar_config, motion,
-                            color_mode, accent, auto_update
+                            color_mode, accent, auto_update, notification_settings
                        FROM user_preferences WHERE user_id = ?",
                 )
                 .bind(USER_ID)
@@ -117,7 +117,7 @@ impl SqlitePreferencesRepo {
         let row = sqlx::query(
             "SELECT user_id, schema_version, template, theme_id, custom_themes,
                     dashboard_views, active_view, sidebar_config, motion,
-                    color_mode, accent, auto_update
+                    color_mode, accent, auto_update, notification_settings
                FROM user_preferences WHERE user_id = ?",
         )
         .bind(USER_ID)
@@ -200,6 +200,11 @@ impl SqlitePreferencesRepo {
                 None => current.accent.clone(),
             },
             auto_update: patch.auto_update.unwrap_or(current.auto_update),
+            notification_settings: match &patch.notification_settings {
+                Some(v) if v.trim().is_empty() => None,
+                Some(v) => Some(v.clone()),
+                None => current.notification_settings.clone(),
+            },
         };
 
         // Checked against the *merged* custom themes, so a PUT that points at a
@@ -221,8 +226,8 @@ impl SqlitePreferencesRepo {
             "INSERT INTO user_preferences (
                  user_id, schema_version, template, theme_id, custom_themes,
                  dashboard_views, active_view, sidebar_config, motion,
-                 color_mode, accent, auto_update, created_at, updated_at
-             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                 color_mode, accent, auto_update, notification_settings, created_at, updated_at
+             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
              ON CONFLICT (user_id) DO UPDATE SET
                  schema_version = excluded.schema_version,
                  template = excluded.template,
@@ -235,6 +240,7 @@ impl SqlitePreferencesRepo {
                  color_mode = excluded.color_mode,
                  accent = excluded.accent,
                  auto_update = excluded.auto_update,
+                 notification_settings = excluded.notification_settings,
                  updated_at = excluded.updated_at",
         )
         .bind(&next.user_id)
@@ -249,6 +255,7 @@ impl SqlitePreferencesRepo {
         .bind(next.color_mode.map(|m| m.as_str()))
         .bind(next.accent.as_deref())
         .bind(i64::from(next.auto_update))
+        .bind(next.notification_settings.as_deref())
         .bind(to_wire(chrono::Utc::now()))
         .bind(to_wire(chrono::Utc::now()))
         .execute(&mut *tx)
@@ -296,6 +303,7 @@ fn map(row: &SqliteRow) -> Preferences {
         color_mode: opt_string(row, "color_mode").and_then(|s| ColorMode::parse(&s)),
         accent: opt_string(row, "accent"),
         auto_update: int(row, "auto_update") != 0,
+        notification_settings: opt_string(row, "notification_settings"),
     }
 }
 
@@ -314,6 +322,7 @@ fn default_preferences() -> Preferences {
         sidebar_config: serde_json::Map::new(),
         motion: Motion::Full,
         auto_update: false,
+        notification_settings: None,
     }
 }
 

@@ -16,6 +16,30 @@ export const miscEndpoints = {
     return raw;
   },
 
+  notificationStatus: () =>
+    request<{ enabled: boolean; channels: Record<string, boolean>; fromSet: boolean }>(
+      "/settings/notifications",
+    ),
+
+  setNotifications: (input: {
+    enabled: boolean;
+    telegramBotToken?: string;
+    telegramChatId?: string;
+    discordWebhook?: string;
+    ntfyUrl?: string;
+    ntfyTopic?: string;
+    smtpHost?: string;
+    smtpPort?: number;
+    smtpUsername?: string;
+    smtpPassword?: string;
+    smtpFrom?: string;
+    notifyEmail?: string;
+  }) =>
+    request<{ enabled: boolean; channels: Record<string, boolean> }>("/settings/notifications", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
   resetData: (confirmation: string) =>
     request<{ reset: boolean; deletedRows: number }>("/settings/reset-data", {
       method: "POST",

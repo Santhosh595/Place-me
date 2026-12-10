@@ -11,6 +11,7 @@ import { MemoryPanel } from "@/components/settings/memory-panel";
 import { SecurityPanel } from "@/components/settings/security-panel";
 import { NotepadSettings } from "@/components/settings/notepad-settings";
 import { ResetDataPanel } from "@/components/settings/reset-data";
+import { NotificationsPanel } from "@/components/settings/notifications-panel";
 import {
   Badge,
   Button,
@@ -73,6 +74,7 @@ export function SystemSettingsPanel() {
           ["appearance", "Appearance"],
           ["memory", "Memory"],
           ["security", "Security"],
+          ["notifications", "Notifications"],
           ["runtime", "Runtime"],
           ["exports", "Exports"],
         ].map(([id, label]) => (
@@ -86,8 +88,8 @@ export function SystemSettingsPanel() {
         ))}
       </nav>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+      <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Reveal>
             <Panel id="settings-provider">
               <PanelHead
@@ -219,7 +221,7 @@ export function SystemSettingsPanel() {
           </Reveal>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4">
           <Reveal delay={0.04}>
             <Panel id="settings-theme">
               <PanelHead label="Theme" />
@@ -247,6 +249,7 @@ export function SystemSettingsPanel() {
             <NotepadSettings />
             <ResetDataPanel />
             <SecurityPanel />
+            <NotificationsPanel />
           </Reveal>
 
           <Reveal delay={0.08}>

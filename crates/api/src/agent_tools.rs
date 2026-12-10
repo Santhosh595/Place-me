@@ -834,9 +834,9 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 "channel": reminder.channel.as_str(),
                 "status": reminder.status.as_str(),
                 "detail": if reminder.channel == Channel::Email {
-                    if state.config.notify.enabled
-                        && state.config.notify.smtp_host.is_some()
-                        && state.config.notify.notify_email.is_some()
+                    if state.effective_notify().enabled
+                        && state.effective_notify().smtp_host.is_some()
+                        && state.effective_notify().notify_email.is_some()
                     {
                         "queued; the worker sends it when it is due"
                     } else {
