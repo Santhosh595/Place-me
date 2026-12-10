@@ -244,6 +244,10 @@ export default function CopilotPage() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // Desktop default: history column visible (set after mount to avoid hydration mismatch).
+  useEffect(() => {
+    if (window.innerWidth >= 1024) setHistoryOpen(true);
+  }, []);
   const [accessOpen, setAccessOpen] = useState(true);
   const composer = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
@@ -588,7 +592,7 @@ export default function CopilotPage() {
               animate={{ x: 0 }}
               exit={{ x: -300 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed left-0 top-0 z-40 flex h-[100dvh] w-[300px] max-w-[85vw] flex-col border-r border-line bg-surface shadow-[24px_0_60px_rgba(0,0,0,0.35)]"
+              className="fixed left-0 top-0 z-40 flex h-[100dvh] w-[300px] max-w-[85vw] flex-col border-r border-line bg-surface shadow-[24px_0_60px_rgba(0,0,0,0.35)] lg:static lg:h-auto lg:w-[280px] lg:max-w-none lg:shrink-0 lg:shadow-none lg:z-auto"
             >
               <div className="flex h-12 items-center justify-between border-b border-line px-4">
                 <span className="gutter">Chat history</span>
@@ -671,7 +675,7 @@ export default function CopilotPage() {
               onClick={() => setHistoryOpen((v) => !v)}
               aria-expanded={historyOpen}
               aria-label="Chat history"
-              title="Chat history"
+              title="Chat history (left panel)"
               className="grid h-7 w-7 place-items-center rounded-md text-ink-3 hover:bg-white/5 hover:text-ink"
             >
               <List size={13} />
