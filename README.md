@@ -7,7 +7,7 @@
 Opportunities · Deterministic scam checks · Applications · Deadlines · Documents · Resume · Learning plan
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](#)
+[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](#)
 ![Rust](https://img.shields.io/badge/rust-1.82%2B-orange.svg)
 ![Node.js](https://img.shields.io/badge/node-20%20LTS-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)
@@ -37,6 +37,7 @@ configure a provider and grant consent.
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Configuration](#configuration)
+- [Backup (Google Drive, optional)](#backup-google-drive-optional)
 - [Phone access (optional)](#phone-access-optional)
 - [Data & privacy](#data--privacy)
 - [Updating](#updating)
@@ -208,13 +209,18 @@ a port.
 
 | Area | What it does |
 | --- | --- |
-| **Settings** | Theme, accent, background, font, radius, **text size**, grid/grain, provider setup, phone access, notifications, **Google Drive backup**, **MCP server status + copyable connector configs** |
-| **Copilot / Doctor** | Agent console and deterministic diagnostics; live model calls require a provider you configure |
+| **Settings** | Theme, accent, background, font, radius, **text size**, grid/grain, **custom wallpaper library + glass controls**, provider setup, phone access, notifications, **Google Drive backup**, **MCP server status + copyable connector configs** |
+| **Copilot / Doctor** | Agent console and deterministic diagnostics; left chat-history panel, right Access rail that auto-hides on interaction; live model calls require a provider you configure |
 | **Updates** | Current commit, available commits, and optional in-app apply |
 
 > The **text-size** setting has four steps (Compact, Standard, Large, Extra
 > large), applied before paint through `--text-scale`. It scales type only —
 > spacing and layout stay put.
+>
+> **Appearance Studio** also carries a wallpaper layer: built-in gradients or
+> your own uploads (downscaled, saved as a selectable/deletable library),
+> with fit/position, dim, glass opacity/blur, and optional borders/shadows.
+> Everything persists locally and resets with the panel — no layout changes.
 
 ### Connectors at a glance
 
@@ -276,6 +282,13 @@ restart, publish only `POST /mcp` at a public HTTPS URL (Cloudflare Tunnel or
 ngrok to the backend port; never `tailscale funnel` the whole app), then add
 the connector URL with that bearer token. Unset token → `/mcp` answers 503
 (disabled).
+
+**Settings → MCP** shows all of this in-app: on/off state, the exact endpoint
+URL, the 12 tool names, and copyable stdio/HTTP configs. The token value is
+never displayed — snippets use `Bearer <your PLACE_ME_MCP_TOKEN>`. With no
+public HTTPS origin configured, the panel says so plainly (publish one under
+Settings → Phone access first) instead of offering a loopback URL a cloud
+service cannot use.
 
 ## How it works
 
@@ -393,8 +406,15 @@ lost-phone steps, and troubleshooting:
 - **Agent prompts** hide your name, college, emails, phone numbers, and
   profile links by default. “Share personal details” in Settings is the only
   way to send them; skills, goals, and counts stay available.
+- **Cloud backups are app-scoped.** The Drive grant is `drive.appdata` only
+  (the “Place Me Backups” folder this app created — nothing else in your
+  Drive), uploads are passphrase-encrypted before they leave the machine,
+  and the refresh token is sealed like provider keys. Disconnecting in
+  Settings forgets it locally; revoke the grant in your Google account to
+  cut it off entirely.
 - **No telemetry.** Outbound requests are limited to enabled connectors,
-  configured model providers, and notification channels.
+  configured model providers, notification channels, and — only after you
+  connect it — Google Drive backup endpoints.
 
 ## Updating
 
@@ -417,11 +437,20 @@ page shows the current commit and what's available. In-app apply stays off
 unless started with `PLACE_ME_SELF_UPDATE=1`; automatic updates stay off
 unless you opt in with the Updates-page toggle or `PLACE_ME_AUTO_UPDATE=1` + a cron/systemd timer. Default: off.
 
+**Restore** (the other half of the same discipline) is `./restore.sh
+<staging-dir>` / `restore.ps1`: it stops the stack, keeps timestamped
+`.pre-restore` copies of the current database and `secret.key`, deletes the
+old WAL/SHM sidecars, swaps in the staged files from Settings → Backup, and
+restarts — restarting the previous stack if anything fails midway.
+
 ## Development & verification
 
 ```bash
 cargo xtask verify    # fmt + clippy -D warnings + Rust tests (what CI runs)
 npm run typecheck
+npx eslint app components lib tests/unit
+npm run test:unit     # 32 tests, incl. Backup/MCP panel coverage
+npm run check:wire-contract   # 13 audited shapes vs the Rust contract
 npm run build         # includes the no-mock gate
 ```
 
@@ -465,7 +494,8 @@ place-me/
 ├── tests/                # Browser smoke test
 ├── install.sh / install.ps1
 ├── run.sh / run.ps1
-└── update.sh / update.ps1
+├── update.sh / update.ps1
+└── restore.sh / restore.ps1   # apply a staged backup (Settings → Backup)
 ```
 
 ## Documentation
@@ -535,8 +565,22 @@ contributors.
   management, no password recovery beyond deleting `app-lock.json`.
 - **Scanned-PDF OCR** needs Tesseract + Poppler on `PATH` (not bundled).
 - **Windows installer** has not been exercised end-to-end on a Windows machine
-  here (CI compiles the native binary; the PowerShell launcher/updater are
-  code-reviewed). Linux is the exercised desktop path.
+  here (CI compiles the native binary; the PowerShell launcher/updater/restore
+  scripts are code-reviewed mirrors of the exercised shell versions). Linux
+  is the exercised desktop path.
+- **Google Drive backup** needs a one-time Google Cloud Console client
+  (free, ~3 minutes — the Settings panel walks through it). Automatic
+  cadence marks a backup *due*; the upload itself still needs your
+  passphrase typed in Settings, because the passphrase is never stored.
+  The live Google round-trip (connect → upload → download) requires real
+  credentials and was verified against mocked Drive responses plus a full
+  local pack→encrypt→stage→swap→restart run; create your client and try
+  **Back up now** once to close that loop on your account.
+- **Release binaries** are built by the tag-driven Release workflow
+  (Linux/Windows/macOS CLI + source tarball + SHA256SUMS). If a release run
+  fails with zero steps executed and no runner assigned, that is the GitHub
+  account’s billing/spending limit, not the code — fix Billing & plans,
+  then re-run the tag.
 
 ## License
 
