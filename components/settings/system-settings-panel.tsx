@@ -12,6 +12,8 @@ import { SecurityPanel } from "@/components/settings/security-panel";
 import { NotepadSettings } from "@/components/settings/notepad-settings";
 import { ResetDataPanel } from "@/components/settings/reset-data";
 import { NotificationsPanel } from "@/components/settings/notifications-panel";
+import { BackupPanel } from "@/components/settings/backup-panel";
+import { McpPanel } from "@/components/settings/mcp-panel";
 import {
   Badge,
   Button,
@@ -75,6 +77,8 @@ export function SystemSettingsPanel() {
           ["memory", "Memory"],
           ["security", "Security"],
           ["notifications", "Notifications"],
+          ["backup", "Backup"],
+          ["mcp", "MCP"],
           ["runtime", "Runtime"],
           ["exports", "Exports"],
         ].map(([id, label]) => (
@@ -250,6 +254,8 @@ export function SystemSettingsPanel() {
             <ResetDataPanel />
             <SecurityPanel />
             <NotificationsPanel />
+            <BackupPanel />
+            <McpPanel />
           </Reveal>
 
           <Reveal delay={0.08}>

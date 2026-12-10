@@ -3,7 +3,15 @@
  * `lib/api.ts` composes these groups into the public `api` object.
  */
 
-import type { AgentRun, ImportReport, OfferAnalysis, ProviderModels } from "./types";
+import type {
+  AgentRun,
+  BackupStatus,
+  DriveBackupFile,
+  ImportReport,
+  McpStatus,
+  OfferAnalysis,
+  ProviderModels,
+} from "./types";
 import { request } from "./transport";
 
 export const miscEndpoints = {
@@ -45,6 +53,56 @@ export const miscEndpoints = {
       method: "POST",
       body: JSON.stringify({ confirmation }),
     }),
+
+  // --- Settings → Backup (Google Drive) ---
+  backupStatus: () => request<BackupStatus>("/settings/backup"),
+
+  saveBackupSettings: (input: {
+    googleClientId?: string | null;
+    googleClientSecret?: string | null;
+    cadence?: string;
+  }) =>
+    request<BackupStatus>("/settings/backup", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  backupConnectUrl: () => request<{ url: string }>("/settings/backup/connect"),
+
+  backupDisconnect: () => request<BackupStatus>("/settings/backup/disconnect", { method: "POST" }),
+
+  backupNow: (passphrase: string) =>
+    request<{ ok: boolean; file: string; bytes: number; at: string }>("/settings/backup/now", {
+      method: "POST",
+      body: JSON.stringify({ passphrase }),
+    }),
+
+  backupList: () => request<{ files: DriveBackupFile[] }>("/settings/backup/list"),
+
+  backupDownloadUrl: (id: string) => `/api/settings/backup/download/${encodeURIComponent(id)}`,
+
+  stageBackupRestore: (fileId: string, passphrase: string) =>
+    request<{ staged: boolean; createdAt: string; appVersion: string; files: string[] }>(
+      "/settings/backup/restore",
+      { method: "POST", body: JSON.stringify({ fileId, passphrase }) },
+    ),
+
+  stageBackupRestoreFile: async (file: File, passphrase: string) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return request<{ staged: boolean; createdAt: string; appVersion: string; files: string[] }>(
+      `/settings/backup/restore-file?passphrase=${encodeURIComponent(passphrase)}`,
+      { method: "POST", body: bytes as unknown as BodyInit },
+    );
+  },
+
+  applyBackupRestore: (confirmation: string) =>
+    request<{ started: boolean; runId: string; message: string }>(
+      "/settings/backup/restore/apply",
+      { method: "POST", body: JSON.stringify({ confirmation }) },
+    ),
+
+  // --- Settings → MCP ---
+  mcpStatus: () => request<McpStatus>("/settings/mcp"),
 
   doctorChat: (messages: { role: "user" | "assistant"; content: string }[]) =>
     request<AgentRun>("/agent/doctor/chat", {

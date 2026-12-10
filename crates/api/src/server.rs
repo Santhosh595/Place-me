@@ -169,6 +169,9 @@ pub async fn run(
     if let Some(cfg) = crate::routes_settings::load_sealed_notify(&state).await {
         state.set_notify(cfg);
     }
+    if let Some(settings) = crate::routes_backup::load_sealed_backup(&state).await {
+        state.set_backup(settings);
+    }
 
     let app = crate::router::router(state).layer(
         // Applied last so it wraps the whole stack, including the fallback.
@@ -201,6 +204,9 @@ pub async fn run_with_worker(
     if let Some(cfg) = crate::routes_settings::load_sealed_notify(&state).await {
         state.set_notify(cfg);
     }
+    if let Some(settings) = crate::routes_backup::load_sealed_backup(&state).await {
+        state.set_backup(settings);
+    }
     if let Ok(persisted) =
         place_me_db::repo_preferences::SqlitePreferencesRepo::new(state.pool.clone())
             .auto_update()
@@ -216,6 +222,7 @@ pub async fn run_with_worker(
     let scheduler_state = state.clone();
     let digest_scheduler_state = state.clone();
     let update_scheduler_state = state.clone();
+    let backup_scheduler_state = state.clone();
     let app = crate::router::router(state).layer(
         tower_http::compression::CompressionLayer::new()
             .br(true)
@@ -257,6 +264,13 @@ pub async fn run_with_worker(
         })
     };
 
+    let backup_scheduler_task = {
+        let rx = tx.subscribe();
+        tokio::spawn(async move {
+            crate::backup_scheduler::run(backup_scheduler_state, rx).await;
+        })
+    };
+
     let server = tokio::spawn({
         let rx = tx.subscribe();
         async move { serve(app, addr, shutdown_rx(rx)).await }
@@ -285,6 +299,11 @@ pub async fn run_with_worker(
     let _ = tokio::time::timeout(
         std::time::Duration::from_secs(SHUTDOWN_GRACE_SECS),
         update_scheduler_task,
+    )
+    .await;
+    let _ = tokio::time::timeout(
+        std::time::Duration::from_secs(SHUTDOWN_GRACE_SECS),
+        backup_scheduler_task,
     )
     .await;
 

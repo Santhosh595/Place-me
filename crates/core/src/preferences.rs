@@ -139,6 +139,12 @@ pub struct Preferences {
     /// API only ever returns configured/empty state, never values.
     #[serde(default, skip_serializing)]
     pub notification_settings: Option<String>,
+    /// Cloud backup settings (Settings → Backup). Sealed like the
+    /// notification blob for the same reason: it holds a Google refresh
+    /// token. Never serialised; `/settings/backup` answers derived
+    /// state only.
+    #[serde(default, skip_serializing)]
+    pub backup_settings: Option<String>,
 }
 
 /// A partial update. Every field optional; `None` means "leave it alone".
@@ -182,6 +188,10 @@ pub struct PreferencesPatch {
     /// client (sealed server-side). `Some("")` clears it.
     #[serde(default)]
     pub notification_settings: Option<String>,
+    /// Sealed JSON blob for cloud backup settings; same contract as
+    /// `notification_settings`. Only ever written by the backup routes.
+    #[serde(default)]
+    pub backup_settings: Option<String>,
     #[serde(
         default,
         rename = "accent",

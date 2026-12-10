@@ -52,6 +52,29 @@ impl SqlitePreferencesRepo {
         Ok(())
     }
 
+    /// The sealed cloud-backup blob (raw stored string), if configured.
+    /// Read-modify-write of the *decoded* settings happens in the API
+    /// layer, which owns the sealing key; this is the stored form.
+    pub async fn backup_settings_sealed(&self) -> Result<Option<String>> {
+        let row = sqlx::query("SELECT backup_settings FROM user_preferences WHERE user_id = ?")
+            .bind(USER_ID)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.and_then(|r| opt_string(&r, "backup_settings")))
+    }
+
+    /// Persists the sealed cloud-backup blob. `None` clears it (the
+    /// disconnect path). Goes through `update` so the read-modify-write
+    /// stays in one transaction and `updated_at` moves with it.
+    pub async fn set_backup_settings_sealed(&self, sealed: Option<&str>) -> Result<()> {
+        self.update(&PreferencesPatch {
+            backup_settings: Some(sealed.unwrap_or("").to_string()),
+            ..Default::default()
+        })
+        .await?;
+        Ok(())
+    }
+
     pub fn new(pool: sqlx::SqlitePool) -> Self {
         Self { pool }
     }
@@ -65,7 +88,7 @@ impl SqlitePreferencesRepo {
         let row = sqlx::query(
             "SELECT user_id, schema_version, template, theme_id, custom_themes,
                     dashboard_views, active_view, sidebar_config, motion,
-                    color_mode, accent, auto_update, notification_settings
+                    color_mode, accent, auto_update, notification_settings, backup_settings
                FROM user_preferences WHERE user_id = ?",
         )
         .bind(USER_ID)
@@ -79,7 +102,7 @@ impl SqlitePreferencesRepo {
                 let r = sqlx::query(
                     "SELECT user_id, schema_version, template, theme_id, custom_themes,
                             dashboard_views, active_view, sidebar_config, motion,
-                            color_mode, accent, auto_update, notification_settings
+                            color_mode, accent, auto_update, notification_settings, backup_settings
                        FROM user_preferences WHERE user_id = ?",
                 )
                 .bind(USER_ID)
@@ -117,7 +140,7 @@ impl SqlitePreferencesRepo {
         let row = sqlx::query(
             "SELECT user_id, schema_version, template, theme_id, custom_themes,
                     dashboard_views, active_view, sidebar_config, motion,
-                    color_mode, accent, auto_update, notification_settings
+                    color_mode, accent, auto_update, notification_settings, backup_settings
                FROM user_preferences WHERE user_id = ?",
         )
         .bind(USER_ID)
@@ -205,6 +228,11 @@ impl SqlitePreferencesRepo {
                 Some(v) => Some(v.clone()),
                 None => current.notification_settings.clone(),
             },
+            backup_settings: match &patch.backup_settings {
+                Some(v) if v.trim().is_empty() => None,
+                Some(v) => Some(v.clone()),
+                None => current.backup_settings.clone(),
+            },
         };
 
         // Checked against the *merged* custom themes, so a PUT that points at a
@@ -226,8 +254,9 @@ impl SqlitePreferencesRepo {
             "INSERT INTO user_preferences (
                  user_id, schema_version, template, theme_id, custom_themes,
                  dashboard_views, active_view, sidebar_config, motion,
-                 color_mode, accent, auto_update, notification_settings, created_at, updated_at
-             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                 color_mode, accent, auto_update, notification_settings,
+                 backup_settings, created_at, updated_at
+             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
              ON CONFLICT (user_id) DO UPDATE SET
                  schema_version = excluded.schema_version,
                  template = excluded.template,
@@ -241,6 +270,7 @@ impl SqlitePreferencesRepo {
                  accent = excluded.accent,
                  auto_update = excluded.auto_update,
                  notification_settings = excluded.notification_settings,
+                 backup_settings = excluded.backup_settings,
                  updated_at = excluded.updated_at",
         )
         .bind(&next.user_id)
@@ -256,6 +286,7 @@ impl SqlitePreferencesRepo {
         .bind(next.accent.as_deref())
         .bind(i64::from(next.auto_update))
         .bind(next.notification_settings.as_deref())
+        .bind(next.backup_settings.as_deref())
         .bind(to_wire(chrono::Utc::now()))
         .bind(to_wire(chrono::Utc::now()))
         .execute(&mut *tx)
@@ -304,6 +335,7 @@ fn map(row: &SqliteRow) -> Preferences {
         accent: opt_string(row, "accent"),
         auto_update: int(row, "auto_update") != 0,
         notification_settings: opt_string(row, "notification_settings"),
+        backup_settings: opt_string(row, "backup_settings"),
     }
 }
 
@@ -323,6 +355,7 @@ fn default_preferences() -> Preferences {
         motion: Motion::Full,
         auto_update: false,
         notification_settings: None,
+        backup_settings: None,
     }
 }
 
@@ -527,6 +560,38 @@ mod tests {
         .await
         .expect("update");
         assert_eq!(r.get().await.expect("get").motion, Motion::Reduced);
+    }
+
+    #[tokio::test]
+    async fn backup_settings_blob_round_trips_and_clears() {
+        let r = repo().await;
+        assert_eq!(
+            r.backup_settings_sealed().await.expect("read"),
+            None,
+            "a fresh install has no backup settings"
+        );
+
+        r.set_backup_settings_sealed(Some("enc:v1:abc"))
+            .await
+            .expect("set");
+        assert_eq!(
+            r.backup_settings_sealed().await.expect("reread"),
+            Some("enc:v1:abc".to_string())
+        );
+        // A normal preferences patch must not disturb the sealed blob.
+        r.update(&PreferencesPatch {
+            theme_id: Some("ocean".into()),
+            ..Default::default()
+        })
+        .await
+        .expect("patch");
+        assert_eq!(
+            r.backup_settings_sealed().await.expect("after patch"),
+            Some("enc:v1:abc".to_string())
+        );
+
+        r.set_backup_settings_sealed(None).await.expect("clear");
+        assert_eq!(r.backup_settings_sealed().await.expect("cleared"), None);
     }
 
     #[tokio::test]

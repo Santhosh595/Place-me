@@ -24,6 +24,7 @@
 
 pub mod agent;
 pub mod apps;
+pub mod backup;
 pub mod clock;
 pub mod college;
 pub mod config;

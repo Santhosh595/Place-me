@@ -209,6 +209,16 @@ pub fn router(state: AppState) -> Router {
         // Facets for the Opportunities filter bar.
         .merge(routes_settings::routes())
         .nest("/api", routes_settings::routes())
+        // Settings → Backup (Google Drive) and Settings → MCP status.
+        // Same dual mounting: the browser arrives through Next's `/api`
+        // proxy, direct API clients use the bare path.
+        .merge(crate::routes_backup::routes())
+        .nest("/api", crate::routes_backup::routes())
+        .route("/settings/mcp", get(crate::routes_mcp_status::mcp_status))
+        .route(
+            "/api/settings/mcp",
+            get(crate::routes_mcp_status::mcp_status),
+        )
         .route("/opportunities/facets", get(routes_sources::facets))
         // Pipeline screen data: real health, real last-OK, real next run, real
         // collected counts. Mounted under `/api` as well; see the note on `build`.
@@ -673,6 +683,19 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/settings/reset-data"),
     ("GET", "/settings/notifications"),
     ("POST", "/settings/notifications"),
+    // Settings → Backup (Google Drive) and Settings → MCP.
+    ("GET", "/settings/backup"),
+    ("POST", "/settings/backup"),
+    ("GET", "/settings/backup/connect"),
+    ("GET", "/settings/backup/callback"),
+    ("POST", "/settings/backup/disconnect"),
+    ("POST", "/settings/backup/now"),
+    ("GET", "/settings/backup/list"),
+    ("GET", "/settings/backup/download/{id}"),
+    ("POST", "/settings/backup/restore"),
+    ("POST", "/settings/backup/restore/apply"),
+    ("POST", "/settings/backup/restore-file"),
+    ("GET", "/settings/mcp"),
     ("PUT", "/agent/settings"),
     ("GET", "/agent/usage"),
     ("GET", "/agent/doctor"),

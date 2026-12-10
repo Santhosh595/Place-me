@@ -130,6 +130,12 @@ pub async fn security_headers(
 fn request_timeout(path: &str) -> Duration {
     if path.starts_with("/agent/") || path.starts_with("/api/agent/") {
         AGENT_REQUEST_TIMEOUT
+    } else if path.contains("/settings/backup/") {
+        // Drive uploads/downloads and bundle verification are bounded by
+        // the Drive client timeouts (120s connect/read, 480s total for
+        // transfers); this is the outer net so a stuck Google endpoint
+        // cannot hold the request (and the backup semaphore) forever.
+        Duration::from_secs(600)
     } else {
         REQUEST_TIMEOUT
     }

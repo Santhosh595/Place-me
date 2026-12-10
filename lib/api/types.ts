@@ -277,6 +277,43 @@ export type ApplicationHistoryEntry = {
 
 export type ApplicationView = Application;
 
+/** Settings → Backup derived state. No credential values, ever. */
+export type BackupStatus = {
+  hasCredentials: boolean;
+  connected: boolean;
+  accountEmail: string | null;
+  cadence: string;
+  lastBackupAt: string | null;
+  lastBackupFile: string | null;
+  lastError: string | null;
+  pendingRestore: {
+    file: string;
+    createdAt: string;
+    appVersion: string;
+    stagedAt: string;
+  } | null;
+};
+
+export type DriveBackupFile = {
+  id: string;
+  name: string;
+  createdAt: string | null;
+  size: number | null;
+};
+
+/** Settings → MCP derived facts. The token value is never included. */
+export type McpStatus = {
+  enabled: boolean;
+  publicOrigin: string | null;
+  endpointUrl: string;
+  localEndpointUrl: string;
+  toolCount: number;
+  tools: string[];
+  stdioConfig: unknown;
+  httpConfig: unknown;
+  authHeaderExample: string;
+};
+
 export type Application = {
   id: string;
   opportunityId: string | null;

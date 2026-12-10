@@ -89,3 +89,12 @@ bearer token.
 Notes on the HTTP transport: `POST` carries one JSON-RPC message; notifications
 get `202` with no body; `GET` gets `405` (no SSE stream is offered — that is
 final, not a bug); `DELETE` gets `200` (stateless, nothing to delete).
+
+## Settings → MCP (the in-app surface)
+
+Open **Settings → MCP** to see whether the endpoint is on, the exact
+endpoint URL for cloud connectors, and copyable configs (stdio and HTTP).
+It never shows the token value — snippets use
+`Bearer <your PLACE_ME_MCP_TOKEN>`. When no public HTTPS origin is
+configured it says so plainly instead of offering a loopback URL a cloud
+service cannot use; publish one under **Settings → Phone access** first.

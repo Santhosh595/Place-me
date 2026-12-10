@@ -208,7 +208,7 @@ a port.
 
 | Area | What it does |
 | --- | --- |
-| **Settings** | Theme, accent, background, font, radius, **text size**, grid/grain, provider setup, phone access |
+| **Settings** | Theme, accent, background, font, radius, **text size**, grid/grain, provider setup, phone access, notifications, **Google Drive backup**, **MCP server status + copyable connector configs** |
 | **Copilot / Doctor** | Agent console and deterministic diagnostics; live model calls require a provider you configure |
 | **Updates** | Current commit, available commits, and optional in-app apply |
 
@@ -342,6 +342,26 @@ from Settings → Notifications, or `POST /api/notify/test` with
 `{"channel":"ntfy"}`. Deliveries are recorded under `/api/deliveries`.
 Choose an unguessable topic: public ntfy servers treat the topic name as
 the address. For private delivery, point `NTFY_URL` at your own ntfy server.
+
+## Backup (Google Drive, optional)
+
+Settings → **Backup** keeps an encrypted copy of your database and `secret.key`
+in a “Place Me Backups” folder in your own Google Drive. The bundle is
+encrypted with a passphrase you choose (never stored), so the Drive copy is
+useless to anyone who finds it without it. One-time setup: create a free
+“Desktop app” OAuth client in Google Cloud Console (the panel walks through
+it), paste the Client ID + Secret, then click **Connect Google Drive** and
+sign in — Google needs every app to register its own client, so there is no
+generic sign-in button to borrow. After that: **Back up now** whenever you
+like, with a weekly/monthly cadence marker for when one is due. The five
+newest backups are kept; older ones are pruned.
+
+On a new machine: install Place Me, connect the same Drive, pick the newest
+backup, enter the passphrase to verify + stage it, then **Apply restore** —
+the app stops, backs up whatever database is there, swaps in the staged one,
+and restarts. A `.pmbak` file downloaded earlier (or carried on USB) restores
+the same way. Losing the passphrase means losing the backup: there is no
+recovery by design.
 
 ## Phone access (optional)
 

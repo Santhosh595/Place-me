@@ -82,6 +82,22 @@ pub struct AppState {
     /// reap/timeout. Separate from the child map so the second-click
     /// check never races handle registration.
     pub login_running: Arc<std::sync::atomic::AtomicBool>,
+    /// Live cloud-backup settings (Settings → Backup), decoded from the
+    /// sealed DB blob at boot and after every save, so the scheduler
+    /// and the status endpoint never re-read SQLite. `None` = never
+    /// configured (same meaning as an absent blob).
+    pub backup_override: Arc<std::sync::RwLock<Option<place_me_core::backup::BackupSettings>>>,
+    /// Short-lived Google access token minted from the refresh token.
+    /// Memory only, with its expiry: an access token lives about an
+    /// hour, so persisting it would only ever re-read an expired value.
+    pub google_access: Arc<std::sync::Mutex<Option<(String, i64)>>>,
+    /// Semaphore held while a cloud backup upload runs, so a manual
+    /// click and the scheduler tick cannot both upload at once.
+    pub backup_running: Arc<tokio::sync::Semaphore>,
+    /// Single-use OAuth `state` values for an in-flight Google sign-in.
+    /// A set is enough: the value is random, expires with the pool, and
+    /// is consumed on the callback.
+    pub oauth_states: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
 }
 
 impl AppState {
@@ -103,6 +119,10 @@ impl AppState {
             notify_override: Arc::new(std::sync::RwLock::new(None)),
             phone_children: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
             login_running: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            backup_override: Arc::new(std::sync::RwLock::new(None)),
+            google_access: Arc::new(std::sync::Mutex::new(None)),
+            backup_running: Arc::new(tokio::sync::Semaphore::new(1)),
+            oauth_states: Arc::new(std::sync::Mutex::new(std::collections::HashSet::new())),
             lock: Arc::new(std::sync::Mutex::new(crate::app_lock::AppLock::default())),
             auto_update: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             self_update: Arc::new(std::sync::atomic::AtomicBool::new(
@@ -147,6 +167,23 @@ impl AppState {
     pub async fn pool_pool_sealed_notify(&self) -> Result<Option<String>, place_me_db::DbError> {
         let repo = place_me_db::repo_preferences::SqlitePreferencesRepo::new(self.pool.clone());
         Ok(repo.get().await?.notification_settings)
+    }
+
+    /// Live cloud-backup settings: the in-memory decoded copy when
+    /// seeded, else the defaults (never configured). Every backup
+    /// reader goes through here so a save applies immediately, in this
+    /// process, without a restart.
+    pub fn effective_backup(&self) -> place_me_core::backup::BackupSettings {
+        match self.backup_override.read() {
+            Ok(guard) => guard.clone().unwrap_or_default(),
+            Err(_) => place_me_core::backup::BackupSettings::default(),
+        }
+    }
+
+    pub fn set_backup(&self, settings: place_me_core::backup::BackupSettings) {
+        if let Ok(mut guard) = self.backup_override.write() {
+            *guard = Some(settings);
+        }
     }
 
     /// The agent repository bound to this state's secret key. Every

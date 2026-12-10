@@ -111,7 +111,19 @@ pub async fn require_api_key(
 ///
 /// Liveness, readiness, and the app-lock status used by the shell before login.
 fn is_public_path(path: &str) -> bool {
-    matches!(path, "/health" | "/ready" | "/auth/status" | "/auth/login")
+    matches!(
+        path,
+        "/health"
+            | "/ready"
+            | "/auth/status"
+            | "/auth/login"
+            // Google redirects the browser here after sign-in; the
+            // handler consumes a single-use `state` and requires saved
+            // client credentials before exchanging anything, so this
+            // path carries no data and cannot be used to reach any.
+            | "/settings/backup/callback"
+            | "/api/settings/backup/callback"
+    )
 }
 
 /// The effective (live-overridable) public origin, normalised the same way

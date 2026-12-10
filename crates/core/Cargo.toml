@@ -22,6 +22,9 @@ dotenvy.workspace = true
 http.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
 utoipa.workspace = true
+# Backup bundle encryption (backup.rs): ChaCha20-Poly1305 + PBKDF2, the same
+# primitives secret_box uses in the db crate. Already in the lockfile.
+ring = "0.17"
 
 # `traits.rs` passes a shared `reqwest::Client` into connectors and notifiers so
 # outbound concurrency stays globally bounded (PRD 3). Core depends only on the
