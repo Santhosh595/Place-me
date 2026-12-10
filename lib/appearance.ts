@@ -29,6 +29,8 @@ export type Appearance = {
   glassBlur: number;
   /** 0..100 — wallpaper dimming scrim strength for readability. */
   wallpaperDim: number;
+  /** Selected custom wallpaper id (library), when wallpaper="custom". */
+  customWallpaperId: string | null;
   /** Panel border + soft shadow on glass surfaces. */
   glassBorders: boolean;
   glassShadows: boolean;
@@ -52,6 +54,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   glassOpacity: 100,
   glassBlur: 0,
   wallpaperDim: 55,
+  customWallpaperId: null,
   glassBorders: true,
   glassShadows: false,
 };
@@ -91,6 +94,9 @@ export const WALLPAPERS: { id: Exclude<WallpaperId, "custom">; label: string; cs
 ];
 
 export const WALLPAPER_CUSTOM_KEY = "career-wallpaper-custom";
+/** Library of user-uploaded wallpapers: id -> data URL (localStorage). */
+export type CustomWallpaper = { id: string; name: string; url: string };
+export const WALLPAPER_LIBRARY_KEY = "career-wallpaper-library:v1";
 
 export const TEXT_SIZES: { id: TextSizeId; label: string; sample: string; scale: number }[] = [
   { id: "small", label: "Compact", sample: "Aa", scale: 0.9 },
@@ -257,8 +263,16 @@ export function applyAppearance(value: Appearance, root = document.documentEleme
   // globals.css reads these; custom images come from WALLPAPER_CUSTOM_KEY
   // (data URL) so they survive reloads without a backend upload.
   const customUrl = (() => {
-    try { return value.wallpaper === "custom" ? localStorage.getItem(WALLPAPER_CUSTOM_KEY) : null; }
-    catch { return null; }
+    if (value.wallpaper !== "custom") return null;
+    try {
+      const lib = JSON.parse(localStorage.getItem(WALLPAPER_LIBRARY_KEY) || "[]") as CustomWallpaper[];
+      const byId = value.customWallpaperId
+        ? lib.find((w) => w.id === value.customWallpaperId)?.url
+        : null;
+      return byId ?? localStorage.getItem(WALLPAPER_CUSTOM_KEY);
+    } catch {
+      return null;
+    }
   })();
   const builtin = WALLPAPERS.find((w) => w.id === value.wallpaper);
   const wallpaperImage =

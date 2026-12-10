@@ -10,6 +10,8 @@ import {
   TEXT_SIZES,
   WALLPAPERS,
   WALLPAPER_CUSTOM_KEY,
+  WALLPAPER_LIBRARY_KEY,
+  type CustomWallpaper,
   applyAppearance,
   contrastInk,
   loadAppearance,
@@ -55,16 +57,26 @@ function Swatch({
 export function AppearancePanel() {
   const [value, setValue] = useState<Appearance>(DEFAULT_APPEARANCE);
   const [ready, setReady] = useState(false);
-  const [customPreview, setCustomPreview] = useState<string | null>(null);
+  const [library, setLibrary] = useState<CustomWallpaper[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [appliedNote, setAppliedNote] = useState<string | null>(null);
 
   useEffect(() => {
     setValue(loadAppearance());
     try {
-      setCustomPreview(localStorage.getItem(WALLPAPER_CUSTOM_KEY));
+      const rawLib = localStorage.getItem(WALLPAPER_LIBRARY_KEY);
+      let lib: CustomWallpaper[] = rawLib ? (JSON.parse(rawLib) as CustomWallpaper[]) : [];
+      if (!Array.isArray(lib)) lib = [];
+      if (lib.length === 0) {
+        const legacy = localStorage.getItem(WALLPAPER_CUSTOM_KEY);
+        if (legacy) {
+          lib = [{ id: "legacy", name: "Your photo", url: legacy }];
+          localStorage.setItem(WALLPAPER_LIBRARY_KEY, JSON.stringify(lib));
+        }
+      }
+      setLibrary(lib);
     } catch {
-      setCustomPreview(null);
+      setLibrary([]);
     }
     setReady(true);
   }, []);
@@ -107,9 +119,21 @@ export function AppearancePanel() {
       if (!ctx) throw new Error("could not decode image");
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-      localStorage.setItem(WALLPAPER_CUSTOM_KEY, dataUrl);
-      setCustomPreview(dataUrl);
-      update({ wallpaper: "custom" });
+      const entry: CustomWallpaper = {
+        id: `wp-${Date.now()}`,
+        name: file.name.replace(/\.[^.]+$/, "") || "Your photo",
+        url: dataUrl,
+      };
+      const nextLib = [entry, ...library].slice(0, 12);
+      try {
+        localStorage.setItem(WALLPAPER_LIBRARY_KEY, JSON.stringify(nextLib));
+        localStorage.setItem(WALLPAPER_CUSTOM_KEY, dataUrl);
+      } catch {
+        setUploadError("Browser storage is full — delete a saved wallpaper, then upload again.");
+        return;
+      }
+      setLibrary(nextLib);
+      update({ wallpaper: "custom", customWallpaperId: entry.id });
     } catch (cause) {
       setUploadError(cause instanceof Error ? cause.message : "Could not read that image.");
     }
@@ -148,8 +172,8 @@ export function AppearancePanel() {
               setValue(DEFAULT_APPEARANCE);
               applyAppearance(DEFAULT_APPEARANCE);
               saveAppearance(DEFAULT_APPEARANCE);
-              try { localStorage.removeItem(WALLPAPER_CUSTOM_KEY); } catch { /* ignore */ }
-              setCustomPreview(null);
+              try { localStorage.removeItem(WALLPAPER_CUSTOM_KEY); localStorage.removeItem(WALLPAPER_LIBRARY_KEY); } catch { /* ignore */ }
+              setLibrary([]);
             }}
           >
             <ArrowCounterClockwise size={11} weight="bold" aria-hidden />
@@ -212,9 +236,12 @@ export function AppearancePanel() {
             ))}
             <Swatch
               active={value.wallpaper === "custom"}
-              swatch={customPreview ?? "#3a4152"}
-              label={customPreview ? "Your photo" : "Your photo (none yet)"}
-              onClick={() => { if (customPreview) update({ wallpaper: "custom" }); }}
+              swatch={library.find((w) => w.id === value.customWallpaperId)?.url ?? library[0]?.url ?? "#3a4152"}
+              label={library.length > 0 ? "Your photo" : "Your photo (none yet)"}
+              onClick={() => {
+                const pick = library.find((w) => w.id === value.customWallpaperId) ?? library[0];
+                if (pick) update({ wallpaper: "custom", customWallpaperId: pick.id });
+              }}
             />
           </div>
 
@@ -232,15 +259,50 @@ export function AppearancePanel() {
               />
             </label>
             {uploadError ? <p role="alert" className="text-[11px] text-ink-2">{uploadError}</p> : null}
-            {customPreview ? (
-              <div className="relative h-36 overflow-hidden border border-line">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local data-URL preview, next/image cannot optimize it */}
-                <img src={customPreview} alt="Custom wallpaper preview" className="h-full w-full object-cover" />
-                <span className="absolute bottom-2 left-2 bg-canvas/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink">
-                  Preview — content layer stays above
-                </span>
-              </div>
-            ) : null}
+            <div>
+              <p className="gutter">Saved wallpapers</p>
+              {library.length === 0 ? (
+                <p className="mt-2 border border-dashed border-line px-3 py-4 text-[11px] leading-relaxed text-ink-3">
+                  Nothing saved yet. Upload a photo above — it lands here, gets applied immediately,
+                  and you can switch or delete it anytime without re-uploading.
+                </p>
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="list" aria-label="Saved wallpapers">
+                  {library.map((entry) => {
+                    const selected = value.wallpaper === "custom" && value.customWallpaperId === entry.id;
+                    return (
+                      <div key={entry.id} role="listitem" className={`relative overflow-hidden border ${selected ? "border-accent" : "border-line"}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- local data-URL thumbnail */}
+                        <img src={entry.url} alt={entry.name} className="h-24 w-full object-cover" />
+                        <div className="flex items-center gap-1 border-t border-line bg-surface px-2 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => update({ wallpaper: "custom", customWallpaperId: entry.id })}
+                            aria-pressed={selected}
+                            className="min-w-0 flex-1 truncate text-left text-[11px] text-ink-2 hover:text-ink"
+                          >
+                            {entry.name}{selected ? " · active" : ""}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete wallpaper ${entry.name}`}
+                            onClick={() => {
+                              const nextLib = library.filter((w) => w.id !== entry.id);
+                              setLibrary(nextLib);
+                              try { localStorage.setItem(WALLPAPER_LIBRARY_KEY, JSON.stringify(nextLib)); } catch { /* ignore */ }
+                              if (selected) update({ wallpaper: "none", customWallpaperId: null });
+                            }}
+                            className="shrink-0 px-1.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3 transition-colors hover:text-ink"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Fit">
                 <select
