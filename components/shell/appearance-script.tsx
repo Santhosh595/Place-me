@@ -5,6 +5,8 @@ import {
   DEFAULT_APPEARANCE,
   FONT_STACKS,
   TEXT_SCALES,
+  WALLPAPERS,
+  WALLPAPER_CUSTOM_KEY,
 } from "@/lib/appearance";
 
 const config = {
@@ -14,6 +16,8 @@ const config = {
   light: BACKGROUNDS_LIGHT,
   fonts: FONT_STACKS,
   textScales: TEXT_SCALES,
+  wallpapers: Object.fromEntries(WALLPAPERS.map((w) => [w.id, w.css])),
+  wallpaperCustomKey: WALLPAPER_CUSTOM_KEY,
 };
 
 const source = `(function(){try{
@@ -33,6 +37,16 @@ r.style.setProperty("--text-scale",String(c.textScales[v.textSize]||1));
 r.dataset.textSize=v.textSize||"medium";
 r.dataset.radius=v.radius||"sharp";
 r.dataset.grain=v.grain===false?"off":"on";
+var wp=v.wallpaper||"none";r.dataset.wallpaper=wp;
+var custom=wp==="custom"?localStorage.getItem(c.wallpaperCustomKey):null;
+set("wallpaper-image", wp==="custom"&&custom?'url("'+custom+'")':(c.wallpapers[wp]&&wp!=="none"?c.wallpapers[wp]:"none"));
+set("wallpaper-size",v.wallpaperFit||"cover");
+set("wallpaper-position",v.wallpaperPosition||"center");
+set("wallpaper-dim",String(Math.max(0,Math.min(100,v.wallpaperDim??55))/100));
+set("glass-opacity",String(Math.max(35,Math.min(100,v.glassOpacity??100))/100));
+set("glass-blur",String(Math.max(0,Math.min(32,v.glassBlur??0)))+"px");
+r.dataset.glassBorders=v.glassBorders===false?"off":"on";
+r.dataset.glassShadows=v.glassShadows?"on":"off";
 }catch(e){}})();`;
 
 export function AppearanceScript() {

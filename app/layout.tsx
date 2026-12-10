@@ -55,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppearanceScript />
       </head>
       <body className={`${geist.variable} ${geistMono.variable} grain min-h-[100dvh] antialiased`}>
+        <div className="wallpaper-layer" aria-hidden />
         <AppearanceRuntime />
         <ServiceWorker />
         <AppShell>{children}</AppShell>

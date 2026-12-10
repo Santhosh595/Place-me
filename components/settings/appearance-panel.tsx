@@ -8,6 +8,8 @@ import {
   DEFAULT_APPEARANCE,
   FONTS,
   TEXT_SIZES,
+  WALLPAPERS,
+  WALLPAPER_CUSTOM_KEY,
   applyAppearance,
   contrastInk,
   loadAppearance,
@@ -53,9 +55,16 @@ function Swatch({
 export function AppearancePanel() {
   const [value, setValue] = useState<Appearance>(DEFAULT_APPEARANCE);
   const [ready, setReady] = useState(false);
+  const [customPreview, setCustomPreview] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     setValue(loadAppearance());
+    try {
+      setCustomPreview(localStorage.getItem(WALLPAPER_CUSTOM_KEY));
+    } catch {
+      setCustomPreview(null);
+    }
     setReady(true);
   }, []);
 
@@ -64,6 +73,56 @@ export function AppearancePanel() {
     setValue(merged);
     applyAppearance(merged);
     saveAppearance(merged);
+  }
+
+  async function uploadWallpaper(file: File | undefined) {
+    if (!file) return;
+    setUploadError(null);
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Choose an image file (PNG, JPEG, WebP, or GIF).");
+      return;
+    }
+    if (file.size > 2_500_000) {
+      setUploadError("That image is over 2.5 MB. Pick a smaller one so it stays light on phones.");
+      return;
+    }
+    try {
+      // Downscale to max 1920px wide via canvas to keep storage + paint cheap.
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1920 / bitmap.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("could not decode image");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      localStorage.setItem(WALLPAPER_CUSTOM_KEY, dataUrl);
+      setCustomPreview(dataUrl);
+      update({ wallpaper: "custom" });
+    } catch (cause) {
+      setUploadError(cause instanceof Error ? cause.message : "Could not read that image.");
+    }
+  }
+
+  function sliderRow(label: string, display: string, min: number, max: number, val: number, onChange: (n: number) => void) {
+    return (
+      <label className="flex flex-col gap-1.5">
+        <span className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.14em] text-ink-3">
+          <span>{label}</span>
+          <span className="text-ink-2">{display}</span>
+        </span>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          value={val}
+          onChange={(event) => onChange(Number(event.target.value))}
+          className="w-full accent-[var(--accent)]"
+          aria-label={label}
+        />
+      </label>
+    );
   }
 
   if (!ready) return null;
@@ -79,6 +138,8 @@ export function AppearancePanel() {
               setValue(DEFAULT_APPEARANCE);
               applyAppearance(DEFAULT_APPEARANCE);
               saveAppearance(DEFAULT_APPEARANCE);
+              try { localStorage.removeItem(WALLPAPER_CUSTOM_KEY); } catch { /* ignore */ }
+              setCustomPreview(null);
             }}
           >
             <ArrowCounterClockwise size={11} weight="bold" aria-hidden />
@@ -120,6 +181,98 @@ export function AppearancePanel() {
                 />
               </div>
             </Field>
+          </div>
+        </div>
+
+        <div>
+          <p className="gutter">Wallpaper & glass</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-3">
+            A picture layer behind everything; cards stay readable glass above it.
+            Uploads are downscaled and stored locally — never sent anywhere.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {WALLPAPERS.map((w) => (
+              <Swatch
+                key={w.id}
+                active={value.wallpaper === w.id}
+                swatch={w.id === "none" ? "var(--canvas)" : w.css.includes("radial-gradient") ? "#3a4152" : w.css}
+                label={w.label}
+                onClick={() => update({ wallpaper: w.id })}
+              />
+            ))}
+            <Swatch
+              active={value.wallpaper === "custom"}
+              swatch={customPreview ?? "#3a4152"}
+              label={customPreview ? "Your photo" : "Your photo (none yet)"}
+              onClick={() => { if (customPreview) update({ wallpaper: "custom" }); }}
+            />
+          </div>
+
+          <div className="mt-3 flex flex-col gap-3">
+            <label className="inline-flex h-10 w-fit cursor-pointer items-center gap-2 border border-line-strong px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink transition-colors hover:border-accent hover:bg-surface">
+              Upload wallpaper
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => void uploadWallpaper(event.target.files?.[0])}
+              />
+            </label>
+            {uploadError ? <p role="alert" className="text-[11px] text-ink-2">{uploadError}</p> : null}
+            {customPreview ? (
+              <div className="relative h-36 overflow-hidden border border-line">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local data-URL preview, next/image cannot optimize it */}
+                <img src={customPreview} alt="Custom wallpaper preview" className="h-full w-full object-cover" />
+                <span className="absolute bottom-2 left-2 bg-canvas/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink">
+                  Preview — content layer stays above
+                </span>
+              </div>
+            ) : null}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Field label="Fit">
+                <select
+                  value={value.wallpaperFit}
+                  onChange={(event) => update({ wallpaperFit: event.target.value as Appearance["wallpaperFit"] })}
+                  className="h-9 w-full border border-line bg-canvas px-2 text-[12px] text-ink"
+                  aria-label="Wallpaper fit"
+                >
+                  <option value="cover">Cover (fill)</option>
+                  <option value="contain">Contain (fit inside)</option>
+                  <option value="tile">Tile</option>
+                </select>
+              </Field>
+              <Field label="Position">
+                <select
+                  value={value.wallpaperPosition}
+                  onChange={(event) => update({ wallpaperPosition: event.target.value as Appearance["wallpaperPosition"] })}
+                  className="h-9 w-full border border-line bg-canvas px-2 text-[12px] text-ink"
+                  aria-label="Wallpaper position"
+                >
+                  <option value="center">Center</option>
+                  <option value="top">Top</option>
+                  <option value="bottom">Bottom</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </Field>
+            </div>
+            {sliderRow("Panel opacity", `${value.glassOpacity}%`, 35, 100, value.glassOpacity, (n) => update({ glassOpacity: n }))}
+            {sliderRow("Glass blur", `${value.glassBlur}px`, 0, 32, value.glassBlur, (n) => update({ glassBlur: n }))}
+            {sliderRow("Wallpaper dim (readability scrim)", `${value.wallpaperDim}%`, 0, 90, value.wallpaperDim, (n) => update({ wallpaperDim: n }))}
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-[11.5px] text-ink-2">
+                <input type="checkbox" checked={value.glassBorders} onChange={(e) => update({ glassBorders: e.target.checked })} className="h-3.5 w-3.5 accent-[var(--accent)]" />
+                Panel borders
+              </label>
+              <label className="flex items-center gap-2 text-[11.5px] text-ink-2">
+                <input type="checkbox" checked={value.glassShadows} onChange={(event) => update({ glassShadows: event.target.checked })} className="h-3.5 w-3.5 accent-[var(--accent)]" />
+                Panel shadows
+              </label>
+            </div>
+            <p className="text-[10.5px] leading-relaxed text-ink-3">
+              Rounded corners follow the Radius setting below (Soft or Round).
+              Blur is disabled automatically on small screens and when the OS asks for reduced transparency.
+            </p>
           </div>
         </div>
 

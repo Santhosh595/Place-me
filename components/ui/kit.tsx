@@ -62,7 +62,7 @@ export function Panel({
       data-sources={dataSources}
       data-diagram={dataDiagram}
       data-animation={dataAnimation}
-      className={cn("min-w-0 border border-line bg-surface/80 backdrop-blur-[2px]", className)}
+      className={cn("glass-surface min-w-0 border border-line", className)}
     >
       {children}
     </Tag>

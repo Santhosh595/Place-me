@@ -3,6 +3,9 @@ export type BackgroundId = "default" | "black" | "navy" | "warm" | "paper";
 export type FontId = "geist" | "grotesk" | "editorial" | "terminal" | "rounded";
 export type RadiusId = "sharp" | "soft" | "round";
 export type TextSizeId = "small" | "medium" | "large" | "xlarge";
+export type WallpaperId = "none" | "graphite" | "navy" | "warm" | "paper" | "custom";
+export type WallpaperFitId = "cover" | "contain" | "tile";
+export type WallpaperPositionId = "center" | "top" | "bottom" | "left" | "right";
 
 export type Appearance = {
   accent: AccentId;
@@ -16,6 +19,19 @@ export type Appearance = {
   showAnimations: boolean;
   showDiagrams: boolean;
   showSources: boolean;
+  /** Background image layer. "none" keeps today's solid canvas. */
+  wallpaper: WallpaperId;
+  wallpaperFit: WallpaperFitId;
+  wallpaperPosition: WallpaperPositionId;
+  /** 0..100 — surface opacity for glass panels (100 = current solid). */
+  glassOpacity: number;
+  /** 0..32px backdrop blur on glass panels. */
+  glassBlur: number;
+  /** 0..100 — wallpaper dimming scrim strength for readability. */
+  wallpaperDim: number;
+  /** Panel border + soft shadow on glass surfaces. */
+  glassBorders: boolean;
+  glassShadows: boolean;
 };
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -30,6 +46,14 @@ export const DEFAULT_APPEARANCE: Appearance = {
   showAnimations: true,
   showDiagrams: true,
   showSources: true,
+  wallpaper: "none",
+  wallpaperFit: "cover",
+  wallpaperPosition: "center",
+  glassOpacity: 100,
+  glassBlur: 0,
+  wallpaperDim: 55,
+  glassBorders: true,
+  glassShadows: false,
 };
 
 export const ACCENTS: { id: AccentId; label: string; swatch: string }[] = [
@@ -57,6 +81,16 @@ export const FONTS: { id: FontId; label: string; sample: string }[] = [
   { id: "terminal", label: "Terminal", sample: "Aa" },
   { id: "rounded", label: "Rounded", sample: "Aa" },
 ];
+
+export const WALLPAPERS: { id: Exclude<WallpaperId, "custom">; label: string; css: string }[] = [
+  { id: "none", label: "None (solid)", css: "none" },
+  { id: "graphite", label: "Graphite mist", css: "radial-gradient(1200px 800px at 20% 10%, #2a2f3a 0%, #14171d 45%, #0a0a0b 100%)" },
+  { id: "navy", label: "Deep navy", css: "radial-gradient(1000px 700px at 80% 0%, #16305e 0%, #0a1526 55%, #070b12 100%)" },
+  { id: "warm", label: "Warm dusk", css: "radial-gradient(1000px 700px at 15% 85%, #4a2c17 0%, #1d130b 55%, #0c0a08 100%)" },
+  { id: "paper", label: "Paper light", css: "radial-gradient(1000px 700px at 50% 0%, #ffffff 0%, #efe9dc 60%, #e8e1d2 100%)" },
+];
+
+export const WALLPAPER_CUSTOM_KEY = "career-wallpaper-custom";
 
 export const TEXT_SIZES: { id: TextSizeId; label: string; sample: string; scale: number }[] = [
   { id: "small", label: "Compact", sample: "Aa", scale: 0.9 },
@@ -219,6 +253,32 @@ export function applyAppearance(value: Appearance, root = document.documentEleme
     else root.style.setProperty(`--${name}`, next);
   }
 
+  // Wallpaper + glass layer variables. The fixed .wallpaper-layer in
+  // globals.css reads these; custom images come from WALLPAPER_CUSTOM_KEY
+  // (data URL) so they survive reloads without a backend upload.
+  const customUrl = (() => {
+    try { return value.wallpaper === "custom" ? localStorage.getItem(WALLPAPER_CUSTOM_KEY) : null; }
+    catch { return null; }
+  })();
+  const builtin = WALLPAPERS.find((w) => w.id === value.wallpaper);
+  const wallpaperImage =
+    value.wallpaper === "custom" && customUrl
+      ? `url("${customUrl}")`
+      : builtin && builtin.id !== "none"
+        ? builtin.css
+        : "none";
+  root.style.setProperty("--wallpaper-image", wallpaperImage);
+  root.style.setProperty("--wallpaper-size", value.wallpaperFit);
+  root.style.setProperty(
+    "--wallpaper-position",
+    value.wallpaperPosition === "center" ? "center" : value.wallpaperPosition,
+  );
+  root.style.setProperty("--wallpaper-dim", String(Math.max(0, Math.min(100, value.wallpaperDim)) / 100));
+  root.style.setProperty("--glass-opacity", String(Math.max(35, Math.min(100, value.glassOpacity)) / 100));
+  root.style.setProperty("--glass-blur", `${Math.max(0, Math.min(32, value.glassBlur))}px`);
+  root.dataset.wallpaper = value.wallpaper;
+  root.dataset.glassBorders = value.glassBorders ? "on" : "off";
+  root.dataset.glassShadows = value.glassShadows ? "on" : "off";
   root.style.setProperty("--font-app", FONT_STACKS[value.font] ?? FONT_STACKS.geist);
   root.style.setProperty("--text-scale", String(TEXT_SCALES[value.textSize] ?? 1));
   root.dataset.radius = value.radius;
