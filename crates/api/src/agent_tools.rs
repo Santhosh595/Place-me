@@ -517,6 +517,48 @@ pub(crate) async fn execute(state: &AppState, name: &str, args: &Value) -> Resul
                 .collect();
             Ok(bounded(json!({ "items": items, "count": items.len() })))
         }
+        "check_eligibility" => {
+            let text = args
+                .get("text")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if text.is_empty() {
+                return Err("check_eligibility needs the posting's eligibility text".into());
+            }
+            let mut facts = place_me_core::eligibility::EligibilityFacts::default();
+            if let Some(y) = args.get("graduationYear").and_then(Value::as_i64) {
+                facts.graduation_year = i32::try_from(y).ok();
+            }
+            facts.degree = args
+                .get("degree")
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            facts.branch = args
+                .get("branch")
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            facts.needs_sponsorship = args.get("needsSponsorship").and_then(Value::as_bool);
+            facts.available_months = args
+                .get("availableMonths")
+                .and_then(Value::as_i64)
+                .and_then(|m| i32::try_from(m).ok());
+            if facts.graduation_year.is_none() {
+                let profile =
+                    place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
+                        .get()
+                        .await
+                        .map_err(err)?;
+                facts.graduation_year = profile.graduation_year;
+            }
+            let report = place_me_core::eligibility::check(
+                &place_me_core::eligibility::EligibilityRequest {
+                    text: text.to_string(),
+                    facts,
+                },
+            );
+            Ok(bounded(serde_json::to_value(&report).map_err(err)?))
+        }
         "list_goals" => {
             let goals = place_me_db::repo_track::SqliteGoalRepo::new(state.pool.clone())
                 .list()

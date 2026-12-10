@@ -17,7 +17,6 @@ import {
   type EligibilityVerdict,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
-import { PageHeader } from "@/components/page-header";
 import {
   Badge,
   Button,
@@ -85,7 +84,7 @@ function CheckRow({ row }: { row: EligibilityCheckRow }) {
   );
 }
 
-export default function EligibilityPage() {
+export function EligibilityPanel() {
   const profile = useResource(() => api.profile());
   const [text, setText] = useState("");
   const [year, setYear] = useState("");
@@ -101,6 +100,45 @@ export default function EligibilityPage() {
     if (year || !profile.data?.graduationYear) return;
     setYear(String(profile.data.graduationYear));
   }, [profile.data?.graduationYear, year]);
+
+  const settings = useResource(() => api.settings());
+  const [copilotBusy, setCopilotBusy] = useState(false);
+  const [copilotError, setCopilotError] = useState<string | null>(null);
+
+  async function askCopilot() {
+    if (copilotBusy) return;
+    if (!text.trim()) {
+      setCopilotError("Paste the eligibility section first, then ask Copilot.");
+      return;
+    }
+    setCopilotBusy(true);
+    setCopilotError(null);
+    try {
+      const factsLine = [
+        year ? `graduation year ${year}` : null,
+        degree.trim() ? `degree ${degree.trim()}` : null,
+        branch.trim() ? `branch ${branch.trim()}` : null,
+        sponsorship === "" ? null : `needs sponsorship ${sponsorship}`,
+        months ? `available ${months} months` : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      const run = await api.runCopilot(
+        [
+          "Check my eligibility for this posting using the check_eligibility tool.",
+          factsLine ? `My facts: ${factsLine}.` : "Use my stored profile facts where given.",
+          "Quote each stated rule, say pass/blocked/unknown per rule, and end with one plain verdict line.",
+          "\n--- posting text ---\n" + text.trim().slice(0, 4000),
+        ].join(" "),
+        [],
+        true,
+      );
+      void run;
+    } catch (cause) {
+      setCopilotError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
+      setCopilotBusy(false);
+    }
+  }
 
   async function check(event: React.FormEvent) {
     event.preventDefault();
@@ -128,27 +166,23 @@ export default function EligibilityPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader
-        eyebrow="Find · eligibility"
-        title={
-          <>
-            Read the rules
-            <br />
-            before the cover letter.
-          </>
-        }
-        lede="Paste what the posting says about who can apply. The check quotes each rule and the profile fact it compared, and leaves anything it cannot read as unknown."
-        aside={
-          <div className="border-l border-line pl-6">
-            <Stat
-              value={report ? report.checks.length : "—"}
-              label="rules read"
-              hint="Only requirements the text states."
-            />
-          </div>
-        }
-      />
+    <section aria-label="Eligibility check" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="gutter">Copilot · eligibility check</p>
+          <h2 className="mt-2 text-[22px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink">
+            Read the rules before you apply
+          </h2>
+          <p className="mt-2 max-w-[62ch] text-[12px] leading-relaxed text-ink-2">
+            Paste what the posting says about who can apply. The local check quotes each rule and the profile fact it compared; Copilot can re-check it with the same engine.
+          </p>
+        </div>
+        <Stat
+          value={report ? report.checks.length : "—"}
+          label="rules read"
+          hint="Only requirements the text states."
+        />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
@@ -219,11 +253,26 @@ export default function EligibilityPage() {
                 <Button type="submit" variant="primary" disabled={checking}>
                   {checking ? "Reading…" : "Check this posting"}
                 </Button>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  onClick={() => void askCopilot()}
+                  disabled={copilotBusy || !settings.data?.activeProviderId}
+                >
+                  {copilotBusy ? "Asking Copilot…" : "Ask Copilot to check"}
+                </Button>
                 <p className="text-[10.5px] leading-relaxed text-ink-3">
                   Nothing is saved. Run it again when the posting or your facts change.
                 </p>
               </div>
             </form>
+            {!settings.data?.activeProviderId && !settings.loading ? (
+              <p className="mt-3 text-[11px] leading-relaxed text-ink-3">
+                No AI provider is selected, so Copilot checking is off — the local check above still runs.
+                Add one in Settings → Providers to enable it.
+              </p>
+            ) : null}
+            {copilotError ? <div className="mt-3"><FormError>{copilotError}</FormError></div> : null}
           </Panel>
 
           {checking ? (
@@ -329,11 +378,11 @@ export default function EligibilityPage() {
           />
 
           <Gutter>
-            The only authoritative source is the posting. This page is a reading aid, not a
+            The only authoritative source is the posting. This check is a reading aid, not a
             substitute for the words on the employer&apos;s page.
           </Gutter>
-        </div>
+         </div>
       </div>
-    </div>
+    </section>
   );
 }

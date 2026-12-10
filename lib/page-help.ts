@@ -102,6 +102,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       "An agent with audited tools that reads your data and answers questions. Reads run immediately; anything that would change your data pauses as a proposal for your approval.",
     actions: [
       "Ask it to search roles, check a deadline, summarise your pipeline, or draft next steps.",
+      "Paste posting eligibility text in the sidebar; each stated rule is quoted beside the profile fact it was compared against, with unknowns left unknown.",
       "Approve or reject each proposed write — nothing changes without your click (except short memory notes, deletable in Settings).",
       "Watch tool calls and steps stream in the run view.",
     ],
@@ -140,15 +141,6 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       "Ask the page assistant about this specific posting.",
     ],
     limits: ["The score is computed from your Targets and the posting text — it is not a hiring prediction."],
-  },
-  "/eligibility": {
-    purpose:
-      "Paste what a posting says about who can apply, and check it against your profile fact by fact — join year, branch, CGPA, location — before you invest in the application.",
-    actions: [
-      "Paste the eligibility text; each rule is quoted beside the profile fact it was compared against.",
-      "See unknowns left honestly unknown instead of guessed pass/fail.",
-    ],
-    limits: ["It can only compare what the posting actually states; unstated rules stay unknown."],
   },
   "/offer": {
     purpose:

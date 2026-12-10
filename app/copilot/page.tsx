@@ -25,6 +25,7 @@ import {
   type AgentStep,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { EligibilityPanel } from "@/components/copilot/eligibility-panel";
 import { cn } from "@/lib/utils";
 
 /** Must stay in step with ACCESS_GROUPS in crates/core/src/agent/tools.rs. */
@@ -824,6 +825,8 @@ export default function CopilotPage() {
               </div>
             )}
           </div>
+
+          <EligibilityPanel />
 
           <div>
             <span className="gutter">Access</span>

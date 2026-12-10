@@ -45,6 +45,7 @@ pub fn category(name: &str) -> &'static str {
     match name {
         "list_goals" | "add_goal" => "goals",
         "list_skills" | "add_skill" => "skills",
+        "check_eligibility" => "opportunities",
         "get_roadmap" | "add_milestone" | "set_milestone_status" => "roadmap",
         "search_opportunities" | "save_opportunity" | "dismiss_opportunity" => "opportunities",
         "list_applications" | "add_application" | "set_application_status" => "applications",
@@ -134,7 +135,7 @@ impl ToolSpec {
     }
 }
 
-pub const TOOLS: [ToolSpec; 23] = [
+pub const TOOLS: [ToolSpec; 24] = [
     ToolSpec {
         name: "search_opportunities",
         description: "Search the reader's live opportunity feed. Returns id, title, type, organizer, url, deadline, location and remote.",
@@ -162,6 +163,25 @@ pub const TOOLS: [ToolSpec; 23] = [
                 "properties": {
                     "query": {"type": "string", "description": "A short role, skill or topic, e.g. \"cybersecurity intern\""},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 6}
+                }
+            })
+        },
+    },
+    ToolSpec {
+        name: "check_eligibility",
+        description: "Check a posting's eligibility rules against the reader's facts (graduation year defaults from the stored profile). Returns pass/blocked/unknown per stated rule with quoted detail. Paste text comes from the user; never invent rules.",
+        mutating: false,
+        schema: || {
+            json!({
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                    "text": {"type": "string", "description": "Eligibility section text pasted from the posting"},
+                    "graduationYear": {"type": "integer"},
+                    "degree": {"type": "string"},
+                    "branch": {"type": "string"},
+                    "needsSponsorship": {"type": "boolean"},
+                    "availableMonths": {"type": "integer"}
                 }
             })
         },
@@ -730,7 +750,8 @@ mod access_tests {
         }
     }
 
-    const LOCKED_TOOLS: [&str; 23] = [
+    const LOCKED_TOOLS: [&str; 24] = [
+        "check_eligibility",
         "search_opportunities",
         "list_skills",
         "list_goals",
@@ -830,7 +851,7 @@ mod tests {
 
     #[test]
     fn every_spec_validates_its_own_example() {
-        assert_eq!(TOOLS.len(), 23);
+        assert_eq!(TOOLS.len(), 24);
         for tool in TOOLS {
             assert!(spec(tool.name).is_some());
             let value = tool.json();

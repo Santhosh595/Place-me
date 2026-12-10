@@ -52,7 +52,6 @@ export const NAV: NavGroup[] = [
     title: "Find",
     items: [
       { href: "/opportunities", label: "Opportunities", icon: Compass, hint: "Internships, roles, hackathons" },
-      { href: "/eligibility", label: "Eligibility", icon: Student, hint: "Read the rules before you apply" },
       { href: "/applications", label: "Applications", icon: Stack, hint: "Pipeline and follow-ups" },
       { href: "/calendar", label: "Schedule", icon: CalendarBlank, hint: "Deadlines and reminders, one list" },
     ],
