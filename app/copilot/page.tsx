@@ -591,7 +591,7 @@ export default function CopilotPage() {
 
         {waiting && (
           <div className="flex items-center gap-3 border-b border-amber-400/20 bg-amber-400/5 px-4 py-2.5">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" aria-hidden />
+            <span data-animation="on" className="h-2 w-2 animate-pulse rounded-full bg-amber-400" aria-hidden />
             <span className="text-[12px] text-amber-200">Paused — a change needs your approval.</span>
             <div className="ml-auto flex gap-2">
               <button type="button" onClick={() => void decide("cancel")} disabled={busy} className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-white/60 hover:text-white">Cancel</button>
@@ -649,11 +649,13 @@ export default function CopilotPage() {
               ))}
 
               {working && (
-                <AssistantBubble text={`Processing… ${elapsed > 0 ? `${elapsed}s` : ""}`} />
+                <div data-animation="on">
+                  <AssistantBubble text={`Processing… ${elapsed > 0 ? `${elapsed}s` : ""}`} />
+                </div>
               )}
 
               {toolSteps.length > 0 && (
-                <div className="flex flex-col gap-2">
+                <div data-diagram="on" className="flex flex-col gap-2">
                   <button
                     type="button"
                     onClick={() => setExpanded(e => !e)}
@@ -670,6 +672,21 @@ export default function CopilotPage() {
                   ) : null}
                 </div>
               )}
+
+              {run?.output?.sources && run.output.sources.length > 0 ? (
+                <div data-sources="on" className="rounded-2xl border border-line bg-white/[0.02] px-4 py-3">
+                  <p className="gutter mb-2">Sources</p>
+                  <ul className="flex flex-col gap-1">
+                    {run.output.sources.map((url) => (
+                      <li key={url}>
+                        <a href={url} target="_blank" rel="noreferrer" className="break-all text-[11.5px] text-accent underline decoration-white/35 underline-offset-2 hover:decoration-white">
+                          {url}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
               {error && (
                 <div className="rounded-2xl border border-red-400/20 bg-red-400/5 px-4 py-3">
