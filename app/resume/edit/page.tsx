@@ -8,6 +8,7 @@ import {
   type ProfileEntry,
   type ProfileUpload,
   type ResumeProfileDoc,
+  type ResumeTemplateMeta,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { useRouter } from "next/navigation";
@@ -133,9 +134,147 @@ function EntryEditor({
   );
 }
 
+/**
+ * Template picker + live preview. The catalogue comes from the API
+ * (`/resume/templates`, derived ATS-safety included) so the picker can
+ * never drift from what the renderer ships. The preview iframe reads
+ * `/resume/preview?template=<id>`; downloads carry the same id, and the
+ * PDF/DOCX exports are canonical-layout (real text layer) regardless —
+ * the template changes the preview/print style, not the parser surface.
+ */
+function TemplatePanel({
+  selected,
+  onSelect,
+}: {
+  selected: string;
+  onSelect: (id: string) => void;
+}) {
+  const templates = useResource(() => api.resumeTemplates());
+  const ats = useResource(() => api.resumeAts(selected));
+  const list: ResumeTemplateMeta[] = templates.data ?? [];
+  const active = list.find((t) => t.id === selected) ?? list.find((t) => t.id === "ats");
+
+  return (
+    <Panel>
+      <PanelHead
+        label={`Template${list.length ? ` · ${list.length} styles` : ""}`}
+        action={
+          active ? (
+            <Badge tone={active.atsSafe ? "solid" : "line"}>
+              {active.atsSafe ? "ATS-safe" : "human-read only"}
+            </Badge>
+          ) : null
+        }
+      />
+      <div className="flex flex-col gap-4 p-4">
+        <p className="text-[12px] leading-relaxed text-ink-2">
+          Pick a style — the preview below re-renders instantly. PDF/DOCX downloads always
+          use the safe canonical layout (real text layer for parsers); the template
+          controls the preview and print styling.
+        </p>
+        {templates.loading ? (
+          <Gutter>Loading templates…</Gutter>
+        ) : templates.error ? (
+          <FormError>{describeError(templates.error)}</FormError>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Resume template">
+            {list.map((template) => {
+              const isActive = template.id === selected;
+              return (
+                <button
+                  key={template.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => onSelect(template.id)}
+                  className={`border px-3 py-2.5 text-left transition-colors ${
+                    isActive
+                      ? "border-accent bg-raise text-ink"
+                      : "border-line text-ink-2 hover:border-line-strong hover:text-ink"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-[12.5px] font-medium">{template.name}</span>
+                    <Badge tone={template.atsSafe ? "solid" : "line"}>
+                      {template.atsSafe ? "ATS" : "2-col"}
+                    </Badge>
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-snug text-ink-3">
+                    {template.description}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {active ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                className="inline-flex min-h-11 items-center border border-accent px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-accent transition-colors hover:bg-raise sm:min-h-0"
+                href={`/api/resume/export.pdf?template=${encodeURIComponent(active.id)}`}
+              >
+                Download PDF ({active.name})
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center border border-line px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-2 transition-colors hover:border-line-strong hover:text-ink sm:min-h-0"
+                href={`/api/resume/export.docx?template=${encodeURIComponent(active.id)}`}
+              >
+                Download DOCX
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center border border-line px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-2 transition-colors hover:border-line-strong hover:text-ink sm:min-h-0"
+                href={`/api/resume/preview?template=${encodeURIComponent(active.id)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open preview full-screen
+              </a>
+            </div>
+
+            {ats.data ? (
+              <div className="border border-line p-3">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
+                  ATS check — {ats.data.report.ok ? "clean" : `${ats.data.report.findings.length} finding(s)`}
+                </p>
+                {ats.data.report.findings.length > 0 ? (
+                  <ul className="mt-2 flex flex-col gap-1">
+                    {ats.data.report.findings.map((finding, i) => (
+                      <li key={i} className="text-[11.5px] leading-relaxed text-ink-2">
+                        <span className="font-mono text-[10px] uppercase">{finding.severity}:</span>{" "}
+                        {finding.message}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-[11.5px] text-ink-3">
+                    This style renders a clean, parser-friendly document.
+                  </p>
+                )}
+              </div>
+            ) : null}
+
+            <div className="overflow-hidden border border-line bg-white">
+              <iframe
+                key={active.id}
+                title={`Resume preview — ${active.name}`}
+                src={`/api/resume/preview?template=${encodeURIComponent(active.id)}`}
+                className="h-[640px] w-full bg-white"
+                sandbox=""
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </Panel>
+  );
+}
+
 export default function ResumeEditorPage() {
   const resume = useResource(() => api.resumeProfile());
   const uploads = useResource(() => api.profileUploads());
+  const [templateId, setTemplateId] = useState<string>("ats");
   const [doc, setDoc] = useState<ResumeProfileDoc | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -296,6 +435,7 @@ export default function ResumeEditorPage() {
         <ButtonLink href="/api/resume/export.txt" variant="quiet">Plain text</ButtonLink>
         {notice ? <span role="status" className="text-[11px] text-ink-2">{notice}</span> : null}
       </div>
+      <TemplatePanel selected={templateId} onSelect={setTemplateId} />
       <Panel>
         <PanelHead label="Resume Copilot" action={<Badge tone="quiet">reads + proposes edits</Badge>} />
         <div className="flex flex-col gap-3 p-4">

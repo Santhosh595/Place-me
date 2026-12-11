@@ -615,12 +615,14 @@ async fn the_template_list_carries_each_claim() {
             "every template states its own claim: {t}"
         );
     }
-    // Exactly one is not ATS-safe, and the reason is structural.
-    let unsafe_ones = templates
+    // Exactly the two-column ones are not ATS-safe (`creative`, `sidebar`),
+    // and the reason is structural: parsers read column-first.
+    let unsafe_ids: Vec<&str> = templates
         .iter()
         .filter(|t| !t["atsSafe"].as_bool().unwrap())
-        .count();
-    assert_eq!(unsafe_ones, 1, "{templates:?}");
+        .map(|t| t["id"].as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(unsafe_ids, vec!["creative", "sidebar"], "{templates:?}");
 }
 
 #[tokio::test]

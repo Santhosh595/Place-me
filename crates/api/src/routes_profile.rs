@@ -316,12 +316,12 @@ pub async fn tailor_resume(
     Ok(Json(json!(result)))
 }
 
-/// The live preview: the canonical document rendered by the ATS template.
+/// The live preview: the canonical document rendered by the named template.
 ///
 /// Served as a full HTML document because the UI embeds it in an iframe, and
-/// an iframe needs a document rather than a fragment. The body carries no
-/// style of its own beyond the resume rules -- the app's own tokens are the
-/// point of previews being comparable.
+/// an iframe needs a document rather than a fragment. The stylesheet comes
+/// from core (`resume_template::preview_css`, per-template), so what the
+/// picker shows is what this document renders — never a second copy here.
 pub async fn get_resume_preview(
     State(state): State<AppState>,
     Query(q): Query<ResumeQuery>,
@@ -331,7 +331,7 @@ pub async fn get_resume_preview(
     let html = render_html(&resume, &template);
     let page = format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n         <title>Resume preview</title>\n<style>\n{css}\n</style>\n</head>\n<body>\n{html}</body>\n</html>\n",
-        css = PREVIEW_CSS,
+        css = place_me_core::resume_template::preview_css(&template),
         html = html,
     );
     let mut headers = HeaderMap::new();
@@ -347,9 +347,7 @@ pub async fn get_resume_preview(
         .into_response()
 }
 
-/// Style for the preview document. Plain type sizes and one column, because a
-/// preview that looks like a spreadsheet is not previewing a resume.
-const PREVIEW_CSS: &str = "body{margin:0;padding:32px;background:#fff;color:#111;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:52rem}.resume h1{font-size:26px;margin:0 0 4px}.resume .contact{color:#444;margin:0 0 16px;font-size:14px}.resume h2{font-size:16px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;margin:22px 0 8px;padding-bottom:2px}.resume h3{font-size:15px;margin:10px 0 2px}.resume .subtitle{color:#555;font-weight:400}.resume .dates{color:#555;font-size:13px;margin:0 0 4px}.resume p{margin:0 0 6px}";
+// (Preview stylesheet lives in core: `resume_template::preview_css`.)
 
 /// The ATS check, run on the SAME html the preview shows.
 ///

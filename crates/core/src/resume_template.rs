@@ -352,6 +352,44 @@ pub const TEMPLATES: &[Template] = &[
             columns: 2,
         },
     },
+    Template {
+        meta: TemplateSpec {
+            id: "minimal",
+            name: "Minimal",
+            description: "Bare bones: quiet headings, contact at the foot, room to breathe. Still one column.",
+        },
+        // Distinctness from `ats` is structural, not a class rename: sentence-case
+        // headings, dates inline, summary last, and — unlike every other
+        // single-column template — the contact line moves BELOW the sections
+        // (rendered as a footer). Without a markup difference this would be
+        // `ats` with smaller type, which is the failure the pairwise test exists
+        // to catch.
+        layout: Layout {
+            id: "minimal",
+            heading_case: HeadingCase::Sentence,
+            order: Order::Canonical,
+            dates: DatePlacement::Inline,
+            skills_line: false,
+            summary_last: true,
+            columns: 1,
+        },
+    },
+    Template {
+        meta: TemplateSpec {
+            id: "sidebar",
+            name: "Sidebar",
+            description: "Skills and links in a left rail, experience in the main column. Human-read, not ATS-safe.",
+        },
+        layout: Layout {
+            id: "sidebar",
+            heading_case: HeadingCase::Upper,
+            order: Order::ExperienceFirst,
+            dates: DatePlacement::Inline,
+            skills_line: false,
+            summary_last: false,
+            columns: 2,
+        },
+    },
 ];
 
 /// The template identifiers this build ships.
@@ -467,16 +505,58 @@ impl AtsReport {
 /// one template that cannot surprise them.
 pub fn render_html(doc: &ResumeDoc, template: &str) -> String {
     match TEMPLATES.iter().find(|t| t.meta.id == template) {
-        // `creative` is the one layout this table cannot express, because a side
-        // rail is not a parameter. It is dispatched by id rather than given a
-        // `layout` field that would be ignored, so nothing pretends it is
-        // parameterised.
+        // `creative` and `sidebar` are the layouts this parameter table cannot
+        // express, because a side rail is not a parameter. They are dispatched
+        // by id rather than given a `layout` field that would be ignored, so
+        // nothing pretends they are parameterised.
         Some(t) if t.layout.id == "creative" => render_creative_html(doc),
+        Some(t) if t.layout.id == "sidebar" => render_sidebar_html(doc),
+        Some(t) if t.layout.id == "minimal" => render_minimal_html(doc, &t.layout),
         Some(t) => render_single_column(doc, &t.layout),
         // An unknown id falls back to the ATS template rather than failing: a
         // resume the reader asked for is better than an error page, and the
         // fallback is the one template that cannot surprise them.
         None => render_single_column(doc, &TEMPLATES[0].layout),
+    }
+}
+
+/// The stylesheet for a template id, for the preview document.
+///
+/// One base sheet shared by every template, then a per-template block
+/// scoped to `.resume.<id>` — so the fifteen templates are actually
+/// distinguishable in preview/print instead of differing only in markup
+/// parameters nobody can see. The CSS lives here (core) rather than in
+/// the API layer so the preview route, any future HTML export, and tests
+/// all read the same source. Unknown ids get the base sheet (the same
+/// fallback rule as `render_html`).
+///
+/// Deliberately system fonts only: no webfont downloads in a preview
+/// document, and the PDF export already documents why (built-in
+/// Helvetica, real text layer). Styling is presentation only — the ATS
+/// checker reads markup, and `data-columns` still declares the layout.
+pub fn preview_css(template: &str) -> String {
+    let base = "body{margin:0;padding:32px;background:#fff;color:#111;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:52rem}.resume h1{font-size:26px;margin:0 0 4px}.resume .contact{color:#444;margin:0 0 16px;font-size:14px}.resume h2{font-size:16px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;margin:22px 0 8px;padding-bottom:2px}.resume h3{font-size:15px;margin:10px 0 2px}.resume .subtitle{color:#555;font-weight:400}.resume .dates{color:#555;font-size:13px;margin:0 0 4px}.resume p{margin:0 0 6px}.resume .skills-line{color:#333;font-size:14px}";
+    let extra = match template {
+        "professional" => ".resume.professional h1{text-align:center}.resume.professional .contact{text-align:center}.resume.professional h2{border-bottom:2px solid #222}",
+        "modern" => ".resume.modern h2{border-bottom:none;color:#1a56db}.resume.modern h1{color:#1a56db}.resume.modern .dates{color:#1a56db}",
+        "casual" => ".resume.casual{font-family:Georgia,'Times New Roman',serif}.resume.casual h2{text-transform:none;letter-spacing:0;border-bottom:1px dotted #999}",
+        "academic" => ".resume.academic{font-family:Georgia,'Times New Roman',serif}.resume.academic h2{border-bottom:3px double #555}",
+        "entry-level" => ".resume.entry-level .skills-line{background:#f3f4f6;padding:8px 10px;border-radius:6px}",
+        "technical" => ".resume.technical h2{border-bottom:none;background:#111;color:#fff;padding:3px 8px}.resume.technical .skills-line{font-family:ui-monospace,monospace}",
+        "functional" => ".resume.functional h2{text-transform:none;color:#374151}.resume.functional p{color:#222}",
+        "chronological" => ".resume.chronological h2{border-left:4px solid #111;padding-left:8px;border-bottom:none}",
+        "compact" => ".resume.compact{font-size:13.5px;line-height:1.42}.resume.compact h1{font-size:22px}.resume.compact h2{margin:14px 0 5px;font-size:14px}",
+        "executive" => ".resume.executive h1{font-size:28px;letter-spacing:.01em}.resume.executive .skills-line{border-top:1px solid #111;border-bottom:1px solid #111;padding:8px 0}",
+        "research" => ".resume.research{font-family:Georgia,'Times New Roman',serif;max-width:48rem}.resume.research h2{border-bottom:1px solid #777}",
+        "creative" => ".resume.creative{display:block;overflow:hidden}.resume.creative .rail{float:left;width:32%;padding-right:16px;border-right:2px solid #111}.resume.creative .body{float:left;width:64%;padding-left:16px}",
+        "minimal" => ".resume.minimal{max-width:44rem;color:#222}.resume.minimal h1{font-size:24px;font-weight:600}.resume.minimal h2{border-bottom:none;text-transform:none;font-size:15px;color:#555;letter-spacing:0}.resume.minimal .contact{color:#666}.resume.minimal .contact-footer{margin-top:28px;border-top:1px solid #e5e5e5;padding-top:10px;color:#666;font-size:13px}",
+        "sidebar" => ".resume.sidebar{display:flex;gap:0}.resume.sidebar .rail{width:32%;background:#f3f4f6;padding:18px;border-radius:8px}.resume.sidebar .body{flex:1;padding-left:22px}.resume.sidebar h1{font-size:21px}.resume.sidebar .rail-entry{margin:0 0 4px}",
+        _ => "",
+    };
+    if extra.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}{extra}")
     }
 }
 
@@ -622,6 +702,134 @@ fn render_single_column(doc: &ResumeDoc, layout: &Layout) -> String {
         write_summary(&mut out);
     }
     out.push_str("</section>\n");
+    out
+}
+
+/// Minimal: single column, but the contact line is a FOOTER below the
+/// sections rather than part of the header. That relocation is the markup
+/// difference that keeps `minimal` from being `ats` in a smaller font —
+/// and a parser still reads it top-down, so it stays ATS-safe.
+fn render_minimal_html(doc: &ResumeDoc, layout: &Layout) -> String {
+    // Rendered by the shared single-column path first, then the contact
+    // paragraph is lifted out of the header and re-emitted as a footer.
+    // Doing it as a post-pass keeps one section renderer (no second copy
+    // to drift) while the output still differs structurally.
+    let mut out = render_single_column(doc, layout);
+    if let Some(open) = out.find("    <p class=\"contact\">") {
+        if let Some(close_rel) = out[open..].find("</p>\n") {
+            let contact_block = out[open..open + close_rel + 4].to_string();
+            out.replace_range(open..open + close_rel + 4, "");
+            let footer = format!(
+                "  <footer class=\"contact-footer\">\n{}</footer>\n",
+                contact_block
+            );
+            if let Some(section_end) = out.rfind("</section>") {
+                out.insert_str(section_end, &footer);
+            }
+        }
+    }
+    out
+}
+
+/// Sidebar: skills and links in a left rail, experience in the main
+/// column. Two columns — the checker scores it unsafe for the same
+/// structural reason as `creative` (parsers read column-first), and the
+/// picker says so. Unlike `creative`, the rail here carries only the
+/// scannable sections (Skills, Certificates, Badges) plus contact; the
+/// main column carries the narrative order.
+fn render_sidebar_html(doc: &ResumeDoc) -> String {
+    let mut out = String::with_capacity(2048);
+    out.push_str("<section class=\"resume sidebar\" data-columns=\"2\">\n");
+    out.push_str("  <aside class=\"rail\">\n    <h1>");
+    out.push_str(&escape_html(&doc.contact.name));
+    out.push_str("</h1>\n");
+    let mut contact: Vec<String> = Vec::new();
+    if !doc.contact.email.is_empty() {
+        contact.push(escape_html(&doc.contact.email));
+    }
+    if let Some(phone) = &doc.contact.phone {
+        contact.push(escape_html(phone));
+    }
+    for link in &doc.contact.links {
+        contact.push(escape_html(link));
+    }
+    if !contact.is_empty() {
+        out.push_str("    <p class=\"contact\">");
+        out.push_str(&contact.join("<br>"));
+        out.push_str("</p>\n");
+    }
+    let rail_titles = ["Skills", "Certificates", "Badges"];
+    for section in &doc.sections {
+        if !rail_titles.contains(&section.title.as_str()) {
+            continue;
+        }
+        out.push_str("    <h2>");
+        out.push_str(&escape_html(&section.title.to_uppercase()));
+        out.push_str("</h2>\n");
+        for entry in &section.entries {
+            out.push_str("    <p class=\"rail-entry\">");
+            out.push_str(&escape_html(&entry.title));
+            out.push_str("</p>\n");
+        }
+    }
+    out.push_str("  </aside>\n");
+    out.push_str("  <div class=\"body\">\n");
+    if !doc.about.is_empty() {
+        out.push_str("    <h2>SUMMARY</h2>\n    <p>");
+        out.push_str(&escape_html(&doc.about));
+        out.push_str("</p>\n");
+    }
+    // Main column order: experience, projects, education, then the rest —
+    // matches Order::ExperienceFirst, written out because this renderer is
+    // dispatched by id (see render_html).
+    let main_order = [
+        "Experience",
+        "Projects",
+        "Education",
+        "Achievements",
+        "Hackathons",
+    ];
+    let mut placed: Vec<bool> = vec![false; doc.sections.len()];
+    let mut ordered_idx: Vec<usize> = Vec::new();
+    for wanted in main_order {
+        for (i, section) in doc.sections.iter().enumerate() {
+            if section.title == wanted && !placed[i] {
+                placed[i] = true;
+                ordered_idx.push(i);
+            }
+        }
+    }
+    for (i, done) in placed.iter().enumerate() {
+        if !done {
+            ordered_idx.push(i);
+        }
+    }
+    for &i in &ordered_idx {
+        let section = &doc.sections[i];
+        if rail_titles.contains(&section.title.as_str()) {
+            continue;
+        }
+        out.push_str("    <h2>");
+        out.push_str(&escape_html(&section.title.to_uppercase()));
+        out.push_str("</h2>\n");
+        for entry in &section.entries {
+            out.push_str("    <article>\n      <h3>");
+            out.push_str(&escape_html(&entry.title));
+            if let Some(dates) = &entry.dates {
+                out.push_str(" <span class=\"dates\">");
+                out.push_str(&escape_html(dates));
+                out.push_str("</span>");
+            }
+            out.push_str("</h3>\n");
+            if !entry.detail.is_empty() {
+                out.push_str("      <p>");
+                out.push_str(&escape_html(&entry.detail));
+                out.push_str("</p>\n");
+            }
+            out.push_str("    </article>\n");
+        }
+    }
+    out.push_str("  </div>\n</section>\n");
     out
 }
 
@@ -1075,15 +1283,15 @@ mod tests {
     }
 
     #[test]
-    fn the_creative_template_is_the_one_that_is_not_ats_safe() {
-        // Exactly one template is unsafe, and it is unsafe for a structural
+    fn the_two_column_templates_are_the_ones_that_are_not_ats_safe() {
+        // Exactly the two-column templates are unsafe, and for a structural
         // reason the UI can explain rather than a mystery number.
         let unsafe_ids: Vec<_> = TEMPLATES
             .iter()
             .filter(|t| t.layout.columns != 1)
             .map(|t| t.meta.id)
             .collect();
-        assert_eq!(unsafe_ids, vec!["creative"]);
+        assert_eq!(unsafe_ids, vec!["creative", "sidebar"]);
         let findings = check_ats_html(&render_creative_html(&sample())).findings;
         assert!(
             findings.iter().any(|f| f.code == "columns"),
