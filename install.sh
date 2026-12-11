@@ -201,6 +201,122 @@ read_ports() {
   fi
 }
 
+# --- live progress page ---------------------------------------------------
+# The real frontend doesn't exist until the end of the install, so the
+# /download popup can only open afterwards — when the wait is over. A tiny
+# stdlib-only progress server (scripts/install-progress-server.py) runs from
+# second zero instead: install.sh writes install-progress.json atomically
+# (same tmp+mv pattern as update-progress.json in update.sh) and tees build
+# output into install.log, and the page polls both every 1.5s. No python3
+# and no node means no page — the terminal stays the source of truth, which
+# is exactly today's behaviour.
+PROGRESS_FILE="${DATA_DIR}/install-progress.json"
+INSTALL_LOG="${DATA_DIR}/install.log"
+PROGRESS_SERVER_PID=""
+PROGRESS_URL=""
+INSTALL_RUN_ID="install-$(date -u +%Y%m%dT%H%M%S)-$$"
+INSTALL_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+INSTALL_STEPS_JSON='"System tools (git, compiler)","Node.js","Rust toolchain","Downloading Place Me","Frontend dependencies","Building the backend","Building the frontend","Starting Place Me"'
+
+sanitize_json() {
+  printf '%s' "$1" | tr '\n\r\t"' '   ' | cut -c1-300
+}
+
+emit_install_progress() {
+  # emit_install_progress <state> <phase> <pct> <stepIndex> <message> <detail> [error] [appUrl]
+  local state="$1" phase="$2" pct="$3" step_index="$4" message="$5" detail="${6:-}" error="${7:-}" app_url="${8:-}"
+  local finished=""
+  if [ "$state" = "done" ] || [ "$state" = "failed" ]; then
+    finished="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  fi
+  local tmp="${PROGRESS_FILE}.tmp.$$"
+  printf '{"runId":"%s","state":"%s","phase":"%s","pct":%s,"stepIndex":%s,"steps":[%s],"message":"%s","detail":"%s","error":"%s","startedAt":"%s","finishedAt":"%s","appUrl":"%s"}\n' \
+    "$(sanitize_json "$INSTALL_RUN_ID")" \
+    "$(sanitize_json "$state")" \
+    "$(sanitize_json "$phase")" \
+    "$pct" \
+    "$step_index" \
+    "$INSTALL_STEPS_JSON" \
+    "$(sanitize_json "$message")" \
+    "$(sanitize_json "$detail")" \
+    "$(sanitize_json "$error")" \
+    "$INSTALL_STARTED_AT" \
+    "$finished" \
+    "$(sanitize_json "$app_url")" > "$tmp" || return 0
+  mv "$tmp" "$PROGRESS_FILE" 2>/dev/null || true
+  chmod 600 "$PROGRESS_FILE" 2>/dev/null || true
+}
+
+# Runs a command with its output teed into the install log the page tails.
+# Terminal output is unchanged; the page just gets the same stream.
+run_logged() {
+  printf '\n==> %s\n' "$*" >>"$INSTALL_LOG" 2>/dev/null || true
+  "$@" 2>&1 | tee -a "$INSTALL_LOG"
+}
+
+stop_progress_server() {
+  if [ -n "${PROGRESS_SERVER_PID:-}" ]; then
+    kill "$PROGRESS_SERVER_PID" 2>/dev/null || true
+    PROGRESS_SERVER_PID=""
+  fi
+}
+
+start_progress_page() {
+  [ "$NO_OPEN" = "1" ] && return 0
+  [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || return 0
+  # The server script lives in the checkout once cloned; before that (the
+  # Rust/Node toolchains install first) fetch it beside this installer by
+  # cloning just enough is wasteful — instead the script is also written
+  # from the raw URL when the checkout isn't there yet. Simplest robust
+  # path: if the checkout exists use its copy; else download the single
+  # file (raw.githubusercontent, same origin as this installer).
+  local script=""
+  if [ -f "$ROOT/scripts/install-progress-server.py" ]; then
+    script="$ROOT/scripts/install-progress-server.py"
+  else
+    script="${DATA_DIR}/install-progress-server.py"
+    if [ ! -f "$script" ]; then
+      curl -fsSL "https://raw.githubusercontent.com/Santhosh595/place-me/main/scripts/install-progress-server.py" -o "$script" 2>/dev/null || return 0
+    fi
+  fi
+  [ -f "$script" ] || return 0
+
+  local server_out="${DATA_DIR}/install-progress-server.out"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "$script" --progress "$PROGRESS_FILE" --log "$INSTALL_LOG" --port "${PLACE_ME_PROGRESS_PORT:-3099}" >"$server_out" 2>"${DATA_DIR}/install-progress-server.err" &
+  elif command -v node >/dev/null 2>&1; then
+    # node fallback: same contract, zero deps — see scripts/install-progress-server.mjs
+    local mjs="$ROOT/scripts/install-progress-server.mjs"
+    [ -f "$mjs" ] || mjs="${DATA_DIR}/install-progress-server.mjs"
+    [ -f "$mjs" ] || return 0
+    node "$mjs" --progress "$PROGRESS_FILE" --log "$INSTALL_LOG" --port "${PLACE_ME_PROGRESS_PORT:-3099}" >"$server_out" 2>"${DATA_DIR}/install-progress-server.err" &
+  else
+    return 0
+  fi
+  PROGRESS_SERVER_PID=$!
+  # The server prints its URL as its first stdout line once bound.
+  local i
+  for i in $(seq 1 20); do
+    PROGRESS_URL="$(head -n 1 "$server_out" 2>/dev/null || true)"
+    [ -n "$PROGRESS_URL" ] && break
+    kill -0 "$PROGRESS_SERVER_PID" 2>/dev/null || return 0
+    sleep 0.25
+  done
+  [ -n "$PROGRESS_URL" ] || return 0
+  open_app "$PROGRESS_URL"
+}
+
+# On failure the page must flip to its failed state, not freeze mid-step.
+install_on_exit() {
+  local code=$?
+  if [ "$code" -ne 0 ]; then
+    emit_install_progress "failed" "${INSTALL_PHASE:-install}" "${INSTALL_PCT:-0}" "${INSTALL_STEP:-0}" "Install failed" "See the log tail below — re-running the install command is safe." "exit ${code}"
+  fi
+  stop_progress_server
+  return 0
+}
+trap install_on_exit EXIT
+
 wait_for_stack() {
   for ((i = 0; i < 240; i++)); do
     read_ports
@@ -216,12 +332,29 @@ wait_for_stack() {
 
 mkdir -p "$DATA_DIR"
 chmod 700 "$DATA_DIR" 2>/dev/null || true
+# The progress page opens NOW — before git/node/rust, before the clone —
+# so the long first-install stretch is never a silent terminal. If no
+# python3/node or no display exists, this is a no-op and the terminal
+# remains the source of truth (the emits below are cheap file writes).
+: >"$INSTALL_LOG" 2>/dev/null || true
+INSTALL_PHASE="starting"; INSTALL_PCT="0.01"; INSTALL_STEP="0"
+emit_install_progress "running" "starting" "0.01" "0" "Starting the installer…" "Place Me will appear here while it installs — this page updates itself."
+start_progress_page
+
+INSTALL_PHASE="tools"; INSTALL_PCT="0.05"; INSTALL_STEP="0"
+emit_install_progress "running" "tools" "0.05" "0" "Checking system tools…" "git + a C compiler are needed to build the backend."
 install_git
 install_build_tools
 open_install_popup 0
-install_node
+
+INSTALL_PHASE="node"; INSTALL_PCT="0.12"; INSTALL_STEP="1"
+emit_install_progress "running" "node" "0.12" "1" "Installing Node.js…" "Needed to build the frontend. Skipped if already present."
+run_logged install_node
 open_install_popup 1
-install_rust
+
+INSTALL_PHASE="rust"; INSTALL_PCT="0.20"; INSTALL_STEP="2"
+emit_install_progress "running" "rust" "0.20" "2" "Installing the Rust toolchain…" "Needed to build the backend. Skipped if cargo ≥ 1.82 is present."
+run_logged install_rust
 open_install_popup 2
 
 # Resolve the pin: explicit PLACE_ME_REF wins; otherwise the latest
@@ -232,20 +365,22 @@ if [ -z "$REF" ]; then
   [ -n "$REF" ] || REF="$BRANCH"
 fi
 log "Installing Place Me at ref $REF"
+INSTALL_PHASE="download"; INSTALL_PCT="0.30"; INSTALL_STEP="3"
+emit_install_progress "running" "download" "0.30" "3" "Downloading Place Me ($REF)…" "Cloning the repository — on a slow connection this is the visible part."
 
 if [ -d "$ROOT/.git" ]; then
   log "Updating $ROOT"
-  git -C "$ROOT" fetch --prune --tags --quiet origin
+  run_logged git -C "$ROOT" fetch --prune --tags origin || die "could not fetch updates for $ROOT; check the connection and rerun"
   if [ "$REF" = "$BRANCH" ]; then
-    git -C "$ROOT" pull --ff-only --quiet || die "could not fast-forward $ROOT; move local changes aside and rerun"
+    run_logged git -C "$ROOT" pull --ff-only || die "could not fast-forward $ROOT; move local changes aside and rerun"
   else
-    git -C "$ROOT" checkout --quiet "$REF" || die "could not check out $REF in $ROOT"
+    run_logged git -C "$ROOT" checkout "$REF" || die "could not check out $REF in $ROOT"
   fi
 elif [ -e "$ROOT" ]; then
   die "$ROOT exists but is not a git checkout; move it aside or set PLACE_ME_DIR"
 else
   log "Cloning Place Me into $ROOT"
-  git clone --branch "$REF" "$REPO_URL" "$ROOT" 2>/dev/null || { git clone "$REPO_URL" "$ROOT" && git -C "$ROOT" checkout --quiet "$REF"; }
+  run_logged git clone --branch "$REF" "$REPO_URL" "$ROOT" || { run_logged git clone "$REPO_URL" "$ROOT" && run_logged git -C "$ROOT" checkout "$REF"; }
 fi
 open_install_popup 3
 
@@ -270,16 +405,22 @@ export PLACE_ME_PORT="$BACKEND_PORT"
 export PORT="$FRONTEND_PORT"
 
 log "Installing frontend dependencies"
+INSTALL_PHASE="deps"; INSTALL_PCT="0.45"; INSTALL_STEP="4"
+emit_install_progress "running" "deps" "0.45" "4" "Installing frontend dependencies…" "npm is fetching the packages the UI needs."
 open_install_popup 3.5
-npm ci
+run_logged npm ci
 
 log "Building the backend"
+INSTALL_PHASE="build-backend"; INSTALL_PCT="0.55"; INSTALL_STEP="5"
+emit_install_progress "running" "build-backend" "0.55" "5" "Building the backend…" "This is the slow part of a first install (several minutes). The log tail below shows it working."
 open_install_popup 4
-cargo build --release -p place-me-cli
+run_logged cargo build --release -p place-me-cli
 
 log "Building the frontend"
+INSTALL_PHASE="build-frontend"; INSTALL_PCT="0.75"; INSTALL_STEP="6"
+emit_install_progress "running" "build-frontend" "0.75" "6" "Building the frontend…" "Compiling the web app the browser will show."
 open_install_popup 4.5
-PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" npm run build
+PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" run_logged npm run build
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "$ROOT/bin/place-me" "$HOME/.local/bin/place-me"
@@ -291,12 +432,16 @@ if [ -n "${DISPLAY:-}" ] && [ -x "$ROOT/scripts/install-desktop.sh" ]; then
 fi
 
 if [ "$NO_START" = "1" ]; then
+  INSTALL_PHASE="done"; INSTALL_PCT="1"; INSTALL_STEP="7"
+  emit_install_progress "done" "done" "1" "7" "Installed (not started)." "Start it with: $ROOT/run.sh" "" ""
   printf '\nInstalled. Start it with: %s/run.sh\n' "$ROOT"
   exit 0
 fi
 
 read_ports
 if curl -fsS -o /dev/null --max-time 2 "http://${BACKEND_BIND}/health" 2>/dev/null; then
+  INSTALL_PHASE="done"; INSTALL_PCT="1"; INSTALL_STEP="7"
+  emit_install_progress "done" "done" "1" "7" "Place Me is already running." "" "" "$APP_URL"
   printf '\nPlace Me is already running at %s\n' "$APP_URL"
   open_app "$APP_URL"
   exit 0
@@ -304,10 +449,13 @@ fi
 
 if [ "$FOREGROUND" = "1" ]; then
   log "Starting Place Me in this terminal"
+  emit_install_progress "running" "start" "0.90" "7" "Starting Place Me…" "Handing over to the app — this page will redirect when it's up." "" "$APP_URL"
   exec ./run.sh
 fi
 
 log "Starting Place Me"
+INSTALL_PHASE="start"; INSTALL_PCT="0.85"; INSTALL_STEP="7"
+emit_install_progress "running" "start" "0.85" "7" "Starting Place Me…" "Launching the backend and frontend."
 open_install_popup 5
 PLACE_ME_SKIP_BUILD=1 nohup ./run.sh >>"${DATA_DIR}/run.log" 2>&1 &
 printf '%s\n' "$!" >"${DATA_DIR}/install-supervisor.pid"
@@ -317,6 +465,8 @@ open_install_popup 5.5
 if wait_for_stack; then
   read_ports
   open_install_popup 6
+  INSTALL_PHASE="done"; INSTALL_PCT="1"; INSTALL_STEP="7"
+  emit_install_progress "done" "done" "1" "7" "Place Me is installed and running." "" "" "$APP_URL"
   cat <<EOF
 
   Place Me is installed and running.
