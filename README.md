@@ -65,6 +65,11 @@ curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.s
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/Santhosh595/place-me/main/install.ps1 | iex"
 ```
 
+**Windows (Command Prompt)** — `.ps1` files can't run directly in CMD, so
+either paste the exact same line above into CMD (it starts PowerShell for
+you), or save [`install.cmd`](install.cmd) and run `install.cmd`. Same
+installer, same live progress page.
+
 The installer installs missing prerequisites, clones or updates the app, builds
 both halves, creates a launcher, starts the processes, and opens the app.
 

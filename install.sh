@@ -307,12 +307,15 @@ start_progress_page() {
 }
 
 # On failure the page must flip to its failed state, not freeze mid-step.
+# On success it must NOT be killed here: the browser redirects to the app
+# ~1.2s after the done state, and the server self-exits after its grace
+# window — killing it in the trap would blank the page mid-handoff.
 install_on_exit() {
   local code=$?
   if [ "$code" -ne 0 ]; then
     emit_install_progress "failed" "${INSTALL_PHASE:-install}" "${INSTALL_PCT:-0}" "${INSTALL_STEP:-0}" "Install failed" "See the log tail below — re-running the install command is safe." "exit ${code}"
+    stop_progress_server
   fi
-  stop_progress_server
   return 0
 }
 trap install_on_exit EXIT

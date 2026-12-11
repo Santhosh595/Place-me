@@ -31,6 +31,147 @@ function Write-Step([string]$Message) {
     Write-Host "==> $Message" -ForegroundColor Cyan
 }
 
+# --- live progress page (mirrors install.sh) ------------------------------
+# The real frontend doesn't exist until the end, so a tiny stdlib server
+# (scripts/install-progress-server.mjs — node is guaranteed early on
+# Windows, unlike Unix) serves an animated page from second zero. This
+# script writes install-progress.json atomically (tmp + move, same pattern
+# as update-progress.json) and tees build output into install.log; the page
+# polls both every 1.5s. No node/browser/display -> silent no-op, terminal
+# stays the source of truth, exactly like the Unix installer.
+$ProgressFile = Join-Path $DataDir "install-progress.json"
+$InstallLog = Join-Path $DataDir "install.log"
+$ProgressServer = $null
+$ProgressUrl = ""
+$InstallRunId = "install-" + (Get-Date -Format "yyyyMMddHHmmss") + "-" + $PID
+$InstallStartedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+$InstallPhase = "starting"
+$InstallPct = 0.01
+$InstallStep = 0
+$InstallSteps = @(
+    "System tools (git, compiler)",
+    "Node.js",
+    "Rust toolchain",
+    "Downloading Place Me",
+    "Frontend dependencies",
+    "Building the backend",
+    "Building the frontend",
+    "Starting Place Me"
+)
+
+function ConvertTo-JsonSafe([string]$Text) {
+    if ($null -eq $Text) { return "" }
+    $clean = (($Text -replace '["`r`n`t]', ' ') -replace '\s+', ' ').Trim()
+    if ($clean.Length -gt 300) { $clean = $clean.Substring(0, 300) }
+    return $clean
+}
+
+function Emit-InstallProgress {
+    param(
+        [string]$State, [string]$Phase, [double]$Pct, [int]$StepIndex,
+        [string]$Message, [string]$Detail = "", [string]$ErrorText = "", [string]$AppUrl = ""
+    )
+    $script:InstallPhase = $Phase
+    $script:InstallPct = $Pct
+    $script:InstallStep = $StepIndex
+    $finished = ""
+    if ($State -eq "done" -or $State -eq "failed") {
+        $finished = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    }
+    $payload = [ordered]@{
+        runId = $InstallRunId
+        state = $State
+        phase = $Phase
+        pct = $Pct
+        stepIndex = $StepIndex
+        steps = $InstallSteps
+        message = ConvertTo-JsonSafe $Message
+        detail = ConvertTo-JsonSafe $Detail
+        error = ConvertTo-JsonSafe $ErrorText
+        startedAt = $InstallStartedAt
+        finishedAt = $finished
+        appUrl = $AppUrl
+    }
+    $tmp = "$ProgressFile.tmp.$PID"
+    try {
+        ($payload | ConvertTo-Json -Compress) | Set-Content -Path $tmp -Encoding UTF8 -NoNewline
+        Move-Item -Force $tmp $ProgressFile
+    } catch {
+        # Progress is cosmetic; never let it fail the install.
+    }
+}
+
+function Invoke-Logged {
+    # Runs a native command, echoing its output to the terminal AND the log
+    # the progress page tails. Returns $LASTEXITCODE like the raw call.
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$CommandLine)
+    $line = ($CommandLine -join ' ')
+    try { Add-Content -Path $InstallLog -Value "`n==> $line" -Encoding UTF8 } catch {}
+    & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Tee-Object -FilePath $InstallLog -Append
+    return $LASTEXITCODE
+}
+
+function Stop-ProgressServer {
+    if ($script:ProgressServer) {
+        try { Stop-Process -Id $script:ProgressServer.Id -Force -ErrorAction SilentlyContinue } catch {}
+        $script:ProgressServer = $null
+    }
+}
+
+function Start-ProgressPage {
+    if ($NoOpen) { return }
+    $scriptFile = $null
+    $mjs = Join-Path $Root "scripts\install-progress-server.mjs"
+    if (Test-Path $mjs) { $scriptFile = $mjs }
+    else {
+        $scriptFile = Join-Path $DataDir "install-progress-server.mjs"
+        if (-not (Test-Path $scriptFile)) {
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/Santhosh595/place-me/main/scripts/install-progress-server.mjs" -OutFile $scriptFile -TimeoutSec 30
+            } catch { return }
+        }
+    }
+    if (-not (Test-Path $scriptFile)) { return }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { return }
+
+    $preferred = if ($env:PLACE_ME_PROGRESS_PORT) { [int]$env:PLACE_ME_PROGRESS_PORT } else { 3099 }
+    $serverOut = Join-Path $DataDir "install-progress-server.out"
+    $serverErr = Join-Path $DataDir "install-progress-server.err"
+    try {
+        $script:ProgressServer = Start-Process -FilePath "node" `
+            -ArgumentList @("`"$scriptFile`"", "--progress", "`"$ProgressFile`"", "--log", "`"$InstallLog`"", "--port", "$preferred") `
+            -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr -WindowStyle Hidden -PassThru
+    } catch { return }
+    if (-not $script:ProgressServer) { return }
+
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Milliseconds 250
+        if (Test-Path $serverOut) {
+            $first = (Get-Content $serverOut -TotalCount 1 -ErrorAction SilentlyContinue)
+            if ($first) { $script:ProgressUrl = $first.Trim(); break }
+        }
+        if ($script:ProgressServer.HasExited) { return }
+    }
+    if (-not $script:ProgressUrl) { return }
+    try { Start-Process $script:ProgressUrl } catch {}
+}
+
+function Complete-InstallProgress {
+    # Success must NOT kill the server here: the page redirects to the app
+    # ~1.2s after the done state and the server self-exits after its grace
+    # window. Killing it now would blank the handoff.
+    param([string]$AppUrl = "")
+    Emit-InstallProgress -State "done" -Phase "done" -Pct 1 -StepIndex 7 `
+        -Message "Place Me is installed and running." -AppUrl $AppUrl
+}
+
+function Fail-InstallProgress {
+    param([string]$Reason)
+    Emit-InstallProgress -State "failed" -Phase $script:InstallPhase -Pct $script:InstallPct -StepIndex $script:InstallStep `
+        -Message "Install failed" -Detail "See the log tail below — re-running the install command is safe." -ErrorText $Reason
+    Stop-ProgressServer
+}
+
 function Refresh-Path {
     $machine = [Environment]::GetEnvironmentVariable("Path", "Machine")
     $user = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -160,9 +301,25 @@ function Test-AppReady {
     }
 }
 
+# The progress page opens NOW — before git/node/rust — so the long first
+# install is never a silent terminal. Silent no-op without node/browser.
+New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+try { New-Item -ItemType File -Force -Path $InstallLog | Out-Null } catch {}
+Emit-InstallProgress -State "running" -Phase "starting" -Pct 0.01 -StepIndex 0 `
+    -Message "Starting the installer…" -Detail "Place Me will appear here while it installs — this page updates itself."
+Start-ProgressPage
+
+Emit-InstallProgress -State "running" -Phase "tools" -Pct 0.05 -StepIndex 0 `
+    -Message "Checking system tools…" -Detail "git + Visual Studio C++ build tools are needed to build the backend."
 Ensure-Git
+Emit-InstallProgress -State "running" -Phase "node" -Pct 0.12 -StepIndex 1 `
+    -Message "Installing Node.js…" -Detail "Needed to build the frontend. Skipped if already present."
 Ensure-Node
+Emit-InstallProgress -State "running" -Phase "tools" -Pct 0.16 -StepIndex 1 `
+    -Message "Checking build tools…" -Detail "The C++ workload compiles the backend's native parts."
 Ensure-BuildTools
+Emit-InstallProgress -State "running" -Phase "rust" -Pct 0.20 -StepIndex 2 `
+    -Message "Installing the Rust toolchain…" -Detail "Needed to build the backend. Skipped if cargo is present."
 Ensure-Rust
 
 # Resolve the pin: PLACE_ME_REF wins; otherwise the latest release tag
@@ -173,29 +330,32 @@ if (-not $Ref) {
     if (-not $Ref) { $Ref = $Branch }
 }
 Write-Step "Installing Place Me at ref $Ref"
+Emit-InstallProgress -State "running" -Phase "download" -Pct 0.30 -StepIndex 3 `
+    -Message "Downloading Place Me ($Ref)…" -Detail "Cloning the repository — on a slow connection this is the visible part."
 
 if (Test-Path (Join-Path $Root ".git")) {
     Write-Step "Updating $Root"
-    & git -C $Root fetch --prune --tags origin
+    $rc = Invoke-Logged git -C $Root fetch --prune --tags origin
+    if ($rc -ne 0) { throw "Could not fetch updates for $Root. Check the connection and rerun." }
     if ($Ref -eq $Branch) {
-        & git -C $Root pull --ff-only
-        if ($LASTEXITCODE -ne 0) {
+        $rc = Invoke-Logged git -C $Root pull --ff-only
+        if ($rc -ne 0) {
             throw "Could not fast-forward $Root. Move local changes aside and rerun."
         }
     } else {
-        & git -C $Root checkout --quiet $Ref
-        if ($LASTEXITCODE -ne 0) { throw "Could not check out $Ref in $Root." }
+        $rc = Invoke-Logged git -C $Root checkout $Ref
+        if ($rc -ne 0) { throw "Could not check out $Ref in $Root." }
     }
 } elseif (Test-Path $Root) {
     throw "$Root exists but is not a git checkout. Move it aside or set PLACE_ME_DIR."
 } else {
     Write-Step "Cloning Place Me into $Root"
-    & git clone --branch $Ref $RepoUrl $Root
-    if ($LASTEXITCODE -ne 0) {
-        & git clone $RepoUrl $Root
-        if ($LASTEXITCODE -ne 0) { throw "git clone failed." }
-        & git -C $Root checkout --quiet $Ref
-        if ($LASTEXITCODE -ne 0) { throw "Could not check out $Ref." }
+    $rc = Invoke-Logged git clone --branch $Ref $RepoUrl $Root
+    if ($rc -ne 0) {
+        $rc = Invoke-Logged git clone $RepoUrl $Root
+        if ($rc -ne 0) { throw "git clone failed." }
+        $rc = Invoke-Logged git -C $Root checkout $Ref
+        if ($rc -ne 0) { throw "Could not check out $Ref." }
     }
 }
 
@@ -203,17 +363,23 @@ Set-Location $Root
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 Write-Step "Installing frontend dependencies"
-& npm ci
-if ($LASTEXITCODE -ne 0) { throw "npm ci failed." }
+Emit-InstallProgress -State "running" -Phase "deps" -Pct 0.45 -StepIndex 4 `
+    -Message "Installing frontend dependencies…" -Detail "npm is fetching the packages the UI needs."
+$rc = Invoke-Logged npm ci
+if ($rc -ne 0) { throw "npm ci failed." }
 
 Write-Step "Building the backend"
-& cargo build --release -p place-me-cli
-if ($LASTEXITCODE -ne 0) { throw "The backend build failed." }
+Emit-InstallProgress -State "running" -Phase "build-backend" -Pct 0.55 -StepIndex 5 `
+    -Message "Building the backend…" -Detail "This is the slow part of a first install (several minutes). The log tail below shows it working."
+$rc = Invoke-Logged cargo build --release -p place-me-cli
+if ($rc -ne 0) { throw "The backend build failed." }
 
 Write-Step "Building the frontend"
+Emit-InstallProgress -State "running" -Phase "build-frontend" -Pct 0.75 -StepIndex 6 `
+    -Message "Building the frontend…" -Detail "Compiling the web app the browser will show."
 $env:PLACE_ME_API_ORIGIN = "http://$BackendBind"
-& npm run build
-if ($LASTEXITCODE -ne 0) { throw "The frontend build failed." }
+$rc = Invoke-Logged npm run build
+if ($rc -ne 0) { throw "The frontend build failed." }
 
 $desktop = [Environment]::GetFolderPath("Desktop")
 $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
@@ -221,21 +387,32 @@ New-PlaceMeShortcut (Join-Path $desktop "Place Me.lnk")
 New-PlaceMeShortcut (Join-Path $startMenu "Place Me.lnk")
 
 if ($NoStart) {
+    Emit-InstallProgress -State "done" -Phase "done" -Pct 1 -StepIndex 7 `
+        -Message "Installed (not started)." -Detail "Start it with: $Root\run.ps1"
     Write-Host ""
     Write-Host "Installed. Start it with: $Root\run.ps1"
     exit 0
 }
 
 if (Test-AppReady) {
+    Complete-InstallProgress -AppUrl $AppUrl
     Write-Host ""
     Write-Host "Place Me is already running at $AppUrl"
     if (-not $NoOpen) { Start-Process $AppUrl }
     exit 0
 }
 
+Emit-InstallProgress -State "running" -Phase "start" -Pct 0.85 -StepIndex 7 `
+    -Message "Starting Place Me…" -Detail "Launching the backend and frontend." -AppUrl $AppUrl
 $runScript = Join-Path $Root "run.ps1"
 if ($NoOpen) {
     & $runScript -NoOpen
 } else {
     & $runScript
+}
+
+if (Test-AppReady) {
+    Complete-InstallProgress -AppUrl $AppUrl
+} else {
+    throw "Place Me did not become ready at $AppUrl. See the logs in $DataDir."
 }
