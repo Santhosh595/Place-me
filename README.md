@@ -68,6 +68,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.gi
 The installer installs missing prerequisites, clones or updates the app, builds
 both halves, creates a launcher, starts the processes, and opens the app.
 
+On Linux/macOS it also opens a **live progress page** the moment it starts
+(before anything is downloaded or built): step list, percentage, elapsed
+time, and the install log tail, updating itself until it hands over to the
+real app. First installs take several minutes — mostly the Rust build —
+and the page exists so that stretch never looks stuck. No display, or no
+`python3`/`node` yet? The terminal shows the same steps and the page is
+skipped silently.
+
 - **Linux** — installs Git and C build tools with the system package manager when
   needed; uses a portable Node.js + Rust toolchain under
   `~/.local/share/place-me/toolchain` when the system copies are missing or old.
