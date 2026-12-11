@@ -27,8 +27,19 @@ $DataDir = if ($env:PLACE_ME_DATA_DIR) {
 }
 
 function Write-Step([string]$Message) {
-    Write-Host ""
+    # One calm line in the console; the browser page carries the detail.
+    # (Output still lands in install.log via Invoke-Logged / the emits.)
     Write-Host "==> $Message" -ForegroundColor Cyan
+}
+
+function Write-InstallPointer {
+    # After the page opens, tell the CMD user where to look — once.
+    if ($script:ProgressUrl) {
+        Write-Host ""
+        Write-Host "  Watch the progress page in your browser: $script:ProgressUrl" -ForegroundColor DarkGray
+        Write-Host "  This window can stay open in the background — Place Me will open here when ready." -ForegroundColor DarkGray
+        Write-Host ""
+    }
 }
 
 # --- live progress page (mirrors install.sh) ------------------------------
@@ -102,12 +113,23 @@ function Emit-InstallProgress {
 }
 
 function Invoke-Logged {
-    # Runs a native command, echoing its output to the terminal AND the log
-    # the progress page tails. Returns $LASTEXITCODE like the raw call.
+    # Runs a native command, teeing its output into the install log the
+    # progress page tails. The console stays quiet when the page is open
+    # (the browser is the UI — the CMD window is just the launcher); it
+    # only mirrors output when there is no page to watch, or when the
+    # user passed -Verbose. Returns $LASTEXITCODE like the raw call.
     param([Parameter(ValueFromRemainingArguments = $true)][string[]]$CommandLine)
     $line = ($CommandLine -join ' ')
     try { Add-Content -Path $InstallLog -Value "`n==> $line" -Encoding UTF8 } catch {}
-    & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Tee-Object -FilePath $InstallLog -Append
+    $mirror = $false
+    if (-not $script:ProgressUrl) { $mirror = $true }
+    if ($PSBoundParameters.ContainsKey('Verbose') -and $VerbosePreference -ne 'SilentlyContinue') { $mirror = $true }
+    if ($env:PLACE_ME_INSTALL_VERBOSE) { $mirror = $true }
+    if ($mirror) {
+        & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Tee-Object -FilePath $InstallLog -Append
+    } else {
+        & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Add-Content -Path $InstallLog -Encoding UTF8
+    }
     return $LASTEXITCODE
 }
 
@@ -308,6 +330,7 @@ try { New-Item -ItemType File -Force -Path $InstallLog | Out-Null } catch {}
 Emit-InstallProgress -State "running" -Phase "starting" -Pct 0.01 -StepIndex 0 `
     -Message "Starting the installer…" -Detail "Place Me will appear here while it installs — this page updates itself."
 Start-ProgressPage
+Write-InstallPointer
 
 Emit-InstallProgress -State "running" -Phase "tools" -Pct 0.05 -StepIndex 0 `
     -Message "Checking system tools…" -Detail "git + Visual Studio C++ build tools are needed to build the backend."
