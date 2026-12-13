@@ -8,7 +8,7 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](#)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Try%20Now-blue?style=flat)](https://github.com/Santhosh595/place-me)
+[![Quick Start](https://img.shields.io/badge/Quick%20Start-One--line%20Install-orange.svg)](#quick-start)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Santhosh595/place-me/pulls)
 [![Twitter Share](https://img.shields.io/badge/Share%20on-Twitter-1DA1F2.svg?logo=twitter)](https://twitter.com/intent/tweet?url=https://github.com/Santhosh595/place-me&text=Check%20out%20Place%20Me%20-%20A%20local-first%20workspace%20for%20your%20job%20search%20with%20deterministic%20scam%20checks!)
 ![Rust](https://img.shields.io/badge/rust-1.82%2B-orange.svg)
