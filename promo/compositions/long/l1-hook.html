@@ -1,0 +1,42 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(circle at 50% 46%, rgba(239,68,68,0.10) 0%, #09090b 68%); font-family:Inter, sans-serif; color:#fafafa; }
+    .l1-wrap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+    .l1-card { position:relative; width:1400px; background:#141417; border:1px solid rgba(255,255,255,0.10); border-radius:22px; padding:56px 64px; box-shadow:0 30px 70px rgba(0,0,0,0.65); }
+    .l1-role { font-size:58px; font-weight:800; letter-spacing:-0.02em; margin-bottom:16px; }
+    .l1-meta { display:flex; gap:18px; align-items:center; font-size:30px; color:#a1a1aa; margin-bottom:36px; }
+    .l1-pay { background:rgba(250,204,21,0.10); border:1px solid rgba(250,204,21,0.35); color:#facc15; padding:6px 16px; border-radius:10px; font-weight:700; }
+    .l1-flag { background:rgba(239,68,68,0.10); border:2px dashed rgba(239,68,68,0.55); color:#fca5a5; font-size:30px; font-weight:600; padding:24px 28px; border-radius:14px; display:flex; gap:16px; align-items:center; }
+    .l1-cap { margin-top:28px; font-size:28px; color:#71717a; }
+    .l1-promise { position:absolute; left:0; right:0; bottom:110px; text-align:center; opacity:0; }
+    .l1-promise span { display:inline-block; background:#141417; border:1px solid rgba(255,255,255,0.14); color:#fafafa; padding:18px 40px; border-radius:14px; font-size:34px; font-weight:800; }
+    .l1-promise em { color:#10b981; font-style:normal; }
+  </style>
+  <div id="root" data-composition-id="l1" data-width="1920" data-height="1080">
+    <div id="l1-stage" data-hold class="clip" data-start="0" data-duration="10.52" data-track-index="1" style="position:absolute;inset:0">
+      <div class="l1-wrap">
+        <div class="l1-card" id="l1-card">
+          <div class="l1-role">Remote Python Intern</div>
+          <div class="l1-meta"><span>TechCorp Solutions</span><span>·</span><span>Remote</span><span class="l1-pay">$55 / hr</span></div>
+          <div class="l1-flag" id="l1-flag">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Requires $150 upfront equipment &amp; onboarding deposit</span>
+          </div>
+          <div class="l1-cap">A forwarded offer — an example like the ones hiding in inboxes everywhere.</div>
+        </div>
+        <div class="l1-promise" id="l1-promise"><span>Place Me — <em>one private workspace, on your own machine.</em></span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Word pulse at VO "scams" (words.json: 4.169s). Scene-local time = root time (L1 starts at 0).
+    tl.fromTo("#l1-card", { scale: 0.94, opacity: 1 }, { scale: 1, opacity: 1, duration: 0.7, ease: "power3.out" }, 0);
+    tl.to("#l1-card", { scale: 1.04, duration: 5.4, ease: "power1.out" }, 0.7);
+    tl.fromTo("#l1-flag", { borderColor: "rgba(239,68,68,0.55)" }, { borderColor: "rgba(239,68,68,1)", duration: 0.3, ease: "power1.inOut" }, 4.17);
+    tl.to("#l1-flag", { borderColor: "rgba(239,68,68,0.55)", duration: 0.4, ease: "power1.inOut" }, 4.6);
+    tl.fromTo("#l1-promise", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 6.19);
+    tl.to("#l1-stage", { opacity: 0, scale: 0.97, duration: 0.4, ease: "power2.in" }, 10.12);
+    window.__timelines["l1"] = tl;
+  </script>
+</template>
