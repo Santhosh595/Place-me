@@ -1,0 +1,102 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .l-shell { position:absolute; top:60px; left:80px; width:1760px; height:960px; background:#131316; border:1px solid rgba(255,255,255,0.09); border-radius:20px; display:flex; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.7); }
+    .l-rail { width:340px; flex:none; background:rgba(0,0,0,0.35); border-right:1px solid rgba(255,255,255,0.08); padding:30px 24px; overflow:hidden; position:relative; }
+    .l-rail-inner { display:flex; flex-direction:column; gap:16px; }
+    .l-brand { font-size:28px; font-weight:800; display:flex; gap:12px; align-items:center; margin-bottom:6px; }
+    .l-glabel { font-size:28px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; margin-top:10px; }
+    .l-nav { font-size:28px; font-weight:600; color:#a1a1aa; padding:7px 14px; border-radius:9px; line-height:1.2; }
+    .l-nav.active { background:rgba(99,102,241,0.16); color:#c7d2fe; }
+    .l-hint { font-size:28px; font-weight:500; color:#71717a; padding:2px 14px 6px; line-height:1.3; }
+    .l-main { flex:1; padding:36px 44px; display:flex; flex-direction:column; gap:20px; min-width:0; }
+    .l-headline { font-size:48px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+    .l-headline span { color:#a5b4fc; }
+    .l-board { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; }
+    .l-col { background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.09); border-radius:16px; height:340px; padding:20px 16px; position:relative; }
+    .l-col h4 { font-size:28px; letter-spacing:0.08em; text-transform:uppercase; color:#a1a1aa; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+    .l-col h4 i { font-style:normal; background:rgba(255,255,255,0.07); border-radius:9999px; padding:2px 12px; color:#fafafa; font-size:28px; }
+    .l-ghost { margin-top:18px; font-size:28px; color:#71717a; line-height:1.4; }
+    .l-card { position:absolute; z-index:20; background:#1c1c21; border:1px solid rgba(255,255,255,0.18); border-radius:14px; padding:20px; box-shadow:0 14px 34px rgba(0,0,0,0.7); width:240px; pointer-events:none; }
+    .l-ct { font-size:28px; font-weight:700; line-height:1.3; }
+    .l-cm { font-size:28px; color:#a1a1aa; margin-top:6px; line-height:1.3; }
+    .l-pill { display:inline-block; margin-top:12px; font-size:28px; font-weight:700; padding:6px 14px; border-radius:9999px; background:rgba(99,102,241,0.16); border:1px solid rgba(99,102,241,0.55); color:#a5b4fc; }
+    .l-facts { display:flex; gap:18px; }
+    .l-fact { flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:22px 26px; }
+    .l-k { font-size:28px; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; font-weight:700; }
+    .l-v { font-size:30px; font-weight:700; margin-top:8px; line-height:1.35; }
+    .l-v em { color:#10b981; font-style:normal; }
+    .l-cursor { position:absolute; z-index:30; pointer-events:none; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.6)); }
+  </style>
+  <div id="root" data-composition-id="l4" data-width="1920" data-height="1080">
+    <div id="l4-stage" data-hold class="clip" data-start="0" data-duration="7.38" data-track-index="1" style="position:absolute;inset:0">
+      <div class="l-shell" id="l4-shell">
+        <div class="l-rail" data-layout-allow-overflow>
+          <div class="l-rail-inner">
+            <div class="l-brand"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg><span>Place Me</span></div>
+            <div class="l-glabel">Today</div>
+            <div class="l-nav">Overview</div><div class="l-nav">Copilot</div><div class="l-nav">Launcher</div>
+            <div class="l-glabel">Find</div>
+            <div class="l-nav">Opportunities</div>
+            <div class="l-nav active">Applications</div>
+            <div class="l-hint">Pipeline and follow-ups</div>
+            <div class="l-nav">Schedule</div>
+            <div class="l-glabel">Grow</div>
+            <div class="l-nav">Growth</div><div class="l-nav">Roadmap</div><div class="l-nav">Learning</div><div class="l-nav">Evidence</div><div class="l-nav">Gap map</div><div class="l-nav">Resources</div><div class="l-nav">Review</div><div class="l-nav">Insights</div>
+            <div class="l-glabel">Academics</div>
+            <div class="l-nav">College record</div>
+            <div class="l-glabel">Make</div>
+            <div class="l-nav">Hackathons</div><div class="l-nav">Resume</div><div class="l-nav">Workspace</div><div class="l-nav">Perks</div>
+            <div class="l-glabel">System</div>
+            <div class="l-nav">Targets</div><div class="l-nav">Scam Shield</div><div class="l-nav">Sources</div><div class="l-nav">Updates</div><div class="l-nav">Diagnostics</div><div class="l-nav">Account settings</div><div class="l-nav">Profile hub</div>
+          </div>
+        </div>
+        <div class="l-main">
+          <div class="l-headline" id="l4-head">One pipeline. <span>Every deadline.</span></div>
+          <div class="l-board" id="l4-board">
+            <div class="l-col" id="l4-col-wish"><h4><span>Wishlist</span><i>1</i></h4><div style="position:relative;height:220px"><div class="l-card" id="l4-card" data-layout-allow-overflow data-layout-allow-occlusion style="position:absolute;left:0;top:18px"><div class="l-ct">ML Engineer</div><div class="l-cm">micro1 · Remote</div><span class="l-pill" id="l4-pill">Wishlist</span></div></div></div>
+            <div class="l-col" id="l4-col-app"><h4><span>Applied</span><i>0</i></h4><div class="l-ghost">Next step lives with the application.</div></div>
+            <div class="l-col"><h4><span>Assessment</span><i>0</i></h4><div class="l-ghost">Online assessments sit here.</div></div>
+            <div class="l-col"><h4><span>Interview</span><i>0</i></h4><div class="l-ghost">Touchpoints and timeline.</div></div>
+            <div class="l-col"><h4><span>Offer</span><i>0</i></h4><div class="l-ghost">Upload the letter — same checker.</div></div>
+            <div class="l-col"><h4><span>Closed</span><i>0</i></h4><div class="l-ghost">Rejected and withdrawn rest here.</div></div>
+          </div>
+          <div class="l-facts">
+            <div class="l-fact" id="l4-f1"><div class="l-k">Deadline</div><div class="l-v">Closes in 4 days · <em>synced to calendar</em></div></div>
+            <div class="l-fact" id="l4-f2"><div class="l-k">Next step</div><div class="l-v">Follow up with recruiter</div></div>
+            <div class="l-fact" id="l4-f3"><div class="l-k">Relevance</div><div class="l-v">0.46 · trust 0.70 · remote</div></div>
+          </div>
+        </div>
+        <svg class="l-cursor" id="l4-cursor" data-layout-allow-occlusion width="44" height="44" viewBox="0 0 24 24" fill="#fafafa" stroke="#09090b" stroke-width="1.2"><path d="M4 2 L20 12 L12 13 L9 21 Z"/></svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: root 30.95-38.33 (sent7 start 31.099 - 0.15 .. sent9 start 38.425 - 0.1).
+    // Local 0 = 30.95. VO: moves 32.222->1.27 · offer(pipeline) 34.751->3.80 · calendar 36.92->5.97.
+    // Card base left (abs) = rail 340 + main pad 44 + col pad 16 = 400. Col pitch = (1332-5*16)/6 + 16 = 234.
+    gsap.set("#l4-card", { x: 0, y: 0, scale: 1 });
+    gsap.set("#l4-cursor", { x: 200, y: 300 });
+    tl.fromTo("#l4-shell", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.05);
+    tl.fromTo("#l4-head", { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.15);
+    tl.to("#l4-cursor", { x: 380, y: 330, duration: 0.7, ease: "power2.inOut" }, 0.55);
+    tl.to("#l4-card", { scale: 0.96, duration: 0.12, ease: "power1.inOut" }, 1.27);
+    tl.to("#l4-card", { scale: 1.05, duration: 0.18, ease: "power2.out" }, 1.42);
+    tl.to("#l4-card", { x: 234, duration: 0.85, ease: "power2.inOut" }, 1.5);
+    tl.to("#l4-cursor", { x: 614, y: 330, duration: 0.85, ease: "power2.inOut" }, 1.5);
+    tl.to("#l4-col-app", { borderColor: "rgba(99,102,241,0.8)", duration: 0.3, ease: "power2.out" }, 1.6);
+    tl.set("#l4-pill", { innerText: "Applied · next step due" }, 2.35);
+    tl.to("#l4-card", { scale: 1, duration: 0.2, ease: "power2.out" }, 2.4);
+    tl.to("#l4-card", { x: 468, duration: 0.8, ease: "power2.inOut" }, 3.15);
+    tl.to("#l4-cursor", { x: 848, y: 330, duration: 0.8, ease: "power2.inOut" }, 3.15);
+    tl.set("#l4-pill", { innerText: "Interview · next" }, 3.95);
+    tl.to("#l4-card", { scale: 1, duration: 0.2, ease: "power2.out" }, 4.0);
+    tl.fromTo("#l4-f1", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.35);
+    tl.fromTo("#l4-f2", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.55);
+    tl.fromTo("#l4-f3", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.75);
+    tl.fromTo("#l4-f1 em", { opacity: 0.35 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 5.97);
+    tl.to("#l4-stage", { opacity: 0, scale: 0.97, duration: 0.4, ease: "power2.in" }, 6.98);
+    window.__timelines["l4"] = tl;
+  </script>
+</template>
