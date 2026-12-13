@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground:#09090b; --ink:#fafafa; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:var(--ground); font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      #root { position:absolute; inset:0; background:var(--ground); }
+      .scene-host { position:absolute; inset:0; }
+      /* grain-overlay component (registry), opacity tuned down for UI legibility */
+      #grain-overlay { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:100; overflow:hidden; }
+      #grain-overlay .grain-texture { position:absolute; top:-50%; left:-50%; width:200%; height:200%; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); opacity:0.07; animation:hf-grain-noise 0.5s steps(1) infinite; }
+      @keyframes hf-grain-noise { 0%,100%{transform:translate(0,0)} 10%{transform:translate(-5%,-5%)} 20%{transform:translate(-10%,5%)} 30%{transform:translate(5%,-10%)} 40%{transform:translate(-5%,15%)} 50%{transform:translate(-10%,5%)} 60%{transform:translate(15%,0)} 70%{transform:translate(0,10%)} 80%{transform:translate(-15%,0)} 90%{transform:translate(10%,5%)} }
+      #hf-vignette { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:90; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%); }
+    </style>
+  </head>
+  <body>
+    <!-- Cinematic cut (38.87s). Beat grid: promo/STORYLINES-CINEMATIC.md addendum.
+         Scenes: c1 0-8.625 · c2 8.525-15.005 · c3 15.005-19.37 ·
+         c4 19.285-24.73 · c5 24.645-29.01 · c6 28.935-32.21 · c7 32.145-38.87.
+         Motion blur ON (Task 2 probe). Music covers full film (52s bed). -->
+    <div id="root" data-composition-id="main-cinema" data-start="0" data-duration="38.87" data-width="1920" data-height="1080" data-motion-blur="on">
+      <div id="c1" class="scene-host" data-composition-id="c1" data-composition-src="compositions/cinema/c1-avalanche.html" data-start="0" data-duration="8.625" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="c2" class="scene-host" data-composition-id="c2" data-composition-src="compositions/cinema/c2-scan.html" data-start="8.525" data-duration="6.53" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="c3" class="scene-host" data-composition-id="c3" data-composition-src="compositions/cinema/c3-reveal.html" data-start="15.005" data-duration="4.365" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="c4" class="scene-host" data-composition-id="c4" data-composition-src="compositions/cinema/c4-proof.html" data-start="19.285" data-duration="5.445" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="c5" class="scene-host" data-composition-id="c5" data-composition-src="compositions/cinema/c5-payoff.html" data-start="24.645" data-duration="4.365" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="c6" class="scene-host" data-composition-id="c6" data-composition-src="compositions/cinema/c6-claim.html" data-start="28.935" data-duration="3.275" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="c7" class="scene-host" data-composition-id="c7" data-composition-src="compositions/cinema/c7-end.html" data-start="32.145" data-duration="6.725" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" class="clip" data-start="0" data-duration="38.87" data-track-index="8"></div>
+      <div id="grain-overlay" class="clip" data-start="0" data-duration="38.87" data-track-index="9"></div>
+
+      <!-- AUDIO: durations = real file lengths. Beats: slam b26 13.935 · clicks b36 19.285 / mark b62 33.215 -->
+      <audio id="music" class="clip" data-start="0" data-duration="38.87" data-track-index="4" data-volume="0.75" src="assets/audio/music-bed.wav"></audio>
+      <audio id="fx-whoosh1" class="clip" data-start="8.48" data-duration="0.28" data-track-index="5" data-volume="0.45" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-slam" class="clip" data-start="13.935" data-duration="0.86" data-track-index="5" data-volume="0.9" src="assets/audio/slam.wav"></audio>
+      <audio id="fx-pop1" class="clip" data-start="14.81" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh2" class="clip" data-start="14.97" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click1" class="clip" data-start="19.885" data-duration="0.07" data-track-index="5" data-volume="0.6" src="assets/audio/click.wav"></audio>
+      <audio id="fx-click2" class="clip" data-start="21.505" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-whoosh3" class="clip" data-start="24.6" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-pop2" class="clip" data-start="25.715" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh4" class="clip" data-start="28.89" data-duration="0.28" data-track-index="5" data-volume="0.45" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click3" class="clip" data-start="33.215" data-duration="0.07" data-track-index="5" data-volume="0.6" src="assets/audio/click.wav"></audio>
+      <audio id="fx-pop3" class="clip" data-start="35.365" data-duration="0.15" data-track-index="5" data-volume="0.55" src="assets/audio/pop.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main-cinema"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

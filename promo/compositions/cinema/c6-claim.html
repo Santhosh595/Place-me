@@ -1,0 +1,51 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .c6-stage { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .c6-claim { text-align:center; font-size:104px; font-weight:800; letter-spacing:-0.03em; line-height:1.12; max-width:1640px; }
+    .c6-claim .accent { color:#a5b4fc; }
+    .c6-sub { margin-top:34px; font-size:30px; color:#a1a1aa; text-align:center; }
+    .c6-zoomveil { position:absolute; inset:0; background:#09090b; opacity:0; pointer-events:none; }
+  </style>
+  <div id="root" data-composition-id="c6" data-width="1920" data-height="1080">
+    <div id="c6-stage" data-hold class="clip" data-start="0" data-duration="3.275" data-track-index="1" style="position:absolute;inset:0">
+      <div class="c6-stage">
+        <div class="c6-claim"><span class="hf-bottom-up-letters">Your whole job search.</span><br /><span class="hf-bottom-up-letters accent">One private workspace.</span></div>
+        <div class="c6-sub" id="c6-sub">Real opportunities · Scam detector · Kanban pipeline · Local resume</div>
+      </div>
+      <div class="c6-zoomveil" id="c6-zoomveil" data-layout-allow-overflow></div>
+    </div>
+  </div>
+  <style>
+    .hf-bottom-up-letters { display:inline-block; }
+    .hf-bottom-up-letters-char { display:inline-block; opacity:0; will-change:transform,opacity; }
+  </style>
+  <script>
+    (function () {
+      document.querySelectorAll(".hf-bottom-up-letters").forEach((el) => {
+        if (el.dataset.hfLettersReady === "1") return;
+        const text = el.textContent || "";
+        el.textContent = "";
+        for (const part of Array.from(text)) {
+          const span = document.createElement("span");
+          span.className = "hf-bottom-up-letters-char";
+          span.textContent = part === " " ? " " : part;
+          el.appendChild(span);
+        }
+        el.dataset.hfLettersReady = "1";
+      });
+    })();
+    const tl = gsap.timeline({ paused: true });
+    // Window: beats b54 28.935 .. b60 32.145. Local 0 = 28.935.
+    // Cinematic-zoom seam (hand-adapted shader read): veil flash + stage scale
+    // punch 0-0.45s, claim letters land by b56 (30.005 -> 1.07), dead still, exit blur-out.
+    gsap.set("#c6-zoomveil", { opacity: 0.85 });
+    gsap.set(".hf-bottom-up-letters-char", { y: "0.85em" });
+    tl.to("#c6-zoomveil", { opacity: 0, duration: 0.45, ease: "power2.out" }, 0);
+    tl.fromTo(".c6-stage", { scale: 1.18 }, { scale: 1, duration: 0.5, ease: "power2.out" }, 0);
+    tl.to(".hf-bottom-up-letters-char", { opacity: 1, y: 0, duration: 0.48, ease: "back.out(1.7)", stagger: 0.025 }, 0.45);
+    tl.fromTo("#c6-sub", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.35);
+    tl.to("#c6-stage", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 2.85);
+    window.__timelines["c6"] = tl;
+  </script>
+</template>

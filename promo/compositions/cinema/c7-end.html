@@ -1,0 +1,68 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(circle at 50% 42%, rgba(99,102,241,0.14) 0%, #09090b 62%); font-family:Inter, sans-serif; color:#fafafa; }
+    .c7-push { position:absolute; inset:0; will-change:transform; }
+    .c7-claim { position:absolute; top:110px; left:0; right:0; text-align:center; }
+    .c7-c { font-size:80px; font-weight:800; letter-spacing:-0.02em; line-height:1.12; }
+    .c7-c span { color:#a5b4fc; }
+    .c7-sub { margin-top:20px; font-size:28px; color:#a1a1aa; }
+    .c7-lock { position:absolute; top:470px; left:0; right:0; display:flex; align-items:center; justify-content:center; gap:40px; }
+    .c7-markwrap { position:relative; width:170px; height:170px; }
+    .c7-mark { width:170px; height:170px; border-radius:26px; overflow:hidden; border:1px solid rgba(255,255,255,0.18); box-shadow:0 24px 60px rgba(0,0,0,0.6); position:relative; z-index:2; }
+    .c7-mark img { width:100%; height:100%; display:block; }
+    .c7-fill { position:absolute; inset:0; z-index:3; border-radius:26px; background:linear-gradient(to top, rgba(99,102,241,0.85), rgba(99,102,241,0.25)); clip-path: inset(100% 0% 0% 0%); pointer-events:none; }
+    .c7-ring { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px 0 0 -30px; border-radius:50%; border:3px solid #a5b4fc; opacity:0; z-index:4; pointer-events:none; }
+    .c7-name { font-size:110px; font-weight:800; letter-spacing:-0.03em; }
+    .c7-term { position:absolute; top:730px; left:50%; width:1680px; margin-left:-840px; background:#0c0c0e; border:1px solid rgba(255,255,255,0.14); border-radius:16px; padding:30px 36px; display:flex; align-items:center; gap:22px; box-shadow:0 24px 60px rgba(0,0,0,0.6); }
+    .c7-dot { width:16px; height:16px; border-radius:50%; background:#10b981; flex:none; }
+    .c7-cmd { font-family:"JetBrains Mono", monospace; font-size:28px; color:#fafafa; white-space:nowrap; }
+    .c7-cmd b { color:#a5b4fc; font-weight:600; }
+    .c7-note { position:absolute; top:885px; left:0; right:0; text-align:center; font-size:28px; color:#71717a; letter-spacing:0.04em; }
+    .c7-cursor { position:absolute; z-index:30; pointer-events:none; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.6)); }
+  </style>
+  <div id="root" data-composition-id="c7" data-width="1920" data-height="1080">
+    <div id="c7-stage" data-hold class="clip" data-start="0" data-duration="6.84" data-track-index="1" style="position:absolute;inset:0">
+      <div class="c7-push" id="c7-push">
+        <div class="c7-claim" id="c7-claim">
+          <div class="c7-c">Your whole job search.<br /><span>One private workspace.</span></div>
+          <div class="c7-sub">Real opportunities · Scam detector · Kanban pipeline · Local resume</div>
+        </div>
+        <div class="c7-lock">
+          <div class="c7-markwrap" id="c7-markwrap">
+            <div class="c7-mark" id="c7-mark"><img src="assets/place-me-mark.svg" alt="Place Me mark" /></div>
+            <div class="c7-fill" id="c7-fill"></div>
+            <div class="c7-ring" id="c7-ring"></div>
+          </div>
+          <div class="c7-name" id="c7-name">Place Me</div>
+        </div>
+        <div class="c7-term" id="c7-term">
+          <span class="c7-dot"></span>
+          <div class="c7-cmd">curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh <b>| bash</b></div>
+        </div>
+        <div class="c7-note" id="c7-note">Linux · macOS · Windows · Free &amp; open source</div>
+        <svg class="c7-cursor" id="c7-cursor" data-layout-allow-occlusion width="52" height="52" viewBox="0 0 24 24" fill="#fafafa" stroke="#09090b" stroke-width="1.2"><path d="M4 2 L20 12 L12 13 L9 21 Z"/></svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: beats b60 32.145 .. film end 38.87 (dur 6.725 -> stage 6.84 w/ tail).
+    // Local 0 = 32.145. Mark click b62 33.215 -> 1.07. Curl pop b66 35.365 -> 3.22, hold 3.5s.
+    gsap.set("#c7-name", { clipPath: "inset(0% 100% 0% 0%)" });
+    gsap.set("#c7-cursor", { x: 180, y: 180 });
+    tl.fromTo("#c7-push", { scale: 1.0 }, { scale: 1.08, duration: 6.5, ease: "power1.inOut" }, 0);
+    tl.fromTo("#c7-claim", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);
+    tl.fromTo("#c7-mark", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.15);
+    tl.to("#c7-cursor", { x: 760, y: 520, duration: 0.7, ease: "power2.inOut" }, 0.3);
+    tl.to("#c7-mark", { scale: 0.94, duration: 0.1, ease: "power1.inOut" }, 1.07);
+    tl.fromTo("#c7-ring", { opacity: 0.9, scale: 0.5 }, { opacity: 0, scale: 2.2, duration: 0.45, ease: "power2.out" }, 1.07);
+    tl.to("#c7-mark", { scale: 1, duration: 0.3, ease: "power2.out" }, 1.17);
+    tl.to("#c7-fill", { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power2.inOut" }, 1.17);
+    tl.to("#c7-fill", { opacity: 0.25, duration: 0.6, ease: "power2.out" }, 2.1);
+    tl.to("#c7-name", { clipPath: "inset(0% 0% 0% 0%)", duration: 0.6, ease: "power3.out" }, 1.45);
+    tl.to("#c7-cursor", { x: 1050, y: 700, duration: 0.6, ease: "power2.inOut" }, 2.2);
+    tl.fromTo("#c7-term", { opacity: 0, y: 26, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power3.out" }, 3.22);
+    tl.fromTo("#c7-note", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 3.6);
+    window.__timelines["c7"] = tl;
+  </script>
+</template>
