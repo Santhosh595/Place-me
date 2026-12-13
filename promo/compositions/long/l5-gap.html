@@ -36,7 +36,7 @@
     <div id="l5-stage" data-hold class="clip" data-start="0" data-duration="8.52" data-track-index="1" style="position:absolute;inset:0">
       <div class="l-shell" id="l5-shell">
         <div class="l-rail" data-layout-allow-overflow>
-          <div class="l-rail-inner">
+          <div class="l-rail-inner" id="l5-rail" data-layout-allow-overflow>
             <div class="l-brand"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg><span>Place Me</span></div>
             <div class="l-glabel">Today</div>
             <div class="l-nav">Overview</div><div class="l-nav">Copilot</div><div class="l-nav">Launcher</div>
@@ -83,6 +83,9 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
+    // Scroll-anchor the rail so the active Gap map row sits mid-rail
+    // (final-review fix: row top ~861px unshifted vs 900px visible window).
+    gsap.set("#l5-rail", { y: -460 });
     // Window: root 38.33-46.85 (sent9 38.425 - 0.1 .. sent11 start 46.947 - 0.1). Local 0 = 38.33.
     // VO: prove 41.61->3.28 · claim 42.783->4.45 · missing 43.845->5.52 · plan 46.452->8.12 (tail)
     tl.fromTo("#l5-shell", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.05);

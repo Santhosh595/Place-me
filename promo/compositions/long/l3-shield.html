@@ -39,7 +39,7 @@
     <div id="l3-stage" data-hold class="clip" data-start="0" data-duration="11.3" data-track-index="1" style="position:absolute;inset:0">
       <div class="l-shell" id="l3-shell">
         <div class="l-rail" data-layout-allow-overflow>
-          <div class="l-rail-inner" id="l3-rail">
+          <div class="l-rail-inner" id="l3-rail" data-layout-allow-overflow>
             <div class="l-brand"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg><span>Place Me</span></div>
             <div class="l-glabel">Today</div>
             <div class="l-nav">Overview</div><div class="l-nav">Copilot</div><div class="l-nav">Launcher</div>
@@ -87,6 +87,9 @@
     // VO words: forty-five 21.016->1.37 · twenty-five 24.18->4.53 · lookalike 25.363->5.71
     //           forty(lookalike clause) 26.734->7.08 · Seventy 27.171->7.52 · quarantined 28.355->8.71
     gsap.set("#l3-stamp", { xPercent: -50, yPercent: -50, rotation: -8, scale: 2.4 });
+    // Scroll-anchor the rail so the active Scam Shield row sits mid-rail
+    // (final-review fix: row top ~1674px unshifted vs 900px visible window).
+    gsap.set("#l3-rail", { y: -1260 });
     tl.fromTo("#l3-shell", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.05);
     tl.fromTo("#l3-head", { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.3);
     tl.to("#l3-r1", { opacity: 1, duration: 0.35, ease: "power2.out" }, 1.37);
