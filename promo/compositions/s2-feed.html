@@ -1,0 +1,82 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .s2-headline { position:absolute; top:56px; left:0; right:0; text-align:center; font-size:60px; font-weight:800; letter-spacing:-0.03em; }
+    .s2-headline span { color:#10b981; }
+    .s2-shell { position:absolute; top:160px; left:110px; width:1700px; height:850px; background:#131316; border:1px solid rgba(255,255,255,0.08); border-radius:20px; display:flex; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.7); }
+    .s2-side { width:330px; background:rgba(0,0,0,0.35); border-right:1px solid rgba(255,255,255,0.08); padding:38px 30px; display:flex; flex-direction:column; gap:22px; }
+    .s2-brand { font-size:28px; font-weight:800; display:flex; gap:14px; align-items:center; }
+    .s2-group { display:flex; flex-direction:column; gap:10px; }
+    .s2-glabel { font-size:28px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.10em; margin-bottom:4px; }
+    .s2-nav { font-size:28px; font-weight:600; color:#a1a1aa; padding:10px 18px; border-radius:10px; }
+    .s2-nav.active { background:rgba(255,255,255,0.09); color:#fafafa; }
+    .s2-main { flex:1; padding:44px 54px; display:flex; flex-direction:column; gap:28px; }
+    .s2-bar { display:flex; justify-content:space-between; align-items:center; }
+    .s2-title { font-size:36px; font-weight:800; }
+    .s2-pill { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.45); color:#10b981; padding:10px 22px; border-radius:9999px; font-size:28px; font-weight:700; }
+    .s2-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:28px 34px; display:flex; justify-content:space-between; align-items:center; }
+    .s2-card.hero { border-color:rgba(16,185,129,0.5); background:rgba(16,185,129,0.05); box-shadow:0 12px 36px rgba(16,185,129,0.12); }
+    .s2-t { font-size:30px; font-weight:700; margin-bottom:8px; }
+    .s2-sub { font-size:28px; color:#a1a1aa; }
+    .s2-badge { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.45); color:#10b981; padding:12px 22px; border-radius:12px; font-size:28px; font-weight:700; white-space:nowrap; }
+  </style>
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div id="s2-stage" data-hold class="clip" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0">
+      <div class="s2-headline" id="s2-head"><span>19 live feeds.</span> Zero sponsored noise.</div>
+      <div class="s2-shell" id="s2-shell">
+        <div class="s2-side">
+          <div class="s2-brand">
+            <svg width="34" height="34" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg>
+            <span>Place Me</span>
+          </div>
+          <div class="s2-group">
+            <div class="s2-glabel">Today</div><div class="s2-nav">Overview</div>
+          </div>
+          <div class="s2-group">
+            <div class="s2-glabel">Find</div>
+            <div class="s2-nav active">Opportunities</div>
+            <div class="s2-nav">Applications</div>
+          </div>
+          <div class="s2-group">
+            <div class="s2-glabel">Grow</div><div class="s2-nav">Learning Roadmap</div>
+          </div>
+          <div class="s2-group">
+            <div class="s2-glabel">Make</div><div class="s2-nav">Resume</div>
+          </div>
+          <div class="s2-group">
+            <div class="s2-glabel">System</div>
+            <div class="s2-nav">Scam Shield</div>
+            <div class="s2-nav">Sources (19)</div>
+          </div>
+        </div>
+        <div class="s2-main">
+          <div class="s2-bar">
+            <div class="s2-title">Opportunities</div>
+            <div class="s2-pill">✓ 19 sources active</div>
+          </div>
+          <div class="s2-card hero" id="s2-hero">
+            <div><div class="s2-t">ML Engineer (MSc. or PhD)</div><div class="s2-sub">micro1 · Himalayas · Remote · Closes in 4 days</div></div>
+            <div class="s2-badge" id="s2-badge">✓ Safe · Score 0</div>
+          </div>
+          <div class="s2-card">
+            <div><div class="s2-t">Frontend Developer Intern</div><div class="s2-sub">Devfolio · Remote</div></div>
+            <div class="s2-badge">✓ Safe · Score 0</div>
+          </div>
+          <div class="s2-card">
+            <div><div class="s2-t">Systems Engineer</div><div class="s2-sub">RemoteOK · Remote</div></div>
+            <div class="s2-badge">✓ Safe · Score 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2-head", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.15);
+    tl.fromTo("#s2-shell", { opacity: 0, y: 44, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0.3);
+    tl.fromTo("#s2-hero", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 0.85);
+    tl.fromTo("#s2-badge", { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 1.55);
+    tl.to("#s2-stage", { scale: 0.96, opacity: 0, duration: 0.45, ease: "power2.in" }, 4.05);
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

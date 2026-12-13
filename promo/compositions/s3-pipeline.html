@@ -1,0 +1,82 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .s3-head { position:absolute; top:56px; left:0; right:0; text-align:center; }
+    .s3-h { font-size:60px; font-weight:800; letter-spacing:-0.03em; }
+    .s3-h span { color:#6366f1; }
+    .s3-sub { margin-top:10px; font-size:28px; color:#a1a1aa; }
+    .s3-board { position:absolute; left:90px; top:210px; width:1740px; display:grid; grid-template-columns:repeat(5,1fr); gap:20px; }
+    .s3-col { background:#131316; border:1px solid rgba(255,255,255,0.09); border-radius:18px; height:640px; padding:26px 20px; position:relative; }
+    .s3-col h4 { font-size:28px; letter-spacing:0.10em; text-transform:uppercase; color:#a1a1aa; font-weight:700; display:flex; justify-content:space-between; }
+    .s3-col h4 i { font-style:normal; background:rgba(255,255,255,0.07); border-radius:9999px; padding:2px 14px; color:#fafafa; }
+    .s3-slot { margin-top:22px; border:1.5px dashed rgba(255,255,255,0.20); border-radius:14px; padding:20px; font-size:28px; line-height:1.45; color:#71717a; min-height:150px; }
+    .s3-ghost { margin-top:18px; font-size:28px; color:#71717a; line-height:1.45; }
+    .s3-card { position:absolute; z-index:20; background:#1c1c21; border:1px solid rgba(255,255,255,0.18); border-radius:14px; padding:22px; box-shadow:0 14px 34px rgba(0,0,0,0.7); width:292px; pointer-events:none; }
+    .s3-ct { font-size:28px; font-weight:700; line-height:1.3; }
+    .s3-cm { font-size:28px; color:#a1a1aa; margin-top:6px; }
+    .s3-pill { display:inline-block; margin-top:12px; font-size:28px; font-weight:700; padding:6px 16px; border-radius:9999px; background:rgba(99,102,241,0.16); border:1px solid rgba(99,102,241,0.55); color:#a5b4fc; }
+    .s3-drawer { position:absolute; right:0; top:0; width:430px; height:1080px; background:#141417; border-left:1px solid rgba(255,255,255,0.12); padding:56px 44px; box-shadow:-30px 0 70px rgba(0,0,0,0.6); }
+    .s3-drawer h3 { font-size:36px; font-weight:800; margin-bottom:10px; }
+    .s3-dm { font-size:28px; color:#a1a1aa; margin-bottom:36px; }
+    .s3-row { border-top:1px solid rgba(255,255,255,0.08); padding:22px 0; }
+    .s3-k { font-size:28px; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; }
+    .s3-v { font-size:28px; font-weight:700; margin-top:8px; line-height:1.4; }
+    .s3-v em { color:#10b981; font-style:normal; }
+    .s3-close { margin-top:8px; display:inline-block; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.45); color:#10b981; padding:12px 22px; border-radius:9999px; font-size:28px; font-weight:700; }
+    .s3-cursor { position:absolute; z-index:30; pointer-events:none; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.6)); }
+  </style>
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <div id="s3-stage" data-hold class="clip" data-start="0" data-duration="5.5" data-track-index="1" style="position:absolute;inset:0">
+      <div class="s3-head" id="s3-head">
+        <div class="s3-h">Saved. Tracked. <span>Every deadline.</span></div>
+        <div class="s3-sub">Wishlist → Applied → Interview, on one board</div>
+      </div>
+      <div class="s3-board" id="s3-board">
+        <div class="s3-col" id="s3-col-wish"><h4><span>Wishlist</span><i>1</i></h4>
+          <div style="position:relative;height:220px">
+            <div class="s3-card" id="s3-card" data-layout-allow-overflow data-layout-allow-occlusion style="position:absolute;left:0;top:22px">
+              <div class="s3-ct">ML Engineer</div><div class="s3-cm">micro1 · Remote</div>
+              <span class="s3-pill" id="s3-pill">Wishlist</span>
+            </div>
+          </div>
+        </div>
+        <div class="s3-col" id="s3-col-app"><h4><span>Applied</span><i>0</i></h4><div class="s3-slot">Drop here to apply</div><div class="s3-ghost">Next step lives with the application.</div></div>
+        <div class="s3-col"><h4><span>Assessment</span><i>0</i></h4><div class="s3-ghost">Online assessments sit here.</div></div>
+        <div class="s3-col"><h4><span>Interview</span><i>0</i></h4><div class="s3-ghost">Touchpoints and timeline.</div></div>
+        <div class="s3-col"><h4><span>Offer</span><i>0</i></h4><div class="s3-ghost">Upload the letter — same checker.</div></div>
+      </div>
+      <div class="s3-drawer" id="s3-drawer" data-layout-allow-overlap data-layout-allow-overflow data-layout-allow-occlusion>
+        <h3>ML Engineer</h3><div class="s3-dm">micro1 · Himalayas · Remote</div>
+        <div class="s3-row"><div class="s3-k">Deadline</div><div class="s3-v">Closes in 4 days</div><div><em class="s3-close">Synced to your calendar</em></div></div>
+        <div class="s3-row"><div class="s3-k">Relevance</div><div class="s3-v">0.46 · source trust 0.70 · remote</div></div>
+        <div class="s3-row"><span class="s3-close">✓ Pipeline updated locally</span></div>
+      </div>
+      <svg class="s3-cursor" id="s3-cursor" data-layout-allow-occlusion width="46" height="46" viewBox="0 0 24 24" fill="#fafafa" stroke="#09090b" stroke-width="1.2"><path d="M4 2 L20 12 L12 13 L9 21 Z"/></svg>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    gsap.set("#s3-card", { x: 0, y: 0, scale: 1 });
+    gsap.set("#s3-cursor", { x: -80, y: 260 });
+    gsap.set("#s3-drawer", { xPercent: 105 });
+    tl.fromTo("#s3-head", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.15);
+    tl.fromTo("#s3-board", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.65, ease: "power3.out" }, 0.3);
+    // Cursor glides to the card in Wishlist and clicks (squash at 1.4s ~ root 10.4s click SFX)
+    tl.to("#s3-cursor", { x: 210, y: 360, duration: 0.9, ease: "power2.inOut" }, 0.6);
+    tl.to("#s3-card", { scale: 0.96, duration: 0.12, ease: "power1.inOut" }, 1.4);
+    tl.to("#s3-card", { scale: 1.05, duration: 0.18, ease: "power2.out" }, 1.55);
+    // Drag to Applied (next column ~352px), then to Interview (~348px more)
+    tl.to("#s3-card", { x: 348, duration: 0.85, ease: "power2.inOut" }, 1.6);
+    tl.to("#s3-cursor", { x: 558, y: 360, duration: 0.85, ease: "power2.inOut" }, 1.6);
+    tl.to("#s3-col-app", { borderColor: "rgba(99,102,241,0.8)", duration: 0.3, ease: "power2.out" }, 1.7);
+    tl.set("#s3-pill", { innerText: "Applied · now" }, 2.45);
+    tl.to("#s3-card", { scale: 1, duration: 0.2, ease: "power2.out" }, 2.5);
+    tl.to("#s3-card", { x: 1056, duration: 0.8, ease: "power2.inOut" }, 3.0);
+    tl.to("#s3-cursor", { x: 1266, y: 360, duration: 0.8, ease: "power2.inOut" }, 3.0);
+    tl.set("#s3-pill", { innerText: "Interview · next" }, 3.8);
+    tl.to("#s3-card", { scale: 1, duration: 0.2, ease: "power2.out" }, 3.85);
+    tl.to("#s3-drawer", { xPercent: 0, duration: 0.7, ease: "power3.out" }, 3.85);
+    tl.to("#s3-stage", { opacity: 0, scale: 0.97, duration: 0.4, ease: "power2.in" }, 5.1);
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

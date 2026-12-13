@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground:#09090b; --ink:#fafafa; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:var(--ground); font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      #root { position:absolute; inset:0; background:var(--ground); }
+      .scene-host { position:absolute; inset:0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="28" data-width="1920" data-height="1080">
+      <div id="s1" class="scene-host" data-composition-id="s1" data-composition-src="compositions/s1-trap.html" data-start="0" data-duration="4.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s2" class="scene-host" data-composition-id="s2" data-composition-src="compositions/s2-feed.html" data-start="4.5" data-duration="4.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s3" class="scene-host" data-composition-id="s3" data-composition-src="compositions/s3-pipeline.html" data-start="9" data-duration="5.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s4" class="scene-host" data-composition-id="s4" data-composition-src="compositions/s4-match.html" data-start="14.5" data-duration="5.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s5" class="scene-host" data-composition-id="s5" data-composition-src="compositions/s5-end.html" data-start="20" data-duration="8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <!-- AUDIO TRACKS -->
+      <audio id="music" class="clip" data-start="0" data-duration="28" data-track-index="4" data-volume="0.75" src="assets/audio/music-bed.wav"></audio>
+      <audio id="fx-slam" class="clip" data-start="1.6" data-duration="0.86" data-track-index="5" data-volume="0.85" src="assets/audio/slam.wav"></audio>
+      <audio id="fx-pop1" class="clip" data-start="2.5" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh1" class="clip" data-start="4.45" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click1" class="clip" data-start="6.2" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-click2" class="clip" data-start="10.2" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-pop2" class="clip" data-start="12.0" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh2" class="clip" data-start="14.45" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click3" class="clip" data-start="16.5" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-pop3" class="clip" data-start="20.8" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-click4" class="clip" data-start="23.5" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(circle at 50% 42%, rgba(99,102,241,0.12) 0%, #09090b 62%); font-family:Inter, sans-serif; color:#fafafa; }
+    .s5-claim { position:absolute; top:150px; left:0; right:0; text-align:center; }
+    .s5-c { font-size:84px; font-weight:800; letter-spacing:-0.02em; line-height:1.12; }
+    .s5-c span { color:#a5b4fc; }
+    .s5-sub { margin-top:22px; font-size:28px; color:#a1a1aa; }
+    .s5-lock { position:absolute; top:500px; left:0; right:0; display:flex; align-items:center; justify-content:center; gap:40px; }
+    .s5-mark { width:170px; height:170px; border-radius:26px; overflow:hidden; border:1px solid rgba(255,255,255,0.18); box-shadow:0 24px 60px rgba(0,0,0,0.6); }
+    .s5-mark img { width:100%; height:100%; display:block; }
+    .s5-name { font-size:110px; font-weight:800; letter-spacing:-0.03em; }
+    .s5-term { position:absolute; top:750px; left:50%; width:1680px; margin-left:-840px; background:#0c0c0e; border:1px solid rgba(255,255,255,0.14); border-radius:16px; padding:30px 36px; display:flex; align-items:center; gap:22px; box-shadow:0 24px 60px rgba(0,0,0,0.6); }
+    .s5-dot { width:16px; height:16px; border-radius:50%; background:#10b981; flex:none; }
+    .s5-cmd { font-family:"JetBrains Mono", monospace; font-size:28px; color:#fafafa; white-space:nowrap; }
+    .s5-cmd b { color:#a5b4fc; font-weight:600; }
+    .s5-note { position:absolute; top:900px; left:0; right:0; text-align:center; font-size:28px; color:#71717a; letter-spacing:0.04em; }
+  </style>
+  <div id="root" data-composition-id="s5" data-width="1920" data-height="1080">
+    <div id="s5-stage" data-hold class="clip" data-start="0" data-duration="8" data-track-index="1" style="position:absolute;inset:0">
+      <div class="s5-claim" id="s5-claim">
+        <div class="s5-c">Your whole job search.<br /><span>One private workspace.</span></div>
+        <div class="s5-sub">Real opportunities · Scam detector · Kanban pipeline · Local resume</div>
+      </div>
+      <div class="s5-lock">
+        <div class="s5-mark" id="s5-mark"><img src="assets/place-me-mark.svg" alt="Place Me mark" /></div>
+        <div class="s5-name" id="s5-name">Place Me</div>
+      </div>
+      <div class="s5-term" id="s5-term">
+        <span class="s5-dot"></span>
+        <div class="s5-cmd">curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh <b>| bash</b></div>
+      </div>
+      <div class="s5-note" id="s5-note">Linux · macOS · Windows · Free &amp; open source</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s5-claim", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.2);
+    tl.fromTo("#s5-mark", { scale: 0.55, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.55, ease: "back.out(1.8)" }, 0.8);
+    tl.fromTo("#s5-name", { opacity: 0, x: -34 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, 1.1);
+    tl.fromTo("#s5-term", { opacity: 0, y: 26, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power3.out" }, 3.4);
+    tl.fromTo("#s5-note", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 4.0);
+    window.__timelines["s5"] = tl;
+  </script>
+</template>

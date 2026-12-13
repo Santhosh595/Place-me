@@ -1,0 +1,54 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(circle at 50% 46%, rgba(239,68,68,0.10) 0%, #09090b 68%); font-family:Inter, sans-serif; color:#fafafa; }
+    .s1-wrap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+    .s1-tag { position:absolute; top:64px; left:0; right:0; text-align:center; opacity:0; }
+    .s1-tag span { display:inline-block; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); color:#ef4444; padding:10px 22px; border-radius:9999px; font-size:28px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; }
+    .s1-card { position:relative; width:1180px; background:#141417; border:1px solid rgba(255,255,255,0.10); border-radius:22px; padding:52px 56px; box-shadow:0 30px 70px rgba(0,0,0,0.65); }
+    .s1-role { font-size:52px; font-weight:800; letter-spacing:-0.02em; margin-bottom:14px; }
+    .s1-meta { display:flex; gap:18px; align-items:center; font-size:28px; color:#a1a1aa; margin-bottom:32px; }
+    .s1-pay { background:rgba(250,204,21,0.10); border:1px solid rgba(250,204,21,0.35); color:#facc15; padding:6px 16px; border-radius:10px; font-weight:700; }
+    .s1-flag { background:rgba(239,68,68,0.10); border:2px dashed rgba(239,68,68,0.55); color:#fca5a5; font-size:28px; font-weight:600; padding:22px 26px; border-radius:14px; display:flex; gap:16px; align-items:center; }
+    .s1-pills { display:flex; gap:16px; margin-top:30px; }
+    .s1-pill { background:rgba(0,0,0,0.45); border:1px solid rgba(239,68,68,0.35); padding:12px 20px; border-radius:12px; font-size:28px; color:#a1a1aa; opacity:0; }
+    .s1-pill b { color:#ef4444; }
+    .s1-stamp { position:absolute; top:50%; left:50%; z-index:10; border:10px solid #ef4444; color:#ef4444; background:rgba(9,9,11,0.94); padding:30px 72px; border-radius:18px; font-size:76px; font-weight:900; letter-spacing:0.10em; text-transform:uppercase; box-shadow:0 0 60px rgba(239,68,68,0.55); opacity:0; pointer-events:none; white-space:nowrap; }
+  </style>
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div id="s1-stage" data-hold class="clip" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0">
+      <div class="s1-wrap">
+        <div class="s1-tag" id="s1-tag"><span>⚠ Scam threat intercepted</span></div>
+        <div class="s1-card" id="s1-card">
+          <div class="s1-role">Remote Python / ML Intern</div>
+          <div class="s1-meta"><span>TechCorp Solutions</span><span>·</span><span>Remote</span><span class="s1-pay">$55 / hr</span></div>
+          <div class="s1-flag" id="s1-flag">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Requires $150 upfront equipment &amp; onboarding deposit</span>
+          </div>
+          <div class="s1-pills">
+            <div class="s1-pill" id="s1-pill1"><b>+45</b> Fee demand</div>
+            <div class="s1-pill" id="s1-pill2"><b>+25</b> Implausible stipend</div>
+            <div class="s1-pill" id="s1-pill3">Total <b>70/100</b></div>
+          </div>
+        </div>
+        <div class="s1-stamp" id="s1-stamp" data-layout-allow-overlap>Quarantined · Scam detected</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Stamp transform is fully owned by GSAP (no CSS transform on it) so seek is deterministic.
+    gsap.set("#s1-stamp", { xPercent: -50, yPercent: -50, rotation: -10, scale: 2.6 });
+    tl.fromTo("#s1-card", { scale: 0.92, opacity: 1 }, { scale: 1, opacity: 1, duration: 0.7, ease: "power3.out" }, 0);
+    tl.to("#s1-tag", { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.7);
+    tl.fromTo("#s1-flag", { borderColor: "rgba(239,68,68,0.55)" }, { borderColor: "rgba(239,68,68,1)", duration: 0.35, ease: "power1.inOut" }, 1.15);
+    tl.to("#s1-stamp", { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(2.2)" }, 1.6);
+    tl.to("#s1-card", { scale: 0.97, duration: 0.12, ease: "power1.inOut" }, 1.62);
+    tl.to("#s1-card", { scale: 1, duration: 0.3, ease: "power2.out" }, 1.78);
+    tl.to("#s1-pill1", { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 2.1);
+    tl.to("#s1-pill2", { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 2.35);
+    tl.to("#s1-pill3", { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 2.6);
+    tl.to("#s1-stage", { scale: 1.12, opacity: 0, duration: 0.45, ease: "power3.in" }, 4.05);
+    window.__timelines["s1"] = tl;
+  </script>
+</template>
