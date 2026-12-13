@@ -10,3 +10,5 @@ renders/
 # Voiceover outputs are regenerable build artifacts (voice/generate_voice.py).
 voice/*.wav
 voice/*.json
+
+beats/
