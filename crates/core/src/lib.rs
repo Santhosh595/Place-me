@@ -48,6 +48,7 @@ pub mod outcomes;
 pub mod paths;
 pub mod preferences;
 pub mod profile_doc;
+pub mod regions;
 pub mod resume_doc;
 pub mod resume_export;
 pub mod resume_tailor;
