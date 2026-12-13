@@ -1,0 +1,101 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .l-shell { position:absolute; top:60px; left:80px; width:1760px; height:960px; background:#131316; border:1px solid rgba(255,255,255,0.09); border-radius:20px; display:flex; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.7); }
+    .l-rail { width:340px; flex:none; background:rgba(0,0,0,0.35); border-right:1px solid rgba(255,255,255,0.08); padding:30px 24px; overflow:hidden; position:relative; }
+    .l-rail-inner { display:flex; flex-direction:column; gap:16px; }
+    .l-brand { font-size:28px; font-weight:800; display:flex; gap:12px; align-items:center; margin-bottom:6px; }
+    .l-glabel { font-size:28px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; margin-top:10px; }
+    .l-nav { font-size:28px; font-weight:600; color:#a1a1aa; padding:7px 14px; border-radius:9px; line-height:1.2; }
+    .l-nav.active { background:rgba(245,158,11,0.14); color:#fcd34d; }
+    .l-hint { font-size:28px; font-weight:500; color:#71717a; padding:2px 14px 6px; line-height:1.3; }
+    .l-main { flex:1; padding:36px 44px; display:flex; flex-direction:column; gap:20px; min-width:0; }
+    .l-headline { font-size:48px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+    .l-headline span { color:#fbbf24; }
+    .l-top { display:flex; justify-content:space-between; align-items:center; gap:24px; }
+    .l-stat { border-left:3px solid rgba(255,255,255,0.14); padding-left:22px; text-align:left; }
+    .l-stat .k { font-size:28px; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; font-weight:700; }
+    .l-stat .v { font-family:"JetBrains Mono", monospace; font-size:44px; font-weight:700; margin-top:4px; }
+    .l-stat .h { font-size:28px; color:#71717a; margin-top:2px; }
+    .l-cols { display:flex; gap:24px; flex:1; min-height:0; }
+    .l-panel { background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.09); border-radius:16px; padding:26px 28px; display:flex; flex-direction:column; gap:16px; }
+    .l-panel h3 { font-size:28px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:#a1a1aa; }
+    .l-rowline { display:flex; justify-content:space-between; align-items:center; gap:18px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03); border-radius:12px; padding:16px 20px; font-size:28px; font-weight:600; }
+    .l-rowline small { color:#a1a1aa; font-weight:500; font-size:28px; }
+    .l-badge { font-size:28px; font-weight:700; padding:6px 16px; border-radius:9999px; white-space:nowrap; }
+    .l-badge.ok { background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.5); color:#10b981; }
+    .l-badge.mid { border:1px solid rgba(255,255,255,0.25); color:#d4d4d8; }
+    .l-badge.gap { border:1px solid rgba(245,158,11,0.5); background:rgba(245,158,11,0.08); color:#fbbf24; }
+    .l-task { display:flex; justify-content:space-between; align-items:center; gap:16px; border:1px solid rgba(245,158,11,0.35); background:rgba(245,158,11,0.05); border-radius:12px; padding:16px 20px; font-size:28px; font-weight:600; }
+    .l-task small { color:#a1a1aa; font-weight:500; }
+    .l-foot { font-size:28px; color:#10b981; font-weight:700; margin-top:auto; line-height:1.35; }
+    .l-note { font-size:28px; color:#71717a; line-height:1.4; }
+    .l-note b { color:#a1a1aa; }
+  </style>
+  <div id="root" data-composition-id="l5" data-width="1920" data-height="1080">
+    <div id="l5-stage" data-hold class="clip" data-start="0" data-duration="8.52" data-track-index="1" style="position:absolute;inset:0">
+      <div class="l-shell" id="l5-shell">
+        <div class="l-rail" data-layout-allow-overflow>
+          <div class="l-rail-inner">
+            <div class="l-brand"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg><span>Place Me</span></div>
+            <div class="l-glabel">Today</div>
+            <div class="l-nav">Overview</div><div class="l-nav">Copilot</div><div class="l-nav">Launcher</div>
+            <div class="l-glabel">Find</div>
+            <div class="l-nav">Opportunities</div><div class="l-nav">Applications</div><div class="l-nav">Schedule</div>
+            <div class="l-glabel">Grow</div>
+            <div class="l-nav">Growth</div><div class="l-nav">Roadmap</div><div class="l-nav">Learning</div><div class="l-nav">Evidence</div>
+            <div class="l-nav active">Gap map</div>
+            <div class="l-hint">What a job asks that you cannot show</div>
+            <div class="l-nav">Resources</div><div class="l-nav">Review</div><div class="l-nav">Insights</div>
+            <div class="l-glabel">Academics</div>
+            <div class="l-nav">College record</div>
+            <div class="l-glabel">Make</div>
+            <div class="l-nav">Hackathons</div><div class="l-nav">Resume</div><div class="l-nav">Workspace</div><div class="l-nav">Perks</div>
+            <div class="l-glabel">System</div>
+            <div class="l-nav">Targets</div><div class="l-nav">Scam Shield</div><div class="l-nav">Sources</div><div class="l-nav">Updates</div><div class="l-nav">Diagnostics</div><div class="l-nav">Account settings</div><div class="l-nav">Profile hub</div>
+          </div>
+        </div>
+        <div class="l-main">
+          <div class="l-top">
+            <div class="l-headline" id="l5-head">Analyse a role. <span>Prove it.</span></div>
+            <div class="l-stat"><div class="k">Evidence</div><div class="v">2/5</div><div class="h">demonstrated ÷ required</div></div>
+          </div>
+          <div class="l-cols">
+            <div class="l-panel" style="flex:1.2">
+              <h3>Job description × your profile</h3>
+              <div class="l-rowline" id="l5-s1"><span>Python <small>· PyTorch</small></span><span class="l-badge ok">Demonstrated</span></div>
+              <div class="l-rowline" id="l5-s2"><span>SQL</span><span class="l-badge mid">Claimed — no evidence</span></div>
+              <div class="l-rowline" id="l5-s3"><span>Distributed Training</span><span class="l-badge gap">Missing</span></div>
+              <div class="l-rowline" id="l5-s4"><span>MLOps / CUDA</span><span class="l-badge gap">Missing</span></div>
+              <div class="l-note">Coverage is <b>arithmetic over matched terms</b>, shown with its formula — it is not a readiness score.</div>
+            </div>
+            <div class="l-panel" style="flex:1">
+              <h3>Learning roadmap — added locally</h3>
+              <div class="l-task" id="l5-t1"><span>Distributed Training fundamentals</span><small>gap-plan</small></div>
+              <div class="l-task" id="l5-t2"><span>MLOps pipeline basics</span><small>gap-plan</small></div>
+              <div class="l-task" id="l5-t3"><span>CUDA essentials</span><small>gap-plan</small></div>
+              <div class="l-foot" id="l5-foot">Chosen from the gap analysis — no resource selected yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: root 38.33-46.85 (sent9 38.425 - 0.1 .. sent11 start 46.947 - 0.1). Local 0 = 38.33.
+    // VO: prove 41.61->3.28 · claim 42.783->4.45 · missing 43.845->5.52 · plan 46.452->8.12 (tail)
+    tl.fromTo("#l5-shell", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.05);
+    tl.fromTo("#l5-head", { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.15);
+    tl.fromTo("#l5-s1", { opacity: 0.35 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 3.28);
+    tl.fromTo("#l5-s2", { opacity: 0.35 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 4.45);
+    tl.fromTo("#l5-s3", { opacity: 0.35 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 5.52);
+    tl.fromTo("#l5-s4", { opacity: 0.35 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 5.85);
+    tl.fromTo("#l5-t1", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 5.95);
+    tl.fromTo("#l5-foot", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 6.05);
+    tl.fromTo("#l5-t2", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 6.25);
+    tl.fromTo("#l5-t3", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 6.55);
+    tl.to("#l5-stage", { opacity: 0, scale: 0.97, duration: 0.4, ease: "power2.in" }, 8.12);
+    window.__timelines["l5"] = tl;
+  </script>
+</template>
