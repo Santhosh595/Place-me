@@ -1,0 +1,73 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .c2-stage { position:absolute; inset:0; }
+    .c2-cam { position:absolute; inset:0; will-change:transform; }
+    .c2-card { position:absolute; left:190px; top:300px; width:1040px; background:#141417; border:1px solid rgba(255,255,255,0.12); border-radius:22px; padding:48px 56px; box-shadow:0 30px 70px rgba(0,0,0,0.7); }
+    .c2-role { font-size:52px; font-weight:800; letter-spacing:-0.02em; margin-bottom:12px; }
+    .c2-meta { display:flex; gap:16px; align-items:center; font-size:28px; color:#a1a1aa; margin-bottom:26px; }
+    .c2-pay { background:rgba(250,204,21,0.10); border:1px solid rgba(250,204,21,0.35); color:#facc15; padding:6px 16px; border-radius:10px; font-weight:700; }
+    .c2-flag { background:rgba(239,68,68,0.10); border:2px dashed rgba(239,68,68,0.55); color:#fca5a5; font-size:28px; font-weight:600; padding:20px 24px; border-radius:14px; line-height:1.35; }
+    .c2-verdict { position:absolute; right:110px; top:280px; width:560px; display:flex; flex-direction:column; gap:16px; }
+    .c2-scorehead { display:flex; justify-content:space-between; align-items:baseline; }
+    .c2-scorehead .mono { font-family:"JetBrains Mono", monospace; font-size:28px; color:#a1a1aa; }
+    .c2-big { font-family:"JetBrains Mono", monospace; font-size:60px; font-weight:700; color:#ef4444; }
+    .c2-bar { height:14px; background:rgba(255,255,255,0.08); border-radius:9999px; overflow:hidden; }
+    .c2-fill { height:100%; width:0%; background:#ef4444; border-radius:9999px; }
+    .c2-reason { display:flex; justify-content:space-between; align-items:center; gap:18px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 24px; opacity:0.35; }
+    .c2-reason .code { font-family:"JetBrains Mono", monospace; font-size:28px; color:#a1a1aa; }
+    .c2-reason .detail { font-size:28px; color:#d4d4d8; line-height:1.3; }
+    .c2-reason .pts { font-family:"JetBrains Mono", monospace; font-size:34px; font-weight:700; white-space:nowrap; }
+    .c2-total { display:flex; justify-content:space-between; align-items:center; border:1px solid rgba(239,68,68,0.5); background:rgba(239,68,68,0.08); border-radius:14px; padding:18px 24px; opacity:0; }
+    .c2-total .t { font-size:30px; font-weight:800; }
+    .c2-total .mono { font-family:"JetBrains Mono", monospace; font-size:28px; color:#a1a1aa; }
+    .c2-stamp { position:absolute; top:46%; left:50%; z-index:10; border:9px solid #ef4444; color:#ef4444; background:rgba(9,9,11,0.95); padding:26px 60px; border-radius:18px; font-size:64px; font-weight:900; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 0 60px rgba(239,68,68,0.55); opacity:0; pointer-events:none; white-space:nowrap; }
+    .c2-scanwrap { position:absolute; inset:0; pointer-events:none; z-index:20; }
+    .c2-scanwrap [data-composition-id="camera-scan-gate"] { position:absolute; inset:0; --bg: transparent; }
+    .c2-scanwrap [data-composition-id="camera-scan-gate"] .csg-clip { background: transparent !important; }
+    .c2-bandhost { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:21; }
+  </style>
+  <div id="root" data-composition-id="c2" data-width="1920" data-height="1080">
+    <div id="c2-stage" data-hold class="clip" data-start="0" data-duration="6.53" data-track-index="1" style="position:absolute;inset:0">
+      <div class="c2-cam" id="c2-cam">
+        <div class="c2-card" id="c2-card">
+          <div class="c2-role">Remote Python Intern</div>
+          <div class="c2-meta"><span>TechCorp Solutions</span><span>·</span><span>Remote</span><span class="c2-pay">$55 / hr</span></div>
+          <div class="c2-flag" id="c2-flag" data-layout-allow-occlusion>Requires $150 upfront equipment &amp; onboarding deposit</div>
+        </div>
+        <div class="c2-verdict">
+          <div class="c2-scorehead"><span class="mono">score&nbsp;&nbsp;0 safe · 100 scam</span><span class="c2-big" id="c2-bignum">0</span></div>
+          <div class="c2-bar"><div class="c2-fill" id="c2-fill"></div></div>
+          <div class="c2-reason" id="c2-r1"><div><div class="code">fee_or_payment</div><div class="detail">Message demands an instruction to pay.</div></div><div class="pts">+45</div></div>
+          <div class="c2-reason" id="c2-r2"><div><div class="code">implausible_stipend</div><div class="detail">Stipend is implausible for this role.</div></div><div class="pts">+25</div></div>
+          <div class="c2-total" id="c2-total"><span class="t">70/100 · scam</span><span class="mono">verdict threshold 70</span></div>
+        </div>
+        <div class="c2-stamp" id="c2-stamp" data-layout-allow-overlap>Quarantined · Scam detected</div>
+      </div>
+      <div class="c2-scanwrap" id="c2-scanwrap" data-layout-allow-overflow>
+        <div id="camera-scan-gate" data-composition-id="camera-scan-gate" data-composition-src="compositions/components/camera-scan-gate.html" data-start="1.61" data-duration="2.7" style="left:430px;top:500px;width:820px;height:160px;position:absolute" data-variable-values='{"scanColor":"#ef4444","targetLabel":"","sweepSpeed":1.4}'></div>
+      </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: beats b16 8.575 .. b28 15.005. Local 0 = 8.525 (0.05 overlap).
+    // lock b19 10.185 -> 1.66 (scan-gate LOCK_AT 0.68 host-local-> root ~10.19)
+    // fee b21 11.255 -> 2.73 · stipend b23 12.325 -> 3.80 · total b24 12.865 -> 4.34 · SLAM b26 13.935 -> 5.41
+    gsap.set("#c2-stamp", { xPercent: -50, yPercent: -50, rotation: -9, scale: 2.5 });
+    tl.fromTo("#c2-cam", { scale: 1.0 }, { scale: 1.06, duration: 6.4, ease: "power1.inOut" }, 0);
+    tl.fromTo("#c2-card", { boxShadow: "0 30px 70px rgba(0,0,0,0.7)" }, { boxShadow: "-6px 0 0 rgba(239,68,68,0.55), 6px 0 0 rgba(16,185,129,0.4), 0 30px 70px rgba(0,0,0,0.7)", duration: 0.16, ease: "power2.out" }, 1.66);
+    tl.to("#c2-card", { boxShadow: "0 30px 70px rgba(0,0,0,0.7)", duration: 0.3, ease: "power2.out" }, 1.82);
+    tl.to("#c2-r1", { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.73);
+    tl.to("#c2-fill", { width: "45%", duration: 0.45, ease: "power2.out" }, 2.73);
+    tl.set("#c2-bignum", { innerText: "45" }, 2.73);
+    tl.to("#c2-r2", { opacity: 1, duration: 0.3, ease: "power2.out" }, 3.8);
+    tl.to("#c2-fill", { width: "70%", duration: 0.45, ease: "power2.out" }, 3.8);
+    tl.set("#c2-bignum", { innerText: "70" }, 3.8);
+    tl.to("#c2-total", { opacity: 1, duration: 0.35, ease: "power2.out" }, 4.34);
+    tl.to("#c2-stamp", { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(2.2)" }, 5.41);
+    tl.to("#c2-stage", { opacity: 0, duration: 0.35, ease: "power2.in" }, 6.18);
+    window.__timelines["c2"] = tl;
+  </script>
+</template>
