@@ -1,0 +1,105 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .c4-stage { position:absolute; inset:0; }
+    .c4-shell { position:absolute; top:60px; left:80px; width:1760px; height:960px; background:#131316; border:1px solid rgba(255,255,255,0.09); border-radius:20px; display:flex; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.7); }
+    .c4-rail { width:340px; flex:none; background:rgba(0,0,0,0.35); border-right:1px solid rgba(255,255,255,0.08); padding:30px 24px; overflow:hidden; position:relative; }
+    .c4-rail-inner { display:flex; flex-direction:column; gap:16px; }
+    .c4-brand { font-size:28px; font-weight:800; display:flex; gap:12px; align-items:center; margin-bottom:6px; }
+    .c4-glabel { font-size:28px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; margin-top:10px; }
+    .c4-nav { font-size:28px; font-weight:600; color:#a1a1aa; padding:7px 14px; border-radius:9px; line-height:1.2; }
+    .c4-nav.active { background:rgba(99,102,241,0.16); color:#c7d2fe; }
+    .c4-hint { font-size:28px; font-weight:500; color:#71717a; padding:2px 14px 6px; line-height:1.3; }
+    .c4-main { flex:1; padding:36px 44px; display:flex; flex-direction:column; gap:20px; min-width:0; }
+    .c4-headline { font-size:48px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+    .c4-headline span { color:#a5b4fc; }
+    .c4-boardwrap { will-change:transform,filter; }
+    .c4-board { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; }
+    .c4-col { background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.09); border-radius:16px; height:340px; padding:20px 16px; position:relative; }
+    .c4-col h4 { font-size:28px; letter-spacing:0.08em; text-transform:uppercase; color:#a1a1aa; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+    .c4-col h4 i { font-style:normal; background:rgba(255,255,255,0.07); border-radius:9999px; padding:2px 12px; color:#fafafa; font-size:28px; }
+    .c4-ghost { margin-top:18px; font-size:28px; color:#71717a; line-height:1.4; }
+    .c4-card { position:absolute; z-index:20; background:#1c1c21; border:1px solid rgba(255,255,255,0.18); border-radius:14px; padding:20px; box-shadow:0 14px 34px rgba(0,0,0,0.7); width:240px; pointer-events:none; }
+    .c4-ct { font-size:28px; font-weight:700; line-height:1.3; }
+    .c4-cm { font-size:28px; color:#a1a1aa; margin-top:6px; line-height:1.3; }
+    .c4-pill { display:inline-block; margin-top:12px; font-size:28px; font-weight:700; padding:6px 14px; border-radius:9999px; background:rgba(99,102,241,0.16); border:1px solid rgba(99,102,241,0.55); color:#a5b4fc; }
+    .c4-facts { display:flex; gap:18px; }
+    .c4-fact { flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:22px 26px; }
+    .c4-k { font-size:28px; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; font-weight:700; }
+    .c4-v { font-size:30px; font-weight:700; margin-top:8px; line-height:1.35; }
+    .c4-v em { color:#10b981; font-style:normal; }
+    .c4-cursor { position:absolute; z-index:30; pointer-events:none; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.6)); }
+  </style>
+  <div id="root" data-composition-id="c4" data-width="1920" data-height="1080">
+    <div id="c4-stage" data-hold class="clip" data-start="0" data-duration="5.445" data-track-index="1" style="position:absolute;inset:0">
+      <div class="c4-shell" id="c4-shell">
+        <div class="c4-rail" data-layout-allow-overflow>
+          <div class="c4-rail-inner" id="c4-rail">
+            <div class="c4-brand"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg><span>Place Me</span></div>
+            <div class="c4-glabel">Today</div>
+            <div class="c4-nav">Overview</div><div class="c4-nav">Copilot</div><div class="c4-nav">Launcher</div>
+            <div class="c4-glabel">Find</div>
+            <div class="c4-nav">Opportunities</div>
+            <div class="c4-nav active">Applications</div>
+            <div class="c4-hint">Pipeline and follow-ups</div>
+            <div class="c4-nav">Schedule</div>
+            <div class="c4-glabel">Grow</div>
+            <div class="c4-nav">Growth</div><div class="c4-nav">Roadmap</div><div class="c4-nav">Learning</div><div class="c4-nav">Evidence</div><div class="c4-nav">Gap map</div><div class="c4-nav">Resources</div><div class="c4-nav">Review</div><div class="c4-nav">Insights</div>
+            <div class="c4-glabel">Academics</div>
+            <div class="c4-nav">College record</div>
+            <div class="c4-glabel">Make</div>
+            <div class="c4-nav">Hackathons</div><div class="c4-nav">Resume</div><div class="c4-nav">Workspace</div><div class="c4-nav">Perks</div>
+            <div class="c4-glabel">System</div>
+            <div class="c4-nav">Targets</div><div class="c4-nav">Scam Shield</div><div class="c4-nav">Sources</div><div class="c4-nav">Updates</div><div class="c4-nav">Diagnostics</div><div class="c4-nav">Account settings</div><div class="c4-nav">Profile hub</div>
+          </div>
+        </div>
+        <div class="c4-main">
+          <div class="c4-headline" id="c4-head">Saved. Tracked. <span>Every deadline.</span></div>
+          <div class="c4-boardwrap" id="c4-boardwrap">
+            <div class="c4-board" id="c4-board">
+              <div class="c4-col" id="c4-col-wish"><h4><span>Wishlist</span><i>1</i></h4><div style="position:relative;height:220px"><div class="c4-card" id="c4-card" data-layout-allow-overflow data-layout-allow-occlusion style="position:absolute;left:0;top:18px"><div class="c4-ct">ML Engineer</div><div class="c4-cm">micro1 · Remote</div><span class="c4-pill" id="c4-pill">Wishlist</span></div></div></div>
+              <div class="c4-col" id="c4-col-app"><h4><span>Applied</span><i>0</i></h4><div class="c4-ghost">Next step lives with the application.</div></div>
+              <div class="c4-col"><h4><span>Assessment</span><i>0</i></h4><div class="c4-ghost">Online assessments sit here.</div></div>
+              <div class="c4-col"><h4><span>Interview</span><i>0</i></h4><div class="c4-ghost">Touchpoints and timeline.</div></div>
+              <div class="c4-col"><h4><span>Offer</span><i>0</i></h4><div class="c4-ghost">Upload the letter — same checker.</div></div>
+              <div class="c4-col"><h4><span>Closed</span><i>0</i></h4><div class="c4-ghost">Rejected and withdrawn rest here.</div></div>
+            </div>
+          </div>
+          <div class="c4-facts">
+            <div class="c4-fact" id="c4-f1"><div class="c4-k">Deadline</div><div class="c4-v">Closes in 4 days · <em>synced to calendar</em></div></div>
+            <div class="c4-fact" id="c4-f2"><div class="c4-k">Next step</div><div class="c4-v">Follow up with recruiter</div></div>
+            <div class="c4-fact" id="c4-f3"><div class="c4-k">Relevance</div><div class="c4-v">0.46 · trust 0.70 · remote</div></div>
+          </div>
+        </div>
+        <svg class="c4-cursor" id="c4-cursor" data-layout-allow-occlusion width="52" height="52" viewBox="0 0 24 24" fill="#fafafa" stroke="#09090b" stroke-width="1.2"><path d="M4 2 L20 12 L12 13 L9 21 Z"/></svg>
+        <div id="agent-cursor" data-composition-id="agent-cursor" data-composition-src="compositions/components/agent-cursor.html" data-start="0" data-duration="1.2" style="position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: beats b36 19.285 .. b46 24.645. Local 0 = 19.285.
+    // Pitch math (this file's CSS): shell 1760 - rail 340 = main 1420; main padding 44*2 -> board content 1332.
+    // 6 cols, gap 16: colW = (1332 - 5*16)/6 = 1252/6 = 208.67. Pitch = 208.67 + 16 = 224.67.
+    // Card base left (abs) = 340 + 44 + 16(col pad) = 400. Targets: Applied x=224.67, Interview x=449.33 (rounded at tween).
+    gsap.set("#c4-card", { x: 0, y: 0, scale: 1 });
+    gsap.set("#c4-cursor", { x: 140, y: 280 });
+    tl.fromTo("#c4-shell", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.02);
+    tl.fromTo("#c4-head", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.1);
+    tl.fromTo("#c4-boardwrap", { scale: 0.92, filter: "blur(8px)", opacity: 0.4 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.5, ease: "power3.out" }, 0.25);
+    // Cursor enters, grabs card ON beat b36 (local 0.0 is beat 36; grab click at 0.55 ~ between b36-b37 approach)
+    tl.to("#c4-cursor", { x: 430, y: 340, duration: 0.55, ease: "power3.out" }, 0.05);
+    tl.to("#c4-card", { scale: 0.96, duration: 0.12, ease: "power1.inOut" }, 0.6);
+    tl.to("#c4-card", { scale: 1.05, duration: 0.18, ease: "power2.out" }, 0.72);
+    tl.to("#c4-card", { x: 224.67, duration: 0.9, ease: "power2.inOut" }, 0.8);
+    tl.to("#c4-cursor", { x: 654.67, y: 340, duration: 0.9, ease: "power2.inOut" }, 0.8);
+    tl.set("#c4-pill", { innerText: "Applied · next step due" }, 1.7);
+    tl.to("#c4-card", { scale: 1, duration: 0.2, ease: "power2.out" }, 1.72);
+    // Drag 2 to Interview, landing on beat b42 (22.505 -> local 3.22)
+    tl.to("#c4-card", { x: 449.33, duration: 1.0, ease: "power2.inOut" }, 2.22);
+    tl.to("#c4-cursor", { x: 879.33, y: 340, duration: 1.0, ease: "power2.inOut" }, 2.22);
+    tl.set("#c4-pill", { innerText: "Interview · next" }, 3.22);
+    tl.to("#c4-stage", { opacity: 0, duration: 0.35, ease: "power2.in" }, 5.05);
+    window.__timelines["c4"] = tl;
+  </script>
+</template>
