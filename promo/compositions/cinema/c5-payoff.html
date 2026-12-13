@@ -1,0 +1,99 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:#09090b; font-family:Inter, sans-serif; color:#fafafa; }
+    .c5-stage { position:absolute; inset:0; }
+    .c5-cam { position:absolute; inset:0; will-change:transform,filter; }
+    .c5-shell { position:absolute; top:60px; left:80px; width:1760px; height:960px; background:#131316; border:1px solid rgba(255,255,255,0.09); border-radius:20px; display:flex; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.7); }
+    .c5-rail { width:340px; flex:none; background:rgba(0,0,0,0.35); border-right:1px solid rgba(255,255,255,0.08); padding:30px 24px; overflow:hidden; position:relative; }
+    .c5-rail-inner { display:flex; flex-direction:column; gap:16px; }
+    .c5-brand { font-size:28px; font-weight:800; display:flex; gap:12px; align-items:center; margin-bottom:6px; }
+    .c5-glabel { font-size:28px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.08em; margin-top:10px; }
+    .c5-nav { font-size:28px; font-weight:600; color:#a1a1aa; padding:7px 14px; border-radius:9px; line-height:1.2; }
+    .c5-nav.active { background:rgba(255,255,255,0.10); color:#fafafa; }
+    .c5-hint { font-size:28px; font-weight:500; color:#71717a; padding:2px 14px 6px; line-height:1.3; }
+    .c5-main { flex:1; padding:36px 44px; display:flex; flex-direction:column; gap:20px; min-width:0; }
+    .c5-headline { font-size:48px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+    .c5-headline span { color:#10b981; }
+    .c5-board { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; }
+    .c5-col { background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.09); border-radius:16px; height:300px; padding:20px 16px; position:relative; }
+    .c5-col h4 { font-size:28px; letter-spacing:0.08em; text-transform:uppercase; color:#a1a1aa; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+    .c5-col h4 i { font-style:normal; background:rgba(255,255,255,0.07); border-radius:9999px; padding:2px 12px; color:#fafafa; font-size:28px; }
+    .c5-ghost { margin-top:18px; font-size:28px; color:#71717a; line-height:1.4; }
+    .c5-card { position:absolute; z-index:20; background:#1c1c21; border:1px solid rgba(255,255,255,0.18); border-radius:14px; padding:20px; box-shadow:0 14px 34px rgba(0,0,0,0.7); width:240px; pointer-events:none; }
+    .c5-ct { font-size:28px; font-weight:700; line-height:1.3; }
+    .c5-cm { font-size:28px; color:#a1a1aa; margin-top:6px; line-height:1.3; }
+    .c5-chip { display:inline-block; margin-top:12px; font-size:28px; font-weight:700; padding:8px 16px; border-radius:9999px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.55); color:#10b981; will-change:transform; }
+    .c5-cal { display:flex; flex-direction:column; gap:14px; }
+    .c5-calhead { font-size:28px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:#71717a; }
+    .c5-calrow { display:flex; justify-content:space-between; align-items:center; gap:20px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 24px; }
+    .c5-calrow .t { font-size:30px; font-weight:700; }
+    .c5-calrow .s { font-size:28px; color:#a1a1aa; }
+    .c5-calrow .d { font-family:"JetBrains Mono", monospace; font-size:32px; font-weight:700; color:#10b981; white-space:nowrap; }
+    .c5-gap { position:absolute; right:70px; bottom:70px; width:520px; background:#141417; border:1px solid rgba(245,158,11,0.4); border-radius:16px; padding:24px 28px; box-shadow:0 24px 60px rgba(0,0,0,0.7); opacity:0; }
+    .c5-gap .k { font-size:28px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:#fbbf24; }
+    .c5-gap .row { display:flex; justify-content:space-between; font-size:28px; font-weight:600; margin-top:12px; }
+    .c5-gap .row small { color:#a1a1aa; font-weight:500; }
+  </style>
+  <div id="root" data-composition-id="c5" data-width="1920" data-height="1080">
+    <div id="c5-stage" data-hold class="clip" data-start="0" data-duration="4.365" data-track-index="1" style="position:absolute;inset:0">
+      <div class="c5-cam" id="c5-cam">
+        <div class="c5-shell" id="c5-shell">
+          <div class="c5-rail" data-layout-allow-overflow>
+            <div class="c5-rail-inner">
+              <div class="c5-brand"><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><path d="M9 9h14v14H9z" fill="none" stroke="#fafafa" stroke-width="2"/><path d="M13 16h6M16 13v6" stroke="#fafafa" stroke-width="2"/></svg><span>Place Me</span></div>
+              <div class="c5-glabel">Today</div>
+              <div class="c5-nav">Overview</div><div class="c5-nav">Copilot</div><div class="c5-nav">Launcher</div>
+              <div class="c5-glabel">Find</div>
+              <div class="c5-nav">Opportunities</div><div class="c5-nav">Applications</div>
+              <div class="c5-nav active">Schedule</div>
+              <div class="c5-hint">Deadlines and reminders, one list</div>
+              <div class="c5-glabel">Grow</div>
+              <div class="c5-nav">Growth</div><div class="c5-nav">Roadmap</div><div class="c5-nav">Learning</div><div class="c5-nav">Evidence</div><div class="c5-nav">Gap map</div><div class="c5-nav">Resources</div><div class="c5-nav">Review</div><div class="c5-nav">Insights</div>
+              <div class="c5-glabel">Academics</div>
+              <div class="c5-nav">College record</div>
+              <div class="c5-glabel">Make</div>
+              <div class="c5-nav">Hackathons</div><div class="c5-nav">Resume</div><div class="c5-nav">Workspace</div><div class="c5-nav">Perks</div>
+              <div class="c5-glabel">System</div>
+              <div class="c5-nav">Targets</div><div class="c5-nav">Scam Shield</div><div class="c5-nav">Sources</div><div class="c5-nav">Updates</div><div class="c5-nav">Diagnostics</div><div class="c5-nav">Account settings</div><div class="c5-nav">Profile hub</div>
+            </div>
+          </div>
+          <div class="c5-main">
+            <div class="c5-headline" id="c5-head">Every deadline, <span>on your calendar.</span></div>
+            <div class="c5-board">
+              <div class="c5-col"><h4><span>Wishlist</span><i>0</i></h4></div>
+              <div class="c5-col"><h4><span>Applied</span><i>0</i></h4></div>
+              <div class="c5-col"><h4><span>Assessment</span><i>0</i></h4></div>
+              <div class="c5-col" id="c5-col-int"><h4><span>Interview</span><i>1</i></h4><div style="position:relative;height:200px"><div class="c5-card" id="c5-card" data-layout-allow-overflow style="position:absolute;left:0;top:16px"><div class="c5-ct">ML Engineer</div><div class="c5-cm">micro1 · Remote</div><span class="c5-chip" id="c5-chip">Closes in 4 days</span></div></div></div>
+              <div class="c5-col"><h4><span>Offer</span><i>0</i></h4></div>
+              <div class="c5-col"><h4><span>Closed</span><i>0</i></h4></div>
+            </div>
+            <div class="c5-cal" id="c5-cal">
+              <div class="c5-calhead">Closing soon · synced to your calendar</div>
+              <div class="c5-calrow"><div><div class="t">ML Engineer (MSc. or PhD)</div><div class="s">micro1 · Himalayas · Remote</div></div><div class="d">4 days</div></div>
+              <div class="c5-calrow"><div><div class="t">Frontend Developer Intern</div><div class="s">Devfolio · Remote</div></div><div class="d">—</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="c5-gap" id="c5-gap" data-layout-allow-overflow>
+          <div class="k">Gap map → roadmap</div>
+          <div class="row"><span>Distributed Training</span><small>missing → plan</small></div>
+          <div class="row"><span>MLOps / CUDA</span><small>missing → plan</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: beats b46 24.645 .. b54 28.935. Local 0 = 24.645.
+    // Punch-in 0.5s on the card column, chip expands on b48 (25.715 -> 1.07), pull-back on b52 (27.855 -> 3.21).
+    tl.fromTo("#c5-cam", { scale: 1.0, filter: "blur(0px)" }, { scale: 1.45, x: -340, y: -120, filter: "blur(0px)", duration: 0.5, ease: "power2.inOut" }, 0.05);
+    tl.fromTo("#c5-chip", { scale: 1 }, { scale: 2.6, duration: 0.45, ease: "power3.inOut" }, 1.07);
+    tl.to("#c5-chip", { scale: 1, duration: 0.4, ease: "power2.inOut" }, 1.7);
+    tl.fromTo("#c5-cal", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 1.35);
+    tl.fromTo("#c5-gap", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 2.1);
+    tl.to("#c5-gap", { opacity: 0, duration: 0.3, ease: "power2.in" }, 3.05);
+    tl.to("#c5-cam", { scale: 1.0, x: 0, y: 0, duration: 0.55, ease: "power2.inOut" }, 3.21);
+    tl.to("#c5-stage", { opacity: 0, duration: 0.35, ease: "power2.in" }, 3.95);
+    window.__timelines["c5"] = tl;
+  </script>
+</template>
