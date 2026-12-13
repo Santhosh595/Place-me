@@ -443,6 +443,7 @@ mod tests {
             target_locations: vec!["Bangalore".into()],
             remote_ok: true,
             timezone: "Asia/Kolkata".into(),
+            home_country: None,
             graduation_year: Some(2027),
             goals_text: None,
         }

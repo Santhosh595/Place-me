@@ -27,6 +27,12 @@ pub struct Profile {
     /// IANA timezone, e.g. `Asia/Kolkata`. Streaks and quiet hours are computed
     /// against this, never the machine timezone (PRD 5).
     pub timezone: String,
+    /// ISO 3166-1 alpha-2 home country picked on first run
+    /// (`crates/core/src/regions.rs`). Absent until chosen: an existing
+    /// install that never picked one keeps the legacy India-first
+    /// behaviour rather than being relabelled.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub home_country: Option<String>,
     pub graduation_year: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub goals_text: Option<String>,
@@ -41,6 +47,12 @@ pub struct ProfilePatch {
     pub target_locations: Option<Vec<String>>,
     pub remote_ok: Option<bool>,
     pub timezone: Option<String>,
+    /// `Some(Some(code))` sets the home country, `Some(None)` clears it
+    /// back to undecided, `None` leaves it alone -- the same nested-option
+    /// shape `graduation_year` uses, because "clear this" and "do not
+    /// touch this" must be distinguishable on the wire.
+    #[serde(default, deserialize_with = "crate::validate::double_option")]
+    pub home_country: Option<Option<String>>,
     #[serde(default, deserialize_with = "crate::validate::double_option")]
     pub graduation_year: Option<Option<i32>>,
     #[serde(default, deserialize_with = "crate::validate::double_option")]

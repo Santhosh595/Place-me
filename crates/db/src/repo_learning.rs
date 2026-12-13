@@ -763,7 +763,7 @@ impl SqliteProfileRepo {
     pub async fn get(&self) -> Result<Profile> {
         let row = sqlx::query(
             "SELECT name, college, goals, target_roles, target_locations, remote_ok,
-                    timezone, graduation_year
+                    timezone, home_country, graduation_year
                FROM profile WHERE id = 1",
         )
         .fetch_optional(&self.pool)
@@ -801,6 +801,7 @@ impl SqliteProfileRepo {
                 target_locations: string_list(&r, "target_locations"),
                 remote_ok: flag(&r, "remote_ok"),
                 timezone: string(&r, "timezone"),
+                home_country: opt_string(&r, "home_country"),
                 graduation_year: opt_int(&r, "graduation_year").map(|v| v as i32),
                 goals_text: opt_string(&r, "goals"),
             },
@@ -816,6 +817,7 @@ impl SqliteProfileRepo {
                 target_locations: vec![],
                 remote_ok: true,
                 timezone: "Asia/Kolkata".into(),
+                home_country: None,
                 graduation_year: None,
                 goals_text: None,
             },
@@ -830,7 +832,44 @@ impl SqliteProfileRepo {
         // A timezone change is validated here rather than trusted: it drives every
         // date computation in the service, and an invalid IANA name would fail
         // later in a place that is much harder to trace back.
-        let timezone = patch.timezone.clone().unwrap_or(current.timezone);
+        // Home country is validated against the region table rather than
+        // trusted: an unknown code would silently bucket every listing
+        // as Elsewhere, which reads as "the app found nothing for me".
+        let home_country: Option<String> = match &patch.home_country {
+            Some(Some(code)) => {
+                let region = place_me_core::regions::Region::by_code(code).ok_or_else(|| {
+                    DbError::validation(
+                        "profile",
+                        "homeCountry",
+                        format!("`{code}` is not a region this build supports"),
+                    )
+                })?;
+                Some(region.code.to_string())
+            }
+            Some(None) => None,
+            None => current.home_country.clone(),
+        };
+
+        // Picking a NEW home country moves the timezone to that region's
+        // default, unless the same patch also sets a timezone (an
+        // explicit zone always wins). Clearing the country never touches
+        // the timezone: undecided is not a place.
+        let country_changed = patch.home_country.is_some()
+            && home_country != current.home_country
+            && home_country.is_some();
+        let region_default_tz = if country_changed {
+            home_country
+                .as_deref()
+                .and_then(place_me_core::regions::Region::by_code)
+                .map(|r| r.timezone.to_string())
+        } else {
+            None
+        };
+        let timezone = patch
+            .timezone
+            .clone()
+            .or(region_default_tz)
+            .unwrap_or(current.timezone);
         if timezone.parse::<chrono_tz::Tz>().is_err() {
             return Err(DbError::validation(
                 "profile",
@@ -850,6 +889,7 @@ impl SqliteProfileRepo {
                 .unwrap_or(current.target_locations),
             remote_ok: patch.remote_ok.unwrap_or(current.remote_ok),
             timezone,
+            home_country,
             graduation_year: match patch.graduation_year {
                 Some(v) => v,
                 None => current.graduation_year,
@@ -864,13 +904,14 @@ impl SqliteProfileRepo {
         // a first `PATCH` should create the profile instead of failing.
         sqlx::query(
             "INSERT INTO profile (id, name, college, goals, target_roles, target_locations,
-                                  remote_ok, timezone, graduation_year, created_at, updated_at)
-             VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  remote_ok, timezone, home_country, graduation_year, created_at, updated_at)
+             VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (id) DO UPDATE SET
                  name = excluded.name, college = excluded.college, goals = excluded.goals,
                  target_roles = excluded.target_roles,
                  target_locations = excluded.target_locations,
                  remote_ok = excluded.remote_ok, timezone = excluded.timezone,
+                 home_country = excluded.home_country,
                  graduation_year = excluded.graduation_year, updated_at = excluded.updated_at",
         )
         .bind(&next.name)
@@ -880,6 +921,7 @@ impl SqliteProfileRepo {
         .bind(encode_list(&next.target_locations))
         .bind(i64::from(next.remote_ok))
         .bind(&next.timezone)
+        .bind(&next.home_country)
         .bind(next.graduation_year)
         .bind(now_wire())
         .bind(now_wire())
@@ -1444,5 +1486,81 @@ mod tests {
             last_seen_at: now_wire(),
             raw: None,
         }
+    }
+
+    #[tokio::test]
+    async fn home_country_persists_and_drives_the_timezone_default() {
+        let r = profile().await;
+        let saved = r
+            .patch(&place_me_core::models::ProfilePatch {
+                home_country: Some(Some("de".into())),
+                ..Default::default()
+            })
+            .await
+            .expect("patch DE");
+        // Code is normalised to the region's uppercase alpha-2, and the
+        // timezone follows to the region default when the patch did not
+        // set one.
+        assert_eq!(saved.home_country.as_deref(), Some("DE"));
+        assert_eq!(saved.timezone, "Europe/Berlin");
+        let read_back = r.get().await.expect("get");
+        assert_eq!(read_back.home_country.as_deref(), Some("DE"));
+        assert_eq!(read_back.timezone, "Europe/Berlin");
+    }
+
+    #[tokio::test]
+    async fn an_explicit_timezone_wins_over_the_region_default() {
+        let r = profile().await;
+        let saved = r
+            .patch(&place_me_core::models::ProfilePatch {
+                home_country: Some(Some("DE".into())),
+                timezone: Some("Europe/Vienna".into()),
+                ..Default::default()
+            })
+            .await
+            .expect("patch DE with tz");
+        assert_eq!(saved.home_country.as_deref(), Some("DE"));
+        assert_eq!(saved.timezone, "Europe/Vienna");
+    }
+
+    #[tokio::test]
+    async fn an_unknown_home_country_is_rejected() {
+        let r = profile().await;
+        let err = r
+            .patch(&place_me_core::models::ProfilePatch {
+                home_country: Some(Some("XX".into())),
+                ..Default::default()
+            })
+            .await
+            .expect_err("XX must not save");
+        assert!(format!("{err}").contains("homeCountry"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn clearing_home_country_keeps_the_timezone() {
+        let r = profile().await;
+        r.patch(&place_me_core::models::ProfilePatch {
+            home_country: Some(Some("DE".into())),
+            ..Default::default()
+        })
+        .await
+        .expect("set DE");
+        let cleared = r
+            .patch(&place_me_core::models::ProfilePatch {
+                home_country: Some(None),
+                ..Default::default()
+            })
+            .await
+            .expect("clear");
+        assert_eq!(cleared.home_country, None);
+        // Undecided is not a place: the zone the reader was using stays.
+        assert_eq!(cleared.timezone, "Europe/Berlin");
+        assert_eq!(r.get().await.expect("get").home_country, None);
+    }
+
+    #[tokio::test]
+    async fn a_fresh_profile_has_no_home_country() {
+        let r = profile().await;
+        assert_eq!(r.get().await.expect("get").home_country, None);
     }
 }
