@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground:#09090b; --ink:#fafafa; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:var(--ground); font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      #root { position:absolute; inset:0; background:var(--ground); }
+      .scene-host { position:absolute; inset:0; }
+    </style>
+  </head>
+  <body>
+    <!-- Long narrated cut (58.09s = voice 54.59s + 3.5s end-card hold for the curl line).
+         Scene windows from voice/sentences.json; SFX at VO word times.
+         Music bed file is 52s: covers 0-52s ducked under VO (see REVIEW-LONG). -->
+    <div id="root" data-composition-id="main-long" data-start="0" data-duration="58.09" data-width="1920" data-height="1080">
+      <div id="l1" class="scene-host" data-composition-id="l1" data-composition-src="compositions/long/l1-hook.html" data-start="0" data-duration="10.52" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="l2" class="scene-host" data-composition-id="l2" data-composition-src="compositions/long/l2-feed.html" data-start="10.37" data-duration="9.43" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="l3" class="scene-host" data-composition-id="l3" data-composition-src="compositions/long/l3-shield.html" data-start="19.65" data-duration="11.3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="l4" class="scene-host" data-composition-id="l4" data-composition-src="compositions/long/l4-pipeline.html" data-start="30.95" data-duration="7.38" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="l5" class="scene-host" data-composition-id="l5" data-composition-src="compositions/long/l5-gap.html" data-start="38.33" data-duration="8.52" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="l6" class="scene-host" data-composition-id="l6" data-composition-src="compositions/long/l6-privacy.html" data-start="46.85" data-duration="3.75" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="l7" class="scene-host" data-composition-id="l7" data-composition-src="compositions/long/l7-end.html" data-start="50.6" data-duration="7.49" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <!-- AUDIO: clip durations equal real file lengths; no same-track overlaps -->
+      <audio id="vo" class="clip" data-start="0" data-duration="54.59" data-track-index="6" data-volume="1.0" src="voice/voice.wav"></audio>
+      <audio id="music" class="clip" data-start="0" data-duration="52" data-track-index="4" data-volume="0.32" src="assets/audio/music-bed.wav"></audio>
+      <audio id="fx-whoosh1" class="clip" data-start="10.32" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-whoosh2" class="clip" data-start="19.6" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-slam" class="clip" data-start="28.36" data-duration="0.86" data-track-index="5" data-volume="0.85" src="assets/audio/slam.wav"></audio>
+      <audio id="fx-pop1" class="clip" data-start="29.4" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh3" class="clip" data-start="30.9" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click1" class="clip" data-start="32.22" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-click2" class="clip" data-start="34.75" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-whoosh4" class="clip" data-start="38.28" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-whoosh5" class="clip" data-start="46.8" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-pop2" class="clip" data-start="47.13" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh6" class="clip" data-start="50.55" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-pop3" class="clip" data-start="50.86" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main-long"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
