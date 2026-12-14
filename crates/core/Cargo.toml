@@ -34,7 +34,7 @@ printpdf = { version = "0.7", default-features = false }
 docx-rs = "0.4"
 
 [dev-dependencies]
-lopdf = "0.36.0"
+lopdf = "0.48.0"
 # Only for `location::tests::the_predicate_and_the_function_agree_on_every_case`,
 # which runs the generated SQL against a real SQLite so the two copies of the
 # bucket rule are proven identical rather than assumed identical. Nothing in the
