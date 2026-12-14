@@ -20,7 +20,7 @@ serde_json.workspace = true
 # Hand-rolled on top of a tiny XML reader: RSS and Atom differ only in element
 # names, and the fields we use are few enough that a full parser is more surface
 # than the logic.
-roxmltree = "0.20"
+roxmltree = "0.21"
 # `ctx.http` is a reqwest client the connectors crate does not otherwise name, but
 # `robots.rs` builds its own short-timeout client so a robots.txt fetch cannot hang
 # for the full per-request timeout.
