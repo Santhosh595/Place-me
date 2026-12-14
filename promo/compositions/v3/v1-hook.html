@@ -1,0 +1,76 @@
+<template>
+  <style>
+    #root { position:absolute; inset:0; overflow:hidden; background:radial-gradient(circle at 50% 55%, rgba(99,102,241,0.10) 0%, #0a0a0b 70%); font-family:Inter, sans-serif; color:#f3f3f5; }
+    .v1-stage { position:absolute; inset:0; }
+    .v1-card { position:absolute; width:460px; background:#131316; border:1px solid rgba(255,255,255,0.09); border-radius:18px; padding:28px 32px; box-shadow:0 22px 50px rgba(0,0,0,0.6); will-change:transform; }
+    .v1-card .t { font-size:34px; font-weight:800; line-height:1.25; margin-bottom:10px; }
+    .v1-card .m { font-family:"JetBrains Mono", monospace; font-size:28px; color:#83838e; text-transform:uppercase; letter-spacing:0.08em; line-height:1.4; }
+    .v1-card .m b { color:#f3f3f5; font-weight:700; }
+    .v1-hero { position:absolute; left:50%; top:50%; width:1180px; margin-left:-590px; margin-top:-215px; background:#131316; border:1px solid rgba(255,255,255,0.12); border-radius:22px; padding:52px 60px; box-shadow:0 30px 70px rgba(0,0,0,0.7); z-index:5; will-change:transform; }
+    .v1-role { font-size:56px; font-weight:800; letter-spacing:-0.02em; margin-bottom:14px; }
+    .v1-meta { display:flex; gap:18px; align-items:center; font-size:30px; color:#a6a6b0; margin-bottom:30px; }
+    .v1-pay { background:rgba(250,204,21,0.10); border:1px solid rgba(250,204,21,0.35); color:#facc15; padding:6px 16px; border-radius:10px; font-weight:700; }
+    .v1-flag { background:rgba(239,68,68,0.10); border:2px dashed rgba(239,68,68,0.55); color:#fca5a5; font-size:30px; font-weight:600; padding:22px 26px; border-radius:14px; line-height:1.35; }
+    .v1-rules { position:absolute; left:50%; top:70px; margin-left:-420px; width:840px; display:flex; flex-direction:column; gap:12px; z-index:6; }
+    .v1-rule { display:flex; justify-content:space-between; align-items:center; background:#131316; border:1px solid rgba(255,255,255,0.10); border-radius:14px; padding:16px 24px; opacity:0; }
+    .v1-rule .code { font-family:"JetBrains Mono", monospace; font-size:28px; color:#a6a6b0; }
+    .v1-rule .pts { font-family:"JetBrains Mono", monospace; font-size:32px; font-weight:700; color:#ef4444; }
+    .v1-total { display:flex; justify-content:space-between; align-items:center; border:1px solid rgba(239,68,68,0.5); background:rgba(239,68,68,0.08); border-radius:14px; padding:16px 24px; opacity:0; }
+    .v1-total .t { font-size:30px; font-weight:800; }
+    .v1-total .mono { font-family:"JetBrains Mono", monospace; font-size:28px; color:#a6a6b0; }
+    .v1-stamp { position:absolute; top:46%; left:50%; z-index:10; border:9px solid #ef4444; color:#ef4444; background:rgba(10,10,11,0.95); padding:26px 60px; border-radius:18px; font-size:64px; font-weight:900; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 0 60px rgba(239,68,68,0.55); opacity:0; pointer-events:none; white-space:nowrap; }
+    .v1-scanwrap { position:absolute; inset:0; pointer-events:none; z-index:20; }
+    .v1-scanwrap [data-composition-id="camera-scan-gate"] { position:absolute; inset:0; --bg: transparent; }
+    .v1-scanwrap [data-composition-id="camera-scan-gate"] .csg-clip { background: transparent !important; }
+    .v1-strip { position:absolute; left:0; right:0; bottom:44px; text-align:center; font-family:"JetBrains Mono", monospace; font-size:28px; color:#83838e; letter-spacing:0.1em; text-transform:uppercase; opacity:0; }
+  </style>
+  <div id="root" data-composition-id="v1" data-width="1920" data-height="1080">
+    <div id="v1-stage" data-hold class="clip" data-start="0" data-duration="10.85" data-track-index="1" style="position:absolute;inset:0">
+      <div class="v1-card" id="v1-c1" data-layout-allow-occlusion style="left:60px;top:70px;z-index:1"><div class="t">ML Engineer</div><div class="m">micro1 · <b>4d left</b></div></div>
+      <div class="v1-card" id="v1-c2" data-layout-allow-occlusion style="right:60px;top:90px;z-index:1"><div class="t">Frontend Developer Intern</div><div class="m">Devfolio · Remote</div></div>
+      <div class="v1-card" id="v1-c3" data-layout-allow-occlusion style="left:60px;top:430px;z-index:2"><div class="t">Systems Engineer</div><div class="m">RemoteOK · International</div></div>
+      <div class="v1-card" id="v1-c4" data-layout-allow-occlusion style="right:60px;top:300px;z-index:2"><div class="t">Data Entry Operator</div><div class="m">EasyApply Jobs · <b>$180/day</b></div></div>
+      <div class="v1-card" id="v1-c5" data-layout-allow-occlusion style="left:200px;bottom:100px;z-index:1"><div class="t">Image Rating — Work From Home</div><div class="m">TaskHub · <b>pay $25 registration</b></div></div>
+      <div class="v1-card" id="v1-c6" data-layout-allow-occlusion style="right:200px;bottom:80px;z-index:1"><div class="t">Courier Partner — No Experience</div><div class="m">FastFleet · <b>$4,000/month guaranteed</b></div></div>
+      <div class="v1-hero" id="v1-hero">
+        <div class="v1-role">Remote Python Intern</div>
+        <div class="v1-meta"><span>TechCorp Solutions</span><span>·</span><span>Remote</span><span class="v1-pay">$55 / hr</span></div>
+        <div class="v1-flag" id="v1-flag" data-layout-allow-occlusion>Requires $150 upfront equipment &amp; onboarding deposit</div>
+      </div>
+      <div class="v1-rules">
+        <div class="v1-rule" id="v1-r1"><span class="code">fee_or_payment</span><span class="pts">+45</span></div>
+        <div class="v1-rule" id="v1-r2"><span class="code">implausible_stipend</span><span class="pts">+25</span></div>
+        <div class="v1-total" id="v1-total"><span class="t">70/100 · scam</span><span class="mono">verdict threshold 70</span></div>
+      </div>
+      <div class="v1-stamp" id="v1-stamp" data-layout-allow-overlap>Quarantined · Scam detected</div>
+      <div class="v1-strip" id="v1-strip">6 honest cards settle · 1 quarantined</div>
+      <div class="v1-scanwrap" id="v1-scanwrap" data-layout-allow-overflow>
+        <div id="camera-scan-gate" data-composition-id="camera-scan-gate" data-composition-src="compositions/components/camera-scan-gate.html" data-start="5.215" data-duration="2.7" style="left:430px;top:560px;width:820px;height:160px;position:absolute" data-variable-values='{"scanColor":"#ef4444","targetLabel":"","sweepSpeed":1.4}'></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Window: beats b1 0.535 .. b20 10.715 (dur 10.85). Local = root.
+    // Launches b1-b7 from y+520 (below frame; bottom edges visible at f0).
+    // Hero (b3, 1.605) freezes center on b9 (4.825): pulse then scan lock b11.
+    gsap.set(".v1-card", { y: 520 });
+    gsap.set("#v1-hero", { y: 520, opacity: 1 });
+    gsap.set("#v1-stamp", { xPercent: -50, yPercent: -50, rotation: -9, scale: 2.5 });
+    tl.to("#v1-c1", { y: 0, duration: 0.45, ease: "expo.out" }, 0.535);
+    tl.to("#v1-c2", { y: 0, duration: 0.45, ease: "expo.out" }, 1.075);
+    tl.to("#v1-hero", { y: 0, duration: 0.5, ease: "expo.out" }, 1.605);
+    tl.to("#v1-c3", { y: 0, duration: 0.45, ease: "expo.out" }, 2.145);
+    tl.to("#v1-c4", { y: 0, duration: 0.45, ease: "expo.out" }, 2.685);
+    tl.to("#v1-c5", { y: 0, duration: 0.45, ease: "expo.out" }, 3.215);
+    tl.to("#v1-c6", { y: 0, duration: 0.45, ease: "expo.out" }, 3.755);
+    tl.fromTo("#v1-hero", { scale: 1.04 }, { scale: 1, duration: 0.35, ease: "power3.out" }, 4.825);
+    tl.to("#v1-r1", { opacity: 1, duration: 0.3, ease: "power2.out" }, 6.965);
+    tl.to("#v1-r2", { opacity: 1, duration: 0.3, ease: "power2.out" }, 7.505);
+    tl.to("#v1-total", { opacity: 1, duration: 0.35, ease: "power2.out" }, 8.035);
+    tl.to("#v1-stamp", { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(2.2)" }, 8.575);
+    tl.to("#v1-strip", { opacity: 1, duration: 0.4, ease: "power2.out" }, 9.645);
+    tl.to("#v1-stage", { opacity: 0, duration: 0.35, ease: "power2.in" }, 10.5);
+    window.__timelines["v1"] = tl;
+  </script>
+</template>
