@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground:#0a0a0b; --ink:#f3f3f5; }
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:var(--ground); font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      #root { position:absolute; inset:0; background:var(--ground); }
+      .scene-host { position:absolute; inset:0; }
+      #grain-overlay { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:100; overflow:hidden; }
+      #grain-overlay .grain-texture { position:absolute; top:-50%; left:-50%; width:200%; height:200%; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); opacity:0.07; animation:hf-grain-noise 0.5s steps(1) infinite; }
+      @keyframes hf-grain-noise { 0%,100%{transform:translate(0,0)} 10%{transform:translate(-5%,-5%)} 20%{transform:translate(-10%,5%)} 30%{transform:translate(5%,-10%)} 40%{transform:translate(-5%,15%)} 50%{transform:translate(-10%,5%)} 60%{transform:translate(15%,0)} 70%{transform:translate(0,10%)} 80%{transform:translate(-15%,0)} 90%{transform:translate(10%,5%)} }
+      #hf-vignette { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:90; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%); }
+    </style>
+  </head>
+  <body>
+    <!-- V3 developer cut (36.7s). Beats: promo/STORYLINES-CINEMATIC.md V3 addendum.
+         v1 0-10.85 · v2 10.715-16.215 · v3 16.075-21.52 · v4 21.435-26.435 · v5 26.255-36.7. -->
+    <div id="root" data-composition-id="main-v3" data-start="0" data-duration="36.7" data-width="1920" data-height="1080" data-motion-blur="on">
+      <div id="v1" class="scene-host" data-composition-id="v1" data-composition-src="compositions/v3/v1-hook.html" data-start="0" data-duration="10.85" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="v2" class="scene-host" data-composition-id="v2" data-composition-src="compositions/v3/v2-feed.html" data-start="10.715" data-duration="5.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="v3" class="scene-host" data-composition-id="v3" data-composition-src="compositions/v3/v3-pipeline.html" data-start="16.075" data-duration="5.445" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="v4" class="scene-host" data-composition-id="v4" data-composition-src="compositions/v3/v4-payoff.html" data-start="21.435" data-duration="5.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="v5" class="scene-host" data-composition-id="v5" data-composition-src="compositions/v3/v5-end.html" data-start="26.255" data-duration="10.445" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <div id="hf-vignette" class="clip" data-start="0" data-duration="36.7" data-track-index="8"></div>
+      <div id="grain-overlay" class="clip" data-start="0" data-duration="36.7" data-track-index="9"></div>
+
+      <!-- AUDIO: real durations. SLAM b16 8.575 · grab 16.675 · lands · mark click b58 31.075 · curl b62 33.215 -->
+      <audio id="music" class="clip" data-start="0" data-duration="36.7" data-track-index="4" data-volume="0.75" src="assets/audio/music-bed.wav"></audio>
+      <audio id="fx-whoosh1" class="clip" data-start="0.535" data-duration="0.28" data-track-index="5" data-volume="0.35" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-whoosh2" class="clip" data-start="3.755" data-duration="0.28" data-track-index="5" data-volume="0.35" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-slam" class="clip" data-start="8.575" data-duration="0.86" data-track-index="5" data-volume="0.9" src="assets/audio/slam.wav"></audio>
+      <audio id="fx-pop1" class="clip" data-start="9.645" data-duration="0.15" data-track-index="5" data-volume="0.45" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh3" class="clip" data-start="10.67" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click1" class="clip" data-start="16.675" data-duration="0.07" data-track-index="5" data-volume="0.6" src="assets/audio/click.wav"></audio>
+      <audio id="fx-click2" class="clip" data-start="17.785" data-duration="0.07" data-track-index="5" data-volume="0.55" src="assets/audio/click.wav"></audio>
+      <audio id="fx-whoosh4" class="clip" data-start="21.39" data-duration="0.28" data-track-index="5" data-volume="0.4" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-pop2" class="clip" data-start="23.035" data-duration="0.15" data-track-index="5" data-volume="0.5" src="assets/audio/pop.wav"></audio>
+      <audio id="fx-whoosh5" class="clip" data-start="26.21" data-duration="0.28" data-track-index="5" data-volume="0.45" src="assets/audio/whoosh.wav"></audio>
+      <audio id="fx-click3" class="clip" data-start="31.075" data-duration="0.07" data-track-index="5" data-volume="0.6" src="assets/audio/click.wav"></audio>
+      <audio id="fx-pop3" class="clip" data-start="33.215" data-duration="0.15" data-track-index="5" data-volume="0.55" src="assets/audio/pop.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main-v3"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
