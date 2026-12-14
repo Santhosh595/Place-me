@@ -54,19 +54,21 @@
     const tl = gsap.timeline({ paused: true });
     // Window: beats b16 8.575 .. b28 15.005. Local 0 = 8.525 (0.05 overlap).
     // lock b19 10.185 -> 1.66 (scan-gate LOCK_AT 0.68 host-local-> root ~10.19)
-    // fee b21 11.255 -> 2.73 · stipend b23 12.325 -> 3.80 · total b24 12.865 -> 4.34 · SLAM b26 13.935 -> 5.41
+    // Polish cadence: fee b20 10.715 -> 2.19 · stipend b21 11.255 -> 2.73 ·
+    // total b22 11.785 -> 3.26 · SLAM b24 12.865 -> 4.34 (one beat tighter so
+    // the stamp holds ~1.7s on screen instead of flashing past, per craft).
     gsap.set("#c2-stamp", { xPercent: -50, yPercent: -50, rotation: -9, scale: 2.5 });
     tl.fromTo("#c2-cam", { scale: 1.0 }, { scale: 1.06, duration: 6.4, ease: "power1.inOut" }, 0);
     tl.fromTo("#c2-card", { boxShadow: "0 30px 70px rgba(0,0,0,0.7)" }, { boxShadow: "-6px 0 0 rgba(239,68,68,0.55), 6px 0 0 rgba(16,185,129,0.4), 0 30px 70px rgba(0,0,0,0.7)", duration: 0.16, ease: "power2.out" }, 1.66);
     tl.to("#c2-card", { boxShadow: "0 30px 70px rgba(0,0,0,0.7)", duration: 0.3, ease: "power2.out" }, 1.82);
-    tl.to("#c2-r1", { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.73);
-    tl.to("#c2-fill", { width: "45%", duration: 0.45, ease: "power2.out" }, 2.73);
-    tl.set("#c2-bignum", { innerText: "45" }, 2.73);
-    tl.to("#c2-r2", { opacity: 1, duration: 0.3, ease: "power2.out" }, 3.8);
-    tl.to("#c2-fill", { width: "70%", duration: 0.45, ease: "power2.out" }, 3.8);
-    tl.set("#c2-bignum", { innerText: "70" }, 3.8);
-    tl.to("#c2-total", { opacity: 1, duration: 0.35, ease: "power2.out" }, 4.34);
-    tl.to("#c2-stamp", { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(2.2)" }, 5.41);
+    tl.to("#c2-r1", { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.19);
+    tl.to("#c2-fill", { width: "45%", duration: 0.45, ease: "power2.out" }, 2.19);
+    tl.set("#c2-bignum", { innerText: "45" }, 2.19);
+    tl.to("#c2-r2", { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.73);
+    tl.to("#c2-fill", { width: "70%", duration: 0.45, ease: "power2.out" }, 2.73);
+    tl.set("#c2-bignum", { innerText: "70" }, 2.73);
+    tl.to("#c2-total", { opacity: 1, duration: 0.35, ease: "power2.out" }, 3.26);
+    tl.to("#c2-stamp", { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(2.2)" }, 4.34);
     tl.to("#c2-stage", { opacity: 0, duration: 0.35, ease: "power2.in" }, 6.18);
     window.__timelines["c2"] = tl;
   </script>

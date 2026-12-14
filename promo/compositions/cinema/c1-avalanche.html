@@ -35,6 +35,16 @@
     // Frame 0: hero at opacity 1 scale 1 (thumbnail guard). Siblings churn on
     // literal whip keyframes (0.13-0.3s), all gone by the collapse beat.
     gsap.set("#c1-hero", { opacity: 1, scale: 1 });
+    // Polish: frame-0 accent snap (just after the thumbnail frame) + hard
+    // stutter flickers landing exactly on beats 4/8/12 (2.145/4.285/6.435).
+    tl.to(["#c1-s1", "#c1-s4"], { scale: 1.05, duration: 0.08, ease: "none" }, 0.12);
+    tl.to(["#c1-s1", "#c1-s4"], { scale: 1, duration: 0.1, ease: "none" }, 0.22);
+    tl.fromTo("#c1-s2", { opacity: 1 }, { opacity: 0.45, duration: 0.07, ease: "none" }, 2.145);
+    tl.to("#c1-s2", { opacity: 1, duration: 0.07, ease: "none" }, 2.23);
+    tl.fromTo("#c1-s4", { opacity: 1 }, { opacity: 0.45, duration: 0.07, ease: "none" }, 4.285);
+    tl.to("#c1-s4", { opacity: 1, duration: 0.07, ease: "none" }, 4.37);
+    tl.fromTo("#c1-s1", { opacity: 1 }, { opacity: 0.45, duration: 0.07, ease: "none" }, 6.435);
+    tl.to("#c1-s1", { opacity: 1, duration: 0.07, ease: "none" }, 6.52);
     // Churn accents on beats 1,2,4,6,9,12 (0.535,1.075,2.145,3.215,4.825,6.435)
     tl.to("#c1-s1", { x: 26, y: -10, duration: 0.13, ease: "power2.out" }, 0.535);
     tl.to("#c1-s1", { x: 0, y: 0, duration: 0.18, ease: "power2.inOut" }, 0.68);

@@ -47,10 +47,17 @@ Full table: `promo/STORYLINES-CINEMATIC.md` addendum.
   stated honestly rather than claiming a ≥8 YAVG move that the
   numbers don't show).
 - Seams (YAVG): C3→C4 at 19.285 dips to **25.0** (board zoom-in blur
-  frame, recovers 31.9 by 19.5s, no black ≥0.3s). C5→C6 at 28.935:
-  YAVG 23.4 with a **0.33s blackdetect hit** (the zoom veil flash —
-  intentional dip-to-dark seam, <0.35s, content returns by 29.2s/30.0s
-  YMAX 236). No black segment ≥1s anywhere.
+  frame, recovers 31.9 by 19.5s, no black ≥0.3s). C5→C6 originally dipped
+  to YAVG 23.4 / YMAX 25 for 0.33s (veil flash). **Polish pass (2026-12-14)
+  fixed it by measurement:** veil removed, true scale+blur punch added,
+  and the claim letters baked to 0.55 opacity from frame 0 (parent
+  opacity cannot brighten opacity-0 spans — the actual cause, found by
+  two failed renders). Seam now: YAVG **31.5**, YMAX **100** at 28.935s,
+  no black ≥0.3s in the seam window, no black ≥1s anywhere. Stamp hold
+  fixed too: rule cadence tightened one beat (slam now beat 24, 12.865s;
+  audio peak measured 12.939s), stamp craft warning cleared. Avalanche
+  gained beat-exact stutter flickers (beats 4/8/12). Deliverable below
+  is the polished render; all other numbers unchanged (−14.5 dB mean).
 - Full-root check: **0 errors** besides the known
   `multiple_root_compositions` sibling lint (three roots by design;
   render targets explicitly). Layout: 0 errors, 15 infos (punch-in
