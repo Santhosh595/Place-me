@@ -110,3 +110,15 @@ tail in this cut. Scene windows: C1 0–8.575 (hero visible frame 0), C2
 8.525–15.005, C3 15.005–19.285, C4 19.285–24.645, C5 24.645–28.935, C6
 28.935–32.145, C7 32.145–38.87. (0.05s overlaps only where a seam tween needs
 it; stated per scene.)
+
+## V3 beat map addendum (2026-12-14, owner-approved design)
+
+Reuse cinema grid (112 BPM, first beat 0.535s). Cards fly up b1–b7
+(0.535–3.755); scam freeze b9 (4.825); scan lock b11 (5.895); fee b13
+(6.965); stipend b14 (7.505); total b15 (8.035); SLAM b16 (8.575);
+settle b20 (10.715); V2 established b24 (12.865); V3 grab b30 (16.075);
+Applied b33 (17.685); Interview b37 (19.825); punch-in b40 (21.435);
+expand b43 (23.035); pull-back b47 (25.185); zoom seam b49 (26.255);
+letters landed ~b52 (27.855); end b56 (30.005); mark click b58
+(31.075); curl b62 (33.215); film end curl+3.5 = 36.7s. Tokens:
+`promo/compositions/v3/TOKENS.md`.
