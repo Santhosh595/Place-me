@@ -64,9 +64,12 @@ pub async fn open(url: &str, pool_size: u32) -> Result<SqlitePool, DbError> {
     }
 
     // Automatic pre-migration backup (F-02). Taken before any migration runs and
-    // only when there is a database worth protecting, so a fresh install does not
-    // litter backups.
-    if db_has_content(&path).await? {
+    // only when there is a database worth protecting AND a migration is actually
+    // pending, so a fresh install does not litter backups. Gating on content
+    // alone backed up on every open, migration or not: at ~200MB a copy, a
+    // watcher re-running a CLI subcommand every ~70s filled the disk with
+    // 139 copies (27GB) before anyone noticed.
+    if db_has_content(&path).await? && migrations_pending(&path).await? {
         backup(&path).await?;
     }
 
@@ -400,7 +403,137 @@ pub async fn backup(path: &Path) -> Result<PathBuf, DbError> {
     // undo the 600 the live file gets.
     restrict_permissions(&backup_path);
 
+    // Bound the growth: keep only the newest few siblings. Without this, every
+    // pre-migration backup accumulated forever — the 139-copy flood was as much
+    // this missing prune as the ungated backup above it.
+    prune_old_backups(&backup_path, KEEP_BACKUPS);
+
     Ok(backup_path)
+}
+
+/// Pre-migration backups kept beside the database; older ones are deleted
+/// after each successful backup. Five mirrors the Drive retention in
+/// `routes_backup::KEEP_BACKUPS`.
+const KEEP_BACKUPS: usize = 5;
+
+/// Whether any migration in `MIGRATOR` has not been applied to the database
+/// at `path`.
+///
+/// Opens a throwaway read-only connection to count applied migrations. A
+/// missing `_sqlx_migrations` table (a pre-sqlx database, or an empty file)
+/// counts as zero applied, i.e. migrations pending — the conservative answer,
+/// since `MIGRATOR.run` will create the table and apply everything anyway.
+/// Unreadable files also report pending: a backup attempt then surfaces the
+/// real error from `VACUUM INTO` instead of silently skipping protection.
+async fn migrations_pending(path: &Path) -> Result<bool, DbError> {
+    if is_memory(path) || !path.exists() {
+        return Ok(false);
+    }
+    let url = format!("sqlite://{}", path.display());
+    let options = SqliteConnectOptions::from_str(&url)
+        .map_err(|e| DbError::Config(format!("invalid url for migration check: {e}")))?
+        .create_if_missing(false);
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await?;
+    let applied: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='_sqlx_migrations'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap_or(0);
+    let applied = if applied > 0 {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM _sqlx_migrations")
+            .fetch_one(&pool)
+            .await
+            .unwrap_or(0)
+    } else {
+        0
+    };
+    pool.close().await;
+    Ok((applied.max(0) as usize) < MIGRATOR.migrations.len())
+}
+
+/// Deletes all but the newest `keep` files matching `<stem>.<stamp>.bak`
+/// beside `new_backup`.
+///
+/// Best-effort by design: a failed prune (permissions, a file vanishing
+/// mid-scan) must never fail the backup that just succeeded — the next
+/// backup retries. Only files with the exact sibling prefix are candidates,
+/// so unrelated `.bak` files in the directory are never touched. Ordering is
+/// by modification time, ties broken by the parsed stamp — not by filename:
+/// same-second collision suffixes (`...Z-1.bak`) sort *before* the plain
+/// stamp (`...Z.bak`) because `'-' < '.'`, so filename order would prune
+/// the newest file first.
+fn prune_old_backups(new_backup: &Path, keep: usize) {
+    let Some(parent) = new_backup.parent() else {
+        return;
+    };
+    let Some(file_name) = new_backup.file_name() else {
+        return;
+    };
+    let file_name = file_name.to_string_lossy();
+    let Some(stem) = file_name.split('.').next() else {
+        return;
+    };
+    let prefix = format!("{stem}.");
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return;
+    };
+    let mut siblings: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|candidate| {
+            candidate
+                .file_name()
+                .map(|name| {
+                    let name = name.to_string_lossy();
+                    name.starts_with(&prefix) && name.ends_with(".bak")
+                })
+                .unwrap_or(false)
+        })
+        .collect();
+    if siblings.len() <= keep {
+        return;
+    }
+    // Oldest first by modification time (the actual creation order), so the
+    // prune window keeps the newest `keep` backups regardless of how the
+    // same-second collision suffixes happen to sort by name. Mtime is the
+    // primary key — the filename stamp is sampled earlier in `backup`, so a
+    // backup created just after a second boundary carries a *later* stamp
+    // than its mtime neighbour, and stamp-first ordering would prune it.
+    // Only exact mtime ties (same filesystem tick) fall back to the parsed
+    // stamp: plain stamp = sequence 0, `-N` = N.
+    fn stamp_key(path: &Path) -> (String, u64) {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let bare = name.strip_suffix(".bak").unwrap_or(&name);
+        match bare.rsplit_once('-') {
+            Some((head, tail))
+                if !tail.is_empty() && tail.bytes().all(|b| b.is_ascii_digit()) =>
+            {
+                (head.to_string(), tail.parse::<u64>().unwrap_or(0))
+            }
+            _ => (bare.to_string(), 0),
+        }
+    }
+    fn modified(path: &Path) -> std::time::SystemTime {
+        std::fs::metadata(path)
+            .and_then(|meta| meta.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH)
+    }
+    siblings.sort_by(|a, b| {
+        modified(a)
+            .cmp(&modified(b))
+            .then_with(|| stamp_key(a).cmp(&stamp_key(b)))
+            .then_with(|| a.cmp(b))
+    });
+    for victim in siblings.iter().take(siblings.len() - keep) {
+        let _ = std::fs::remove_file(victim);
+    }
 }
 
 /// Whether every migration has been applied. Used by `GET /ready` (F-05) and by
@@ -463,6 +596,111 @@ mod backup_naming_tests {
         assert_ne!(first, second, "two backups must not share a name");
         assert!(first.is_file() && second.is_file());
         assert!(second.display().to_string().contains('-'), "{second:?}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Regression: `open` must not back up on every call once migrations are
+    /// applied. It used to gate on file content alone, so every `Db::open` —
+    /// including a watcher re-running any CLI subcommand — wrote a fresh
+    /// ~200MB copy. 139 of them ate 27GB before anyone noticed.
+    #[tokio::test]
+    async fn reopening_a_migrated_database_takes_no_new_backup() {
+        let dir = std::env::temp_dir().join(format!(
+            "place-me-backup-gate-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let db = dir.join("place-me.db");
+
+        // First open migrates a fresh file: no backup (nothing to protect).
+        let pool = open(&db.display().to_string(), 1).await.expect("open");
+        pool.close().await;
+        let backups_after_first_open = count_backups(&db);
+        assert_eq!(
+            backups_after_first_open, 0,
+            "a fresh install must not litter backups"
+        );
+
+        // Second open: content exists but migrations are current, so still no
+        // backup. This is the assertion the flood violated.
+        let pool = open(&db.display().to_string(), 1).await.expect("reopen");
+        pool.close().await;
+        assert_eq!(
+            count_backups(&db),
+            backups_after_first_open,
+            "reopening a migrated database must not take a new backup"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn count_backups(db: &Path) -> usize {
+        let stem = db
+            .extension()
+            .map(|_| db.file_name().expect("file name").to_string_lossy().to_string())
+            .unwrap_or_default();
+        let prefix = format!("{stem}.");
+        std::fs::read_dir(db.parent().expect("parent"))
+            .expect("read dir")
+            .flatten()
+            .filter(|entry| {
+                let name = entry.file_name().to_string_lossy().to_string();
+                name.starts_with(&prefix) && name.ends_with(".bak")
+            })
+            .count()
+    }
+
+    /// The retention half of the fix: backups are pruned to `KEEP_BACKUPS`
+    /// beside the database, newest kept.
+    #[tokio::test]
+    async fn backups_are_pruned_to_the_newest_few() {
+        let dir = std::env::temp_dir().join(format!(
+            "place-me-backup-prune-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let db = dir.join("place-me.db");
+
+        let pool = open(&db.display().to_string(), 1).await.expect("open");
+        pool.close().await;
+
+        let total = KEEP_BACKUPS + 2;
+        let mut created = Vec::new();
+        for _ in 0..total {
+            created.push(backup(&db).await.expect("backup"));
+        }
+
+        assert_eq!(
+            count_backups(&db),
+            KEEP_BACKUPS,
+            "only the newest {KEEP_BACKUPS} backups are kept"
+        );
+        assert!(
+            created[created.len() - 1].exists(),
+            "the newest backup must survive pruning"
+        );
+        // The second-oldest original must be gone: seven backups, five kept,
+        // two prunes, each deleting the oldest file present. created[0] is
+        // deliberately not asserted on: when all seven land in the same
+        // second, the seventh call reuses the plain-stamp name freed by the
+        // sixth call's prune, so that path then holds the *newest* backup,
+        // not the pruned original. created[1]'s suffixed name cannot be
+        // reused within this many calls, so its absence proves the prune.
+        assert!(
+            !created[1].exists(),
+            "the second-oldest backup must have been pruned"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }
