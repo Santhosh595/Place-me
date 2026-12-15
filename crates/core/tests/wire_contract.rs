@@ -66,6 +66,7 @@ fn core_wire_shapes_match_the_contract_manifest() {
             target_locations: vec!["Remote".into()],
             remote_ok: true,
             timezone: "Asia/Kolkata".into(),
+            home_country: Some("IN".into()),
             graduation_year: Some(2027),
             goals_text: Some("ship".into()),
         }),

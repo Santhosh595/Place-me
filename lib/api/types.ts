@@ -397,6 +397,8 @@ export type Profile = {
   targetLocations: string[];
   remoteOk: boolean;
   timezone: string;
+  /** ISO 3166-1 alpha-2 home country; absent until the reader picks one. */
+  homeCountry?: string;
   graduationYear: number | null;
   goalsText?: string;
 };
