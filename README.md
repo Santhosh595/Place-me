@@ -56,7 +56,6 @@ configure a provider and grant consent.
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 - [Security](#security)
-- [Known limits](#known-limits)
 - [License](#license)
 
 ## Quick start
@@ -536,7 +535,6 @@ place-me/
 | [`docs/DEPLOY.md`](docs/DEPLOY.md) | Production deployment |
 | [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) | Checklist before exposing a port |
 | [`docs/TESTING.md`](docs/TESTING.md) | Measured verification results and honest gaps |
-| [`docs/limitations.md`](docs/limitations.md) | Known limits |
 
 ## Contributing
 
@@ -577,31 +575,6 @@ contributors.
   check `git status` before committing.
 - **Found a vulnerability?** Contact the maintainer privately first. Please
   don't post exploit details, credentials, or personal data in a public issue.
-
-## Known limits
-
-- **No agent provider by default** — live model calls are *not run*; agent
-  surfaces are stub-tested.
-- **Public APIs change.** A failed or rate-limited source is surfaced in the
-  UI, never hidden.
-- **Single-user by design** — local screen lock only; no remote key
-  management, no password recovery beyond deleting `app-lock.json`.
-- **Scanned-PDF OCR** needs Tesseract + Poppler on `PATH` (not bundled).
-- **Windows installer** has not been exercised end-to-end on a Windows machine
-  here (CI compiles the native binary; the PowerShell launcher/updater/restore
-  scripts are code-reviewed mirrors of the exercised shell versions). Linux
-  is the exercised desktop path.
-- **Google Drive backup** needs a one-time Google Cloud Console client
-  (free, ~3 minutes — the Settings panel walks through it). Automatic
-  cadence marks a backup *due*; the upload itself still needs your
-  passphrase typed in Settings, because the passphrase is never stored.
-  The live Google round-trip (connect → upload → download) requires real
-  credentials and was verified against mocked Drive responses plus a full
-  local pack→encrypt→stage→swap→restart run; create your client and try
-  **Back up now** once to close that loop on your account.
-- **Release binaries** are built by the tag-driven Release workflow on
-  `v*` tags (Linux/Windows/macOS CLI + source tarball + SHA256SUMS) —
-  see [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ## License
 
