@@ -3,9 +3,9 @@
 .waveform-cache/
 renders/
 
-# Rendered videos are deliverables kept locally / attached to releases,
-# not source. The compositions in compositions/ are the source of truth.
-*.mp4
+# Allow committing the primary promo video
+!place-me-promo-v3.mp4
+
 
 # Voiceover outputs are regenerable build artifacts (voice/generate_voice.py).
 voice/*.wav

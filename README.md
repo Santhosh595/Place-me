@@ -16,6 +16,13 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)
 [![CI](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml)
 
+<div align="center">
+  <video src="promo/place-me-promo-v3.mp4" width="100%" controls autoplay muted loop>
+    <p>Your browser does not support the video tag. <a href="promo/place-me-promo-v3.mp4">Watch the promo video here.</a></p>
+  </video>
+</div>
+
+
 </div>
 
 Place Me brings your entire student job search into one private workspace on your
