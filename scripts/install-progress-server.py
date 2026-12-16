@@ -92,6 +92,7 @@ PAGE = r"""<!doctype html>
     font-size: 11px; line-height: 1.5; color: rgba(255,255,255,.65); white-space: pre-wrap;
   }
   .foot { margin-top: 16px; font-family: ui-monospace, monospace; font-size: 11px; color: rgba(255,255,255,.45); }
+  .speed { margin-top: 6px; font-family: ui-monospace, monospace; font-size: 11px; color: rgba(255,255,255,.4); }
   @media (prefers-reduced-motion: reduce) { .pulse span { animation: none; } }
 </style>
 </head>
@@ -103,6 +104,7 @@ PAGE = r"""<!doctype html>
       <h1 id="title">Place Me is installing</h1>
       <p id="message" aria-live="polite">Starting…</p>
       <p id="detail"></p>
+      <p id="speed" class="speed" hidden></p>
       <div class="barwrap" role="progressbar" aria-valuemin="0" aria-valuemax="100">
         <div id="bar"></div>
       </div>
@@ -115,10 +117,11 @@ PAGE = r"""<!doctype html>
       <p class="foot">Your files stay on this computer. Keep this tab open — it will hand over to Place Me when done.</p>
     </div>
   </div>
-<script>
+<script type="module">/*__PM_ETA__*/</script>
+<script type="module">
 (function () {
   var startedAtMs = null;
-  var lastStep = -1;
+  var etaSamples = [];
 
   function fmtElapsed(ms) {
     var s = Math.max(0, Math.floor(ms / 1000));
@@ -137,7 +140,30 @@ PAGE = r"""<!doctype html>
       if (!isNaN(t)) startedAtMs = t;
     }
     var elapsed = startedAtMs ? fmtElapsed(Date.now() - startedAtMs) : "0s";
-    document.getElementById("meta").textContent = pct + "% · " + elapsed;
+    var meta = pct + "% · " + elapsed;
+    var api = globalThis.__placeMeEta;
+    var speedEl = document.getElementById("speed");
+    var bps = Number(p.networkBps) > 0 ? Number(p.networkBps) : 0;
+    if (p.state === "running") {
+      var pctValue = Number(p.pct) || 0;
+      var t = Date.now();
+      var last = etaSamples[etaSamples.length - 1];
+      if (!last || Math.abs(pctValue - last.pct) > 0.0001 || t - last.t > 3000) {
+        etaSamples.push({ t: t, pct: pctValue });
+        if (etaSamples.length > 240) etaSamples.shift();
+      }
+      if (api) {
+        var remaining = api.estimateRemainingMs(etaSamples, bps, t);
+        if (remaining != null) meta += " · " + api.formatEta(remaining);
+        if (bps > 0) {
+          speedEl.textContent = "Measured network ~" + api.formatSpeed(bps) + " · ETA adapts to your connection";
+          speedEl.hidden = false;
+        }
+      }
+    } else {
+      speedEl.hidden = true;
+    }
+    document.getElementById("meta").textContent = meta;
 
     var errEl = document.getElementById("error");
     if (p.state === "failed") {
@@ -185,6 +211,15 @@ PAGE = r"""<!doctype html>
 </body>
 </html>
 """
+
+# The estimator is shared with the unit tests and the node fallback server.
+# install.sh fetches this module beside the server when the checkout is not
+# there yet; if it is missing the page still renders, just without an ETA.
+ETA_CLIENT = Path(__file__).resolve().parent / "install-eta.mjs"
+try:
+    PAGE = PAGE.replace("/*__PM_ETA__*/", ETA_CLIENT.read_text())
+except OSError:
+    PAGE = PAGE.replace("/*__PM_ETA__*/", "globalThis.__placeMeEta = null;")
 
 # Step labels mirrored in the progress file by install.sh (single source:
 # the JSON steps array). Kept here only as page fallbacks.
@@ -254,6 +289,7 @@ def read_progress(path: Path) -> bytes:
             "error": "",
             "steps": DEFAULT_STEPS,
             "stepIndex": 0,
+            "networkBps": 0,
             "startedAt": "",
             "finishedAt": "",
             "appUrl": "",

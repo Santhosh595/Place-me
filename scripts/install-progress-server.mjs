@@ -12,8 +12,10 @@
  * Prints http://127.0.0.1:<port>/ once, exits after done/failed+grace.
  */
 import { createServer } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createConnection } from "node:net";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 function arg(name, fallback) {
@@ -24,6 +26,10 @@ const PROGRESS = arg("--progress", "install-progress.json");
 const LOG = arg("--log", "install.log");
 const PREFERRED = Number(arg("--port", "3099")) || 3099;
 const GRACE_MS = (Number(arg("--grace", "20")) || 20) * 1000;
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+let ETA_SRC = "globalThis.__placeMeEta = null;";
+try { ETA_SRC = readFileSync(join(HERE, "install-eta.mjs"), "utf8"); } catch {}
 
 const PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -50,6 +56,7 @@ details{margin-top:20px;text-align:left}
 summary{cursor:pointer;font-size:12px;color:rgba(255,255,255,.5);font-family:ui-monospace,monospace}
 pre#log{margin-top:10px;max-height:220px;overflow:auto;padding:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);font-size:11px;line-height:1.5;color:rgba(255,255,255,.65);white-space:pre-wrap}
 .foot{margin-top:16px;font-family:ui-monospace,monospace;font-size:11px;color:rgba(255,255,255,.45)}
+.speed{margin-top:6px;font-family:ui-monospace,monospace;font-size:11px;color:rgba(255,255,255,.4)}
 @media (prefers-reduced-motion:reduce){.pulse span{animation:none}}
 </style></head><body>
 <div class="card">
@@ -57,14 +64,15 @@ pre#log{margin-top:10px;max-height:220px;overflow:auto;padding:12px;border:1px s
 <div class="body">
 <div class="pulse"><span></span></div>
 <h1 id="title">Place Me is installing</h1>
-<p id="message" aria-live="polite">Starting…</p><p id="detail"></p>
+<p id="message" aria-live="polite">Starting…</p><p id="detail"></p><p id="speed" class="speed" hidden></p>
 <div class="barwrap" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
 <div id="error" hidden></div><ol class="steps" id="steps"></ol>
 <details><summary>Live log tail</summary><pre id="log">Waiting for install output…</pre></details>
 <p class="foot">Your files stay on this computer. Keep this tab open — it will hand over to Place Me when done.</p>
 </div></div>
-<script>
-(function(){var startedAtMs=null;
+<script type="module">/*__PM_ETA__*/</script>
+<script type="module">
+(function(){var startedAtMs=null,etaSamples=[];
 function fmt(ms){var s=Math.max(0,Math.floor(ms/1000));var m=Math.floor(s/60);return m>0?(m+"m "+(s%60)+"s"):(s+"s");}
 function render(p,logText){var pct=Math.round((p.pct||0)*100);
 document.getElementById("bar").style.width=pct+"%";
@@ -72,7 +80,16 @@ document.querySelector(".barwrap").setAttribute("aria-valuenow",String(pct));
 document.getElementById("message").textContent=p.message||"Installing…";
 document.getElementById("detail").textContent=p.detail||"";
 if(p.startedAt&&!startedAtMs){var t=Date.parse(p.startedAt);if(!isNaN(t))startedAtMs=t;}
-document.getElementById("meta").textContent=pct+"% · "+(startedAtMs?fmt(Date.now()-startedAtMs):"0s");
+var meta=pct+"% · "+(startedAtMs?fmt(Date.now()-startedAtMs):"0s");
+var api=globalThis.__placeMeEta,speedEl=document.getElementById("speed");
+var bps=Number(p.networkBps)>0?Number(p.networkBps):0;
+if(p.state==="running"){
+var pv=Number(p.pct)||0,t=Date.now(),last=etaSamples[etaSamples.length-1];
+if(!last||Math.abs(pv-last.pct)>0.0001||t-last.t>3000){etaSamples.push({t:t,pct:pv});if(etaSamples.length>240)etaSamples.shift();}
+if(api){var rem=api.estimateRemainingMs(etaSamples,bps,t);if(rem!=null)meta+=" · "+api.formatEta(rem);
+if(bps>0){speedEl.textContent="Measured network ~"+api.formatSpeed(bps)+" · ETA adapts to your connection";speedEl.hidden=false;}}
+}else{speedEl.hidden=true;}
+document.getElementById("meta").textContent=meta;
 var e=document.getElementById("error");
 if(p.state==="failed"){document.getElementById("title").textContent="Install failed";e.hidden=false;e.textContent=(p.error||"The installer stopped.")+"\\n\\nRe-running the install command is safe.";}
 else if(p.state==="done"){document.getElementById("title").textContent="Place Me is ready";document.getElementById("message").textContent=p.message||"Done.";if(p.appUrl)setTimeout(function(){window.location.href=p.appUrl;},1200);}
@@ -80,7 +97,7 @@ if(Array.isArray(p.steps)&&p.steps.length){var idx=typeof p.stepIndex==="number"
 if(typeof logText==="string"&&logText.trim()){var el=document.getElementById("log");el.textContent=logText;el.scrollTop=el.scrollHeight;}}
 function tick(){fetch("progress.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(p){return fetch("log?lines=60",{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){render(p,t);});}).catch(function(){});}
 tick();setInterval(tick,1500);})();
-</script></body></html>`;
+</script></body></html>`.replace("/*__PM_ETA__*/", ETA_SRC);
 
 const DEFAULT_STEPS = [
   "System tools (git, compiler)",
@@ -100,7 +117,7 @@ function readProgress() {
     return Buffer.from(JSON.stringify({
       runId: "install", state: "running", phase: "starting", pct: 0.01,
       message: "Starting the installer…", detail: "", error: "",
-      steps: DEFAULT_STEPS, stepIndex: 0, startedAt: "", finishedAt: "", appUrl: "",
+      steps: DEFAULT_STEPS, stepIndex: 0, networkBps: 0, startedAt: "", finishedAt: "", appUrl: "",
     }));
   }
 }

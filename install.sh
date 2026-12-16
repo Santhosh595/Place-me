@@ -24,6 +24,9 @@ export PLACE_ME_DATA_DIR="$DATA_DIR"
 FOREGROUND=0
 NO_START=0
 NO_OPEN=0
+# Measured download throughput (bytes/sec), published to the progress page so
+# its ETA follows the user's connection instead of a fixed guess.
+NETWORK_BPS="0"
 
 for arg in "$@"; do
   case "$arg" in
@@ -53,6 +56,30 @@ as_root() {
 }
 
 command -v curl >/dev/null 2>&1 || die "curl is required to bootstrap the installer"
+
+bps_from_stats() {
+  # curl reports the bytes it actually transferred and the wall time, so this
+  # stays correct even when a file's size changes between releases.
+  local stats="$1" size secs
+  size="${stats%% *}"
+  secs="${stats##* }"
+  if [[ "$size" =~ ^[0-9]+$ ]] && [[ "$secs" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+    awk -v s="$size" -v t="$secs" 'BEGIN { if (t > 0.02) printf "%.0f", s / t; else print 0 }' 2>/dev/null || printf '0'
+  else
+    printf '0'
+  fi
+}
+
+probe_network_speed() {
+  # Cheap first sample taken before the progress page opens. Time-boxed and
+  # non-fatal: offline machines get 0 and the page falls back to the rate it
+  # observes from install.sh's own emits. The Node.js download below replaces
+  # it with a much more accurate reading of a real, large transfer.
+  local probe
+  probe="$(curl -fsSL -o /dev/null -w '%{size_download} %{time_total}' --max-time 3 \
+    "https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt" 2>/dev/null || true)"
+  bps_from_stats "$probe"
+}
 
 install_git() {
   command -v git >/dev/null 2>&1 && return 0
@@ -127,7 +154,12 @@ install_node() {
   sum="$(curl -fsSL "https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt" | awk -v f="$file" '$2 == f {print $1; exit}')"
   base="$TOOLCHAIN/node"
   tmp="$(mktemp -d)"
-  curl -fsSL "https://nodejs.org/dist/latest-v22.x/$file" -o "$tmp/$file"
+  local dl_stats measured
+  dl_stats="$(curl -fsSL -o "$tmp/$file" -w '%{size_download} %{time_total}' "https://nodejs.org/dist/latest-v22.x/$file")"
+  measured="$(bps_from_stats "$dl_stats")"
+  if [[ "$measured" =~ ^[0-9]+$ ]] && [ "$measured" -gt 0 ]; then
+    NETWORK_BPS="$measured"
+  fi
   if command -v sha256sum >/dev/null 2>&1; then
     printf '%s  %s\n' "$sum" "$tmp/$file" | sha256sum -c - >/dev/null
   elif command -v shasum >/dev/null 2>&1; then
@@ -225,16 +257,19 @@ sanitize_json() {
 emit_install_progress() {
   # emit_install_progress <state> <phase> <pct> <stepIndex> <message> <detail> [error] [appUrl]
   local state="$1" phase="$2" pct="$3" step_index="$4" message="$5" detail="${6:-}" error="${7:-}" app_url="${8:-}"
+  local bps="${NETWORK_BPS:-0}"
+  [[ "$bps" =~ ^[0-9]+$ ]] || bps=0
   local finished=""
   if [ "$state" = "done" ] || [ "$state" = "failed" ]; then
     finished="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   fi
   local tmp="${PROGRESS_FILE}.tmp.$$"
-  printf '{"runId":"%s","state":"%s","phase":"%s","pct":%s,"stepIndex":%s,"steps":[%s],"message":"%s","detail":"%s","error":"%s","startedAt":"%s","finishedAt":"%s","appUrl":"%s"}\n' \
+  printf '{"runId":"%s","state":"%s","phase":"%s","pct":%s,"networkBps":%s,"stepIndex":%s,"steps":[%s],"message":"%s","detail":"%s","error":"%s","startedAt":"%s","finishedAt":"%s","appUrl":"%s"}\n' \
     "$(sanitize_json "$INSTALL_RUN_ID")" \
     "$(sanitize_json "$state")" \
     "$(sanitize_json "$phase")" \
     "$pct" \
+    "$bps" \
     "$step_index" \
     "$INSTALL_STEPS_JSON" \
     "$(sanitize_json "$message")" \
@@ -280,6 +315,14 @@ start_progress_page() {
     fi
   fi
   [ -f "$script" ] || return 0
+  # The page injects the shared ETA estimator from beside this script. When
+  # the checkout does not exist yet that sibling is fetched here too.
+  local eta_dir eta_src
+  eta_dir="$(dirname "$script")"
+  eta_src="${eta_dir}/install-eta.mjs"
+  if [ ! -f "$eta_src" ]; then
+    curl -fsSL "https://raw.githubusercontent.com/Santhosh595/place-me/main/scripts/install-eta.mjs" -o "$eta_src" 2>/dev/null || true
+  fi
 
   local server_out="${DATA_DIR}/install-progress-server.out"
   if command -v python3 >/dev/null 2>&1; then
@@ -335,6 +378,7 @@ wait_for_stack() {
 
 mkdir -p "$DATA_DIR"
 chmod 700 "$DATA_DIR" 2>/dev/null || true
+NETWORK_BPS="$(probe_network_speed)"
 # The progress page opens NOW — before git/node/rust, before the clone —
 # so the long first-install stretch is never a silent terminal. If no
 # python3/node or no display exists, this is a no-op and the terminal
