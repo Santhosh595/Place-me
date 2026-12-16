@@ -23,8 +23,8 @@ only thing standing in the way. Serve keeps it inside your private tailnet.
 Everything below is automated by **Settings → Phone access**. The card
 shows five steps, each lit only when detected on this machine:
 
-1. **Password or API key** — set the app-lock password in Settings →
-   Security (12+ characters). Required first: the server refuses a public
+1. **Password or API key** — set the app-lock credential in Settings →
+   Security (a 4–6 digit PIN, or a password of 12+ characters). Required first: the server refuses a public
    address without authentication, and the wizard enforces the same order.
 2. **Install** — one click. The app downloads Tailscale with your OS
    installer (you approve the system permission prompt; on Windows the
@@ -79,7 +79,7 @@ unless you actually use it.
 |---|---|
 | Tailscale account + device approval | Anyone not signed into *your* tailnet cannot even connect |
 | Serve HTTPS (auto certificate) | Snooping on whatever network the phone is on |
-| Place Me app-lock (12+ chars, lockout, 45-min idle timeout) | A lost/unlocked phone, or anyone already on your tailnet |
+| Place Me app-lock (4–6 digit PIN or 12+ char password, lockout, 45-min idle timeout) | A lost/unlocked phone, or anyone already on your tailnet |
 
 Plus: the backend and frontend bind loopback only (check with
 `ss -ltnp` — nothing should show `0.0.0.0`), API responses are

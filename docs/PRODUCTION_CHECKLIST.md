@@ -117,8 +117,8 @@ Next.js.
 ## Known limits that remain after this checklist
 
 - No multi-user auth, roles or session isolation. The optional app lock is one
-  shared password for one machine, with no recovery beyond deleting
-  `app-lock.json` as the service user.
+  shared credential (PIN or password) for one machine, with no recovery beyond
+  deleting `app-lock.json` as the service user.
 - Agent prompts hide personal details by default, but redaction is pattern-based
   and cannot catch every name, address or ID form.
 - API keys are plaintext in the environment and local SQLite; no OS keyring.

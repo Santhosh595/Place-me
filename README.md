@@ -471,7 +471,7 @@ restarts — restarting the previous stack if anything fails midway.
 cargo xtask verify    # fmt + clippy -D warnings + Rust tests (what CI runs)
 npm run typecheck
 npx eslint app components lib tests/unit
-npm run test:unit     # 32 tests, incl. Backup/MCP panel coverage
+npm run test:unit     # unit tests, incl. Backup/MCP panel coverage
 npm run check:wire-contract   # 13 audited shapes vs the Rust contract
 npm run build         # includes the no-mock gate
 ```
