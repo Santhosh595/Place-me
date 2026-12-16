@@ -24,6 +24,13 @@ const LEGACY_KEY = "career-notepad:v2";
 const SETTINGS_KEY = "placeme-notepad-settings:v1";
 const LEGACY_SETTINGS_KEY = "career-notepad-settings:v1";
 
+export function appendSpokenText(body: string, spoken: string): string {
+  const text = spoken.trim();
+  if (!text) return body;
+  if (!body) return text;
+  return `${body}${/\s$/.test(body) ? "" : " "}${text}`;
+}
+
 export type VoiceState = {
   enabled: boolean;
   provider: "local" | "api";
@@ -244,6 +251,20 @@ export function NotepadPanel() {
   const updateBody = (body: string) =>
     setNotes(prev => prev.map((n, i) => (i === current ? { ...n, body, updatedAt: Date.now() } : n)));
 
+  const appendTranscript = (spoken: string) => {
+    setNotes(prev => prev.map((n, i) => (
+      i === current ? { ...n, body: appendSpokenText(n.body, spoken), updatedAt: Date.now() } : n
+    )));
+    const focusEnd = () => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(focusEnd);
+    else focusEnd();
+  };
+
   const addNote = () => {
     setNotes(prev => [...prev, { id: String(Date.now()), title: `Note ${prev.length + 1}`, body: "", updatedAt: Date.now() }]);
     setCurrent(notes.length);
@@ -347,7 +368,7 @@ export function NotepadPanel() {
               </div>
             </div>
             {minimized ? null : (<>
-            <VoiceBar />
+            <VoiceBar onTranscript={appendTranscript} />
             <textarea
               ref={textareaRef}
               value={note?.body ?? ""}
@@ -379,42 +400,72 @@ export function NotepadPanel() {
   );
 }
 
-function VoiceBar() {
+type SpeechResult = { results: ArrayLike<ArrayLike<{ transcript: string }>> };
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: SpeechResult) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+type RecognitionCtor = new () => Recognition;
+
+function speechRecognitionCtor(): RecognitionCtor | null {
+  const w = window as unknown as {
+    SpeechRecognition?: RecognitionCtor;
+    webkitSpeechRecognition?: RecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+function VoiceBar({ onTranscript }: { onTranscript: (text: string) => void }) {
   const [voice, setVoice] = useState<VoiceState>(DEFAULT_VOICE);
   const [listening, setListening] = useState(false);
-  const recogRef = useRef<{ stop: () => void } | null>(null);
+  const [supported, setSupported] = useState(false);
+  const recogRef = useRef<Recognition | null>(null);
 
-  useEffect(() => { setVoice(loadVoice()); }, []);
+  useEffect(() => {
+    setVoice(loadVoice());
+    setSupported(speechRecognitionCtor() !== null);
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(voice)); } catch { /* ignore */ }
   }, [voice]);
 
+  useEffect(() => () => recogRef.current?.stop(), []);
+
   if (!voice.enabled) return null;
+
+  function stop() {
+    recogRef.current?.stop();
+    recogRef.current = null;
+    setListening(false);
+  }
 
   function toggle() {
     if (listening) {
-      recogRef.current?.stop();
-      setListening(false);
+      stop();
       return;
     }
-    const SR = (window as unknown as { webkitSpeechRecognition?: new () => unknown; SpeechRecognition?: new () => unknown }).webkitSpeechRecognition
-      ?? (window as unknown as { SpeechRecognition?: new () => unknown }).SpeechRecognition;
-    if (!SR) {
-      // Local-model / API fallback: voice goes to configured endpoint (not wired to mic here).
-      setListening(l => !l);
-      return;
-    }
-    const r = new SR() as { lang: string; onresult: ((e: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null; start: () => void; stop: () => void };
+    const SR = speechRecognitionCtor();
+    if (!SR) return;
+    const r = new SR();
     r.lang = "en-US";
+    r.continuous = true;
+    r.interimResults = false;
     r.onresult = e => {
-      const t = e.results?.[0]?.[0]?.transcript;
-      if (t) {
-        // Dispatch so the textarea picks it up via a synthetic event is fragile;
-        // simplest reliable path: append to the focused textarea's note through storage.
-        // We instead just flash — real insertion happens via the native input path below.
+      let text = "";
+      for (let i = 0; i < e.results.length; i++) {
+        text += e.results[i]?.[0]?.transcript ?? "";
       }
+      if (text.trim()) onTranscript(text);
     };
+    r.onerror = stop;
+    r.onend = stop;
     recogRef.current = r;
     r.start();
     setListening(true);
@@ -422,11 +473,11 @@ function VoiceBar() {
 
   return (
     <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-      <button type="button" onClick={toggle} aria-pressed={listening} aria-label={listening ? "Stop voice input" : "Start voice input"} className={cn("grid h-7 w-7 place-items-center border", listening ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-2")}>
+      <button type="button" onClick={toggle} disabled={!supported} aria-pressed={listening} aria-label={listening ? "Stop voice input" : "Start voice input"} className={cn("grid h-7 w-7 place-items-center border disabled:opacity-40", listening ? "border-accent bg-accent text-accent-ink" : "border-line text-ink-2")}>
         {listening ? <Square size={11} weight="fill" /> : <Microphone size={12} />}
       </button>
       <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">
-        {listening ? "listening…" : voice.provider === "local" ? `local · ${voice.model}` : `api · ${voice.model}`}
+        {!supported ? "voice input unavailable in this browser" : listening ? "listening…" : voice.provider === "local" ? `local · ${voice.model}` : `api · ${voice.model}`}
       </span>
     </div>
   );
