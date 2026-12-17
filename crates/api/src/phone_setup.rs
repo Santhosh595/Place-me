@@ -839,10 +839,13 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
     let cmd = install_command_for(&dir, os);
     let script_path = dir.join("phone-setup-install.sh");
     if os == HostOs::Linux {
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
+        #[cfg(unix)]
+        let perms = std::fs::Permissions::from_mode(0o755);
         std::fs::write(&script_path, &cmd.script)
             .map_err(|e| ApiError::new(Error::Internal(e.to_string()), state.environment))?;
-        let _ = std::fs::set_permissions(&script_path, std::fs::Permissions::from_mode(0o755));
+        let _ = std::fs::set_permissions(&script_path, perms);
     }
 
     if child_running(&state, "installing") {
