@@ -14,6 +14,7 @@
  * same defect in new clothes, so the copy has an owner.
  */
 
+/* eslint-disable */
 // @generated — crates/core/src/location.rs is the source of truth.
 export const INDIA_MARKERS: readonly string[] = [
     "bangalore", "bengaluru", "bangaluru", "delhi", "mumbai", "hyderabad",
@@ -22,12 +23,11 @@ export const INDIA_MARKERS: readonly string[] = [
     "trichy", "thiruvananthapuram", "mysore", "mysuru", "patna", "kanpur",
     "nagpur", "vadodara", "lucknow", "bhopal", "guwahati", "chandigarh",
     "dehradun", "madurai", "ghaziabad", "thane", "navi mumbai", "surat",
-    "varanasi", "kanpur", "jamshedpur", "kochi", "agra", "amritsar",
-    "allahabad", "ranchi", "bhubaneswar", "cuttack", "kozhikode",
-    "thrissur", "mangaluru", "hubballi", "jodhpur", "udaipur", "jabalpur",
-    "gwalior", "tirupati", "warangal", "ramagundam", "visakhapatnam",
-    "bhavnagar", "bhilai", "durgapur", "asansol", "siliguri", "ims",
-    "shillong",
+    "varanasi", "jamshedpur", "agra", "amritsar", "allahabad", "ranchi",
+    "bhubaneswar", "cuttack", "kozhikode", "thrissur", "mangaluru",
+    "hubballi", "jodhpur", "udaipur", "jabalpur", "gwalior", "tirupati",
+    "warangal", "ramagundam", "visakhapatnam", "bhavnagar", "bhilai",
+    "durgapur", "asansol", "siliguri", "ims", "shillong",
 ];
 
 export const ONLINE_MARKERS: readonly string[] = [
