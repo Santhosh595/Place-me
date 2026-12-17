@@ -29,6 +29,7 @@ jobs:
       - run: npx eslint app components lib tests/unit
       - run: npm run test:unit
       - run: npm run check:wire-contract
+      - run: bash tests/update-rollback.sh
       - run: npm run build
         env:
           PLACE_ME_API_ORIGIN: http://127.0.0.1:4000
@@ -46,7 +47,7 @@ jobs:
   # macOS compile proof (arm64 runners). The installer itself is not
   # exercised end-to-end here; this proves the workspace builds natively.
   macos:
-    name: macOS (native build)
+    name: macOS (native build + installer)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,11 +59,24 @@ jobs:
       - run: npm ci
       - run: cargo build --release -p place-me-cli
       - run: npm run typecheck
+      # Exercise the real one-line installer against this checkout (no start,
+      # no browser). PLACE_ME_REPO_URL keeps the clone local and PLACE_ME_REF
+      # pins it to the commit under test, so the job does not install main.
+      - name: Exercise install.sh end to end
+        shell: bash
+        run: |
+          export PLACE_ME_REPO_URL="$PWD"
+          export PLACE_ME_REF="$GITHUB_SHA"
+          export PLACE_ME_DIR="${RUNNER_TEMP}/place-me-installed"
+          export PLACE_ME_DATA_DIR="${RUNNER_TEMP}/place-me-data"
+          bash install.sh --no-start --no-open
+          test -x "$PLACE_ME_DIR/target/release/place-me"
+          grep -q '"state":"done"' "$PLACE_ME_DATA_DIR/install-progress.json"
 
   # Windows keeps its dedicated job: the exercised desktop path is Linux,
   # but native Windows compile/link regressions must fail loudly here.
   windows:
-    name: Windows (native build)
+    name: Windows (native build + installer)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -73,3 +87,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: cargo build --release -p place-me-cli
+      - name: Exercise install.ps1 end to end
+        shell: pwsh
+        run: |
+          $env:PLACE_ME_REPO_URL = (Get-Location).Path
+          $env:PLACE_ME_REF = $env:GITHUB_SHA
+          $env:PLACE_ME_DIR = Join-Path $env:RUNNER_TEMP 'place-me-installed'
+          $env:PLACE_ME_DATA_DIR = Join-Path $env:RUNNER_TEMP 'place-me-data'
+          .\install.ps1 -NoStart -NoOpen
+          if (-not (Test-Path (Join-Path $env:PLACE_ME_DIR 'target\release\place-me.exe'))) {
+            throw 'the installer did not build the backend binary'
+          }
+          $progress = Join-Path $env:PLACE_ME_DATA_DIR 'install-progress.json'
+          if (-not (Test-Path $progress) -or -not ((Get-Content $progress -Raw) -match '"state":"done"')) {
+            throw 'the installer did not finish'
+          }

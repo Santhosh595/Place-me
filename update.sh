@@ -171,6 +171,23 @@ if [[ -n "$DIRTY" ]]; then
   exit 1
 fi
 
+# From here on the checkout may move. Remember where to put it back if a
+# build or restart fails; the database backup above is never rolled back.
+OLD_HEAD="$(git rev-parse HEAD)"
+UPDATE_COMPLETE=0
+on_update_exit() {
+  local code=$?
+  if [[ "$UPDATE_COMPLETE" != "1" && "$code" -ne 0 && -n "${OLD_HEAD:-}" ]]; then
+    printf '\nUpdate failed; rolling back to %s.\n' "${OLD_HEAD:0:7}" >&2
+    if bash "$ROOT/scripts/rollback-checkout.sh" "$ROOT" "$OLD_HEAD" >/dev/null 2>&1; then
+      emit_progress "failed" "rollback" "0" "Rolled back to ${OLD_HEAD:0:7}" "the update failed"
+    else
+      printf 'Automatic rollback failed. Restore manually: git reset --hard %s\n' "$OLD_HEAD" >&2
+    fi
+  fi
+}
+trap on_update_exit EXIT
+
 if [[ "$MODE" == "interactive" ]]; then
   say "$BEHIND commit(s) available from ${UPSTREAM}."
   read -r -p "Update now? The app will restart. [y/N] " answer
@@ -303,6 +320,7 @@ wait_for_stack() {
 if wait_for_stack; then
   SUCCESS=1
   FINISHED=1
+  UPDATE_COMPLETE=1
   read_ports
   # NEW_HEAD was refreshed after the pull above; keep it for the report.
   emit_progress "done" "done" "1" "Place Me updated to ${NEW_HEAD}" ""

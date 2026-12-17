@@ -128,10 +128,11 @@ isolated temp `data_dir`, so the real install's files are never read.
 
 Honest gaps (not guesses dressed as passes):
 
-- **`update.sh` end-to-end is not available here.** Syntax checks and code
-  review only; the rollback path (failure → restart previous stack) has not
-  been exercised against a live stack. First real run should be watched via
-  the Updates page itself.
+- **`update.sh` end-to-end against a live stack is not available here.** The
+  rollback trap is now exercised by `tests/update-rollback.sh` (and in CI)
+  against a scratch git repo, including a dirty-checkout refusal and a
+  successful-update no-op. A real update that stops and restarts a running
+  stack still needs to be watched via the Updates page.
 - **The frontend API origin is baked at build time** (`next.config.ts`
   reads `PLACE_ME_API_ORIGIN` when the rewrite manifest is generated).
   Pointing a running frontend at a different backend requires a rebuild —
@@ -164,7 +165,7 @@ and Windows), per `docs/superpowers/specs/2026-12-07-phone-access-wizard-design.
 | Browser smoke | `PLACE_ME_BASE=http://127.0.0.1:3107 npm run check:smoke` (clean DB, no lock) | `checked 108 pages and 4 text sizes / problems: 0` |
 | Wizard status (live) | `GET /remote-access` authenticated, real machine | all steps true; `originSource:"environment"`, `frontendPort:3000`, `servePort:3000`, `unknown:[]` |
 | Publish guards (tests) | `cargo test -p place-me-api --test http` | publish-before-password 409 + serve never invoked; publish-without-operator 409 + serve never invoked; status reports operator; happy path persists `public-origin.json` + applies live; install no-op when present; login URL via log tail; unpublish clears serve/persist/live |
-| Windows install path | command-construction review only | **not exercised here** — no Windows machine; MSI URL HEAD-verified live (200, `tailscale-setup-1.106.4-amd64.msi`), signer check + `tailscale.exe` rediscovery are code-reviewed |
+| Windows install path | `install.ps1 -NoStart -NoOpen` in `windows` CI job | installer is now exercised end to end on a Windows runner against this checkout (local repo URL, pinned SHA); live phone-tailnet publish still needs a real network |
 | Phone wizard card (adb text) | `uiautomator dump` on realme 11x | **not available this run** — USB dropped mid-check (`adb devices` empty after reconnect attempt); card verified via browser smoke + live API payload instead |
 
 Notes:

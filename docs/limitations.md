@@ -61,7 +61,8 @@ install to other people or trusting a verdict as a fact.
 
 ## Verification coverage
 
-- Linux CI runs the full toolchain. macOS and Windows CI are compile-only;
-  the one-line installers are not exercised end-to-end on those platforms.
-- `update.sh` rollback has not been run against a live stack, and the Windows
-  install path has not been exercised on a fresh machine.
+- Linux CI runs the full toolchain. macOS and Windows CI also exercise their
+  one-line installers end to end, but with `--no-start`/`-NoStart`: the app is
+  built, not launched.
+- `update.sh`'s rollback trap is tested against a scratch git repo, not a
+  running stack; a live update/restart still needs a human watch.
