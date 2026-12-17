@@ -512,9 +512,7 @@ fn prune_old_backups(new_backup: &Path, keep: usize) {
             .unwrap_or_default();
         let bare = name.strip_suffix(".bak").unwrap_or(&name);
         match bare.rsplit_once('-') {
-            Some((head, tail))
-                if !tail.is_empty() && tail.bytes().all(|b| b.is_ascii_digit()) =>
-            {
+            Some((head, tail)) if !tail.is_empty() && tail.bytes().all(|b| b.is_ascii_digit()) => {
                 (head.to_string(), tail.parse::<u64>().unwrap_or(0))
             }
             _ => (bare.to_string(), 0),
@@ -643,7 +641,12 @@ mod backup_naming_tests {
     fn count_backups(db: &Path) -> usize {
         let stem = db
             .extension()
-            .map(|_| db.file_name().expect("file name").to_string_lossy().to_string())
+            .map(|_| {
+                db.file_name()
+                    .expect("file name")
+                    .to_string_lossy()
+                    .to_string()
+            })
             .unwrap_or_default();
         let prefix = format!("{stem}.");
         std::fs::read_dir(db.parent().expect("parent"))

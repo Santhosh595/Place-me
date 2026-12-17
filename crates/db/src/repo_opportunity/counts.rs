@@ -18,7 +18,7 @@ impl SqliteOpportunityRepo {
      * the sweeps -- rather than from a separate "stats" query that could drift.
      *
      * The bucket predicate is the generated one, for the same reason the filter
-     * uses it: the number on the `India` tab and the rows behind it come from
+     * uses it: the number on the Home tab and the rows behind it come from
      * one rule, so "the counts sum to the total" is a property rather than a
      * hope.
      */
@@ -26,8 +26,10 @@ impl SqliteOpportunityRepo {
         self.archive_expired_at(now).await?;
         self.archive_for_disabled_sources(now).await?;
 
-        let bucket_expr =
-            place_me_core::location::bucket_predicate_sql("remote", "country", "location");
+        let region = super::shared::home_region(&self.pool).await;
+        let bucket_expr = place_me_core::location::bucket_predicate_sql_for(
+            region, "remote", "country", "location",
+        );
         // `REAL_ONLY` excludes seed and test fixtures; it does NOT filter by
         // status. The counts therefore need the feed's own status predicate as
         // well, or an archived row is counted and the tabs over-report. This was
@@ -44,14 +46,14 @@ impl SqliteOpportunityRepo {
         .fetch_all(&self.pool)
         .await?;
 
-        let mut india = 0;
+        let mut home = 0;
         let mut remote = 0;
-        let mut international = 0;
+        let mut elsewhere = 0;
         for (bucket, n) in rows {
             match bucket.as_str() {
-                "india" => india = n,
+                "home" => home = n,
                 "remote" => remote = n,
-                _ => international = n,
+                _ => elsewhere = n,
             }
         }
 
@@ -112,10 +114,15 @@ impl SqliteOpportunityRepo {
         }
 
         Ok(FeedCounts {
-            all: india + remote + international,
-            india,
+            all: home + remote + elsewhere,
+            home,
+            // Legacy spellings carry the same numbers for clients built
+            // before home countries existed; see `FeedCounts`.
+            india: home,
             remote,
-            international,
+            elsewhere,
+            international: elsewhere,
+            home_label: region.label.to_string(),
             by_type: by_type.into_iter().map(|(k, v)| (k, v as u32)).collect(),
             by_source: by_source.into_iter().map(|(k, v)| (k, v as u32)).collect(),
             by_course: by_course.into_iter().map(|(k, v)| (k, v as u32)).collect(),

@@ -104,10 +104,14 @@ impl OpportunityRepo for SqliteOpportunityRepo {
 
         if let Some(bucket) = filter.bucket {
             // The SAME generated predicate the counts are computed from, so a
-            // tab's number and the rows under it cannot disagree.
+            // tab's number and the rows under it cannot disagree. Home is
+            // the reader's chosen region, resolved once for this query.
+            let region = super::shared::home_region(&self.pool).await;
             where_parts.push(format!(
                 "{} = '{}'",
-                place_me_core::location::bucket_predicate_sql("remote", "country", "location"),
+                place_me_core::location::bucket_predicate_sql_for(
+                    region, "remote", "country", "location"
+                ),
                 bucket.as_str()
             ));
         }

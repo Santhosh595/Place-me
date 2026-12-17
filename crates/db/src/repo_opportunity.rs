@@ -1676,18 +1676,24 @@ mod tests {
 
         let c = repo.feed_counts(Utc::now()).await.expect("counts");
 
-        assert_eq!(
-            c.remote, 1,
-            "remote beats india for a Bangalore remote role"
-        );
-        assert_eq!(c.india, 1, "Delhi");
+        assert_eq!(c.remote, 1, "remote beats home for a Bangalore remote role");
+        // No home country chosen on this profile: home is the legacy
+        // India region, so Delhi is Home and the legacy spellings carry
+        // the same numbers.
+        assert_eq!(c.home, 1, "Delhi");
+        assert_eq!(c.india, c.home, "legacy alias mirrors home");
         // San Jose, PLUS the row that says nothing. Two, not one: the second is
         // the documented lossy line of the rule, and it is here so a future
         // change that quietly drops unknown locations has something to fail on.
-        assert_eq!(c.international, 2);
+        assert_eq!(c.elsewhere, 2);
+        assert_eq!(
+            c.international, c.elsewhere,
+            "legacy alias mirrors elsewhere"
+        );
+        assert_eq!(c.home_label, "India");
         assert_eq!(
             c.all,
-            c.india + c.remote + c.international,
+            c.home + c.remote + c.elsewhere,
             "the three tab counts must sum to the total"
         );
         assert_eq!(
@@ -1697,6 +1703,56 @@ mod tests {
         assert_eq!(c.by_type.iter().map(|(_, n)| n).sum::<u32>(), 4);
         assert_eq!(c.by_source.len(), 1, "only the enabled source appears");
         assert_eq!(c.enabled_sources, 1);
+    }
+
+    /// With a home country chosen, Home follows the reader: Berlin is
+    /// Home, Bangalore is Elsewhere, and the counts still partition.
+    #[tokio::test]
+    async fn home_counts_follow_the_chosen_country() {
+        let pool = open_in_memory().await.expect("in-memory db");
+        sqlx::query(
+            "INSERT INTO profile (id, name, college, goals, target_roles, target_locations,
+                                  remote_ok, timezone, home_country, graduation_year, created_at, updated_at)
+             VALUES (1, '', '', '', '[]', '[]', 1, 'Europe/Berlin', 'DE', NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+        )
+        .execute(&pool)
+        .await
+        .expect("profile row");
+        let repo = SqliteOpportunityRepo::new(pool.clone());
+        let on = seed_source(&pool, "on", true).await;
+        let future = (Utc::now() + chrono::Duration::days(20)).to_rfc3339();
+
+        let mut rows = Vec::new();
+        let mut push = |title: &str, url: &str, remote: bool, loc: Option<&str>, sid: &SourceId| {
+            let mut r = opp(title, url, Some(&future), OpportunityStatus::Active);
+            r.remote = remote;
+            r.location = loc.map(str::to_string);
+            r.source_id = *sid;
+            rows.push(r);
+        };
+        push("berlin", "https://b.example/1", false, Some("Berlin"), &on);
+        push(
+            "bangalore",
+            "https://b.example/2",
+            false,
+            Some("Bangalore, India"),
+            &on,
+        );
+        push(
+            "remote berlin",
+            "https://b.example/3",
+            true,
+            Some("Berlin"),
+            &on,
+        );
+        repo.upsert_batch(&rows).await.expect("insert");
+
+        let c = repo.feed_counts(Utc::now()).await.expect("counts");
+        assert_eq!(c.home, 1, "Berlin is home for a DE reader");
+        assert_eq!(c.elsewhere, 1, "Bangalore is elsewhere");
+        assert_eq!(c.remote, 1);
+        assert_eq!(c.all, 3);
+        assert_eq!(c.home_label, "Germany");
     }
 }
 

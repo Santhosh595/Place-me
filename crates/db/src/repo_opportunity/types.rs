@@ -60,11 +60,21 @@ pub fn canonical_for(opp: &Opportunity) -> String {
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FeedCounts {
-    /// `india + remote + international`, asserted by `the_bucket_counts_sum_to_the_total`.
+    /// `home + remote + elsewhere`, asserted by `the_bucket_counts_sum_to_the_total`.
     pub all: i64,
+    pub home: i64,
+    /// Pre-regions spelling of `home`, kept on the wire for clients
+    /// built before home countries existed. Same number, under both
+    /// keys; drop once no shipped client reads it.
     pub india: i64,
     pub remote: i64,
+    pub elsewhere: i64,
+    /// Pre-regions spelling of `elsewhere`; same reasoning as `india`.
     pub international: i64,
+    /// Display label for the home bucket ("India", or the chosen
+    /// region's label), so the tab reads "Home (Germany)" without the
+    /// client re-deriving the country name.
+    pub home_label: String,
     pub by_type: Vec<(String, u32)>,
     pub by_source: Vec<(String, u32)>,
     /// Per course preset, from the same sweep. See `place_me_core::courses`

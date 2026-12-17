@@ -187,3 +187,23 @@ pub(super) fn escape_like(term: &str) -> String {
         .replace('%', "\\%")
         .replace('_', "\\_")
 }
+
+/// The reader's home region, read from the profile row.
+///
+/// `NULL` (not chosen yet) and an unknown legacy value both resolve to
+/// the India region, which is exactly the pre-regions behaviour: home
+/// *was* India. One read per listing/counts call; the profile row is a
+/// singleton and this is not a per-row cost.
+pub(super) async fn home_region(
+    pool: &sqlx::SqlitePool,
+) -> &'static place_me_core::regions::Region {
+    let code: Option<String> = sqlx::query_scalar("SELECT home_country FROM profile WHERE id = 1")
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+    code.as_deref()
+        .and_then(place_me_core::regions::Region::by_code)
+        .unwrap_or_else(place_me_core::regions::Region::legacy)
+}

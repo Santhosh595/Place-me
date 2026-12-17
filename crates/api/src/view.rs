@@ -35,7 +35,6 @@
 //!   a page agrees even if the response takes long enough to cross midnight.
 
 use chrono::{DateTime, NaiveDate, Utc};
-use place_me_core::location::bucket;
 use place_me_core::models::{Application, Opportunity, Page};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -159,12 +158,26 @@ pub const UNKNOWN_COMPANY: &str = "Unknown company";
 pub const UNKNOWN_SOURCE: &str = "Unknown source";
 
 /// Lookup tables the projection needs. Built once per response, not per row.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Lookups {
     /// `company_id -> name`, for A4's join.
     pub companies: std::collections::HashMap<String, String>,
     /// `source_id -> display name`.
     pub sources: std::collections::HashMap<String, String>,
+    /// The reader's home region, so the bucket projection agrees with
+    /// the tab counts (which resolve the same region from the profile).
+    /// `Default` is the legacy India region.
+    pub region: &'static place_me_core::regions::Region,
+}
+
+impl Default for Lookups {
+    fn default() -> Self {
+        Self {
+            companies: std::collections::HashMap::new(),
+            sources: std::collections::HashMap::new(),
+            region: place_me_core::regions::Region::legacy(),
+        }
+    }
 }
 
 impl OpportunityView {
@@ -237,9 +250,14 @@ impl OpportunityView {
             ends_at: opp.ends_at.clone(),
             location: opp.location.clone(),
             remote: opp.remote,
-            bucket: bucket(opp.country.as_deref(), opp.remote, opp.location.as_deref())
-                .as_str()
-                .to_string(),
+            bucket: place_me_core::location::bucket_for(
+                lookups.region,
+                opp.country.as_deref(),
+                opp.remote,
+                opp.location.as_deref(),
+            )
+            .as_str()
+            .to_string(),
             prize: opp.prize.clone(),
             eligibility: opp.eligibility.clone(),
             skills: opp.skills.clone(),
@@ -450,6 +468,15 @@ pub async fn load_lookups(state: &crate::state::AppState) -> Lookups {
             Vec::new()
         });
 
+    let region = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
+        .get()
+        .await
+        .ok()
+        .and_then(|p| p.home_country)
+        .as_deref()
+        .and_then(place_me_core::regions::Region::by_code)
+        .unwrap_or_else(place_me_core::regions::Region::legacy);
+
     Lookups {
         companies: companies
             .into_iter()
@@ -459,6 +486,7 @@ pub async fn load_lookups(state: &crate::state::AppState) -> Lookups {
             .into_iter()
             .map(|s| (s.id.0.to_string(), s.name))
             .collect(),
+        region,
     }
 }
 
@@ -505,6 +533,7 @@ mod tests {
             sources: [("s-1".to_string(), "Ashby boards".to_string())]
                 .into_iter()
                 .collect(),
+            region: place_me_core::regions::Region::legacy(),
         }
     }
 

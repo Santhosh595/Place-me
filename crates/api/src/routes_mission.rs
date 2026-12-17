@@ -58,6 +58,18 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
     // mission and that panel cannot disagree about what is closing. Asking it
     // for a generous limit and filtering to the horizon here keeps ONE
     // definition of "live" instead of a second one written here.
+    // The reader's home region, resolved once: "open to you" below must
+    // mean the same set as the Opportunities Home tab, which resolves the
+    // region from the same profile row.
+    let home_region = place_me_db::repo_learning::SqliteProfileRepo::new(state.pool.clone())
+        .get()
+        .await
+        .map_err(ApiError::from)?
+        .home_country
+        .as_deref()
+        .and_then(place_me_core::regions::Region::by_code)
+        .unwrap_or_else(place_me_core::regions::Region::legacy);
+
     let opps = place_me_db::repo_opportunity::SqliteOpportunityRepo::new(state.pool.clone());
     for o in opps.live(state.now(), 200).await.map_err(ApiError::from)? {
         let Some(deadline) = o
@@ -75,17 +87,21 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
         //
         // Type alone would promote a London internship on a feed this reader
         // cannot act on, which puts back the defect the field exists to fix.
-        // Bucket alone would promote an event in India, which is worse: an
+        // Bucket alone would promote an event at home, which is worse: an
         // event is not something you apply to wherever it is held.
         //
         // `location::bucket` is the SAME rule the tab counts and the feed
         // filter use — the one place it is defined — so "Open to you" here and
         // the Open-to-you tab cannot describe different sets of rows.
-        let bucket =
-            place_me_core::location::bucket(o.country.as_deref(), o.remote, o.location.as_deref());
+        let bucket = place_me_core::location::bucket_for(
+            home_region,
+            o.country.as_deref(),
+            o.remote,
+            o.location.as_deref(),
+        );
         let open_to_you = matches!(
             bucket,
-            place_me_core::location::LocationBucket::India
+            place_me_core::location::LocationBucket::Home
                 | place_me_core::location::LocationBucket::Remote
         );
         let actionable = is_actionable_type(&o.r#type) && open_to_you;
@@ -129,12 +145,13 @@ async fn collect_candidates(state: &AppState, today: NaiveDate) -> ApiResult<Vec
             .iter()
             .filter(|o| {
                 matches!(
-                    place_me_core::location::bucket(
+                    place_me_core::location::bucket_for(
+                        home_region,
                         o.country.as_deref(),
                         o.remote,
                         o.location.as_deref()
                     ),
-                    place_me_core::location::LocationBucket::India
+                    place_me_core::location::LocationBucket::Home
                         | place_me_core::location::LocationBucket::Remote
                 )
             })
