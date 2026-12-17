@@ -351,7 +351,7 @@ in `.env.local` — see the comments in [`.env.example`](.env.example).
 | --- | --- |
 | `PLACE_ME_DATA_DIR` | Data directory override (database, logs, app-lock file) |
 | `PLACE_ME_PORT` / `PLACE_ME_BIND` | Backend port / bind address (default `127.0.0.1:4000`) |
-| `API_KEY` | Required in production; without it, only loopback is accepted |
+| `API_KEY` | Required in production; without it, only loopback is accepted. The bundled Next proxy attaches it as a bearer token to `/api/*`, so the browser never sees it |
 | `PLACE_ME_MCP_TOKEN` | Bearer token for `POST /mcp` (unset → endpoint disabled, 503) |
 | `PLACE_ME_PUBLIC_ORIGIN` | Exact HTTPS origin for phone access via Tailscale Serve (unset → loopback only) |
 | `PLACE_ME_LLM_CONSENT` | Must be `1` before offer text may leave the machine for the trust LLM |
