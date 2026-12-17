@@ -543,11 +543,13 @@ fn child_running(state: &AppState, phase: &str) -> bool {
 }
 
 /// PowerShell single-quote escaping: double embedded apostrophes.
-/// Only the Windows command builders call this; gating it (rather than
-/// allowing dead code) keeps the Windows build warning-free.
-#[cfg(target_os = "windows")]
 fn ps_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
+}
+
+/// POSIX single-quote escaping for paths embedded in a shell command.
+fn sh_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
 }
 
 fn data_dir_required(state: &AppState) -> ApiResult<PathBuf> {
@@ -637,25 +639,40 @@ fn open_log(dir: &Path, name: &str, truncate: bool) -> Result<std::fs::File, Str
 /// (the binary resolves through the same chain as probes). Windows:
 /// elevated PowerShell running the resolved tailscale.exe.
 fn operator_command(bin: &Path, user: &str) -> InstallCommand {
-    #[cfg(target_os = "windows")]
-    {
-        let exe = ps_quote(&bin.to_string_lossy());
-        let script = format!(
-            "Start-Process {exe} -Verb RunAs -Wait -ArgumentList 'set',{op}",
-            exe = exe,
-            op = ps_quote(&format!("--operator={user}")),
-        );
-        InstallCommand {
-            program: PathBuf::from("powershell.exe"),
-            script,
+    operator_command_for(bin, user, host_os())
+}
+
+fn operator_command_for(bin: &Path, user: &str, os: HostOs) -> InstallCommand {
+    match os {
+        HostOs::Windows => {
+            let exe = ps_quote(&bin.to_string_lossy());
+            let script = format!(
+                "Start-Process {exe} -Verb RunAs -Wait -ArgumentList 'set',{op}",
+                exe = exe,
+                op = ps_quote(&format!("--operator={user}")),
+            );
+            InstallCommand {
+                program: PathBuf::from("powershell.exe"),
+                script,
+            }
         }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (bin, user);
-        InstallCommand {
+        HostOs::Linux => InstallCommand {
             program: PathBuf::from("pkexec"),
             script: String::new(),
+        },
+        HostOs::Macos => {
+            let shell = format!(
+                "{} set {}",
+                sh_quote(&bin.to_string_lossy()),
+                sh_quote(&format!("--operator={user}"))
+            );
+            InstallCommand {
+                program: PathBuf::from("osascript"),
+                script: format!(
+                    "do shell script \"{}\" with administrator privileges",
+                    shell.replace('\\', "\\\\").replace('"', "\\\"")
+                ),
+            }
         }
     }
 }
@@ -679,17 +696,34 @@ async fn spawn_detached(
         .map_err(|e| format!("could not start {}: {e}", program.display()))
 }
 
-/// The elevated install command for this platform. Pure construction —
-/// unit-tested, never executed by a test.
-fn install_command(dir: &Path) -> InstallCommand {
-    #[cfg(target_os = "windows")]
-    {
-        let msi = dir.join("tailscale-setup.msi");
-        let url = WINDOWS_MSI_URL;
-        let msi_q = ps_quote(&msi.to_string_lossy());
-        let url_q = ps_quote(url);
-        // Download (exact host allowlist), verify signer, then elevate.
-        let script = format!(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HostOs {
+    Windows,
+    Linux,
+    Macos,
+}
+
+fn host_os() -> HostOs {
+    if cfg!(windows) {
+        HostOs::Windows
+    } else if cfg!(target_os = "macos") {
+        HostOs::Macos
+    } else {
+        HostOs::Linux
+    }
+}
+
+/// The elevated install command for a platform. Pure construction —
+/// unit-tested for all three hosts, never executed by a test.
+fn install_command_for(dir: &Path, os: HostOs) -> InstallCommand {
+    match os {
+        HostOs::Windows => {
+            let msi = dir.join("tailscale-setup.msi");
+            let url = WINDOWS_MSI_URL;
+            let msi_q = ps_quote(&msi.to_string_lossy());
+            let url_q = ps_quote(url);
+            // Download (exact host allowlist), verify signer, then elevate.
+            let script = format!(
             "if ([uri]::new({url_q}).Host -ne 'pkgs.tailscale.com') {{ throw 'unexpected MSI host' }}; \
              Invoke-WebRequest -Uri {url_q} -OutFile {msi_q}; \
              $sig = Get-AuthenticodeSignature {msi_q}; \
@@ -698,18 +732,19 @@ fn install_command(dir: &Path) -> InstallCommand {
             url_q = url_q,
             msi_q = msi_q,
         );
-        InstallCommand {
-            program: PathBuf::from("powershell.exe"),
-            script,
+            InstallCommand {
+                program: PathBuf::from("powershell.exe"),
+                script,
+            }
         }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = dir;
-        InstallCommand {
+        HostOs::Linux => InstallCommand {
             program: PathBuf::from("pkexec"),
             script: linux_install_script(),
-        }
+        },
+        HostOs::Macos => InstallCommand {
+            program: PathBuf::from("osascript"),
+            script: macos_install_script(dir),
+        },
     }
 }
 
@@ -721,9 +756,6 @@ struct InstallCommand {
 /// Proven live on Linux Mint 22.3 / Ubuntu noble (see REMOTE_ACCESS.md):
 /// noarmor keyring file + `[signed-by=…]` repo line — `apt` silently
 /// ignores a bare keyring file, and `.sources` files 404 upstream.
-/// Only called from the non-Windows branch of `install_command`; without
-/// this gate it is dead code on Windows and fails `-D warnings` there.
-#[cfg(not(target_os = "windows"))]
 fn linux_install_script() -> String {
     "set -e\n\
 curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg | tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null\n\
@@ -734,11 +766,44 @@ systemctl enable --now tailscaled\n"
         .to_string()
 }
 
+/// macOS uses the signed official package and `osascript`'s built-in admin
+/// prompt, because `pkexec` does not exist there. Pure string construction.
+fn macos_install_script(dir: &Path) -> String {
+    let pkg = dir.join("tailscale-macos.pkg");
+    let url = "https://pkgs.tailscale.com/stable/tailscale-macos-latest.pkg";
+    let pkg_q = sh_quote(&pkg.to_string_lossy());
+    let url_q = sh_quote(url);
+    let shell = format!(
+        "set -e\n\
+         curl -fsSL {url_q} -o {pkg_q}\n\
+         pkgutil --check-signature {pkg_q}\n\
+         installer -pkg {pkg_q} -target /\n\
+         launchctl kickstart -k system/com.tailscale.tailscaled || true"
+    );
+    format!(
+        "do shell script \"{}\" with administrator privileges",
+        shell
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n")
+    )
+}
+
 fn manual_install_hint() -> &'static str {
-    if cfg!(windows) {
-        "Install Tailscale from https://tailscale.com/download/windows, then reopen Settings."
-    } else {
-        "Install Tailscale from https://tailscale.com/download/linux, then reopen Settings."
+    manual_install_hint_for(host_os())
+}
+
+fn manual_install_hint_for(os: HostOs) -> &'static str {
+    match os {
+        HostOs::Windows => {
+            "Install Tailscale from https://tailscale.com/download/windows, then reopen Settings."
+        }
+        HostOs::Linux => {
+            "Install Tailscale from https://tailscale.com/download/linux, then reopen Settings."
+        }
+        HostOs::Macos => {
+            "Install Tailscale from https://tailscale.com/download/macos, then reopen Settings."
+        }
     }
 }
 
@@ -754,11 +819,12 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
     let dir = data_dir_required(&state)?;
     let _ = std::fs::create_dir_all(&dir);
 
-    #[cfg(not(target_os = "windows"))]
-    if std::process::Command::new("pkexec")
-        .arg("--version")
-        .output()
-        .is_err()
+    let os = host_os();
+    if os == HostOs::Linux
+        && std::process::Command::new("pkexec")
+            .arg("--version")
+            .output()
+            .is_err()
     {
         return Err(conflict(
             &state,
@@ -770,10 +836,9 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
         ));
     }
 
-    let cmd = install_command(&dir);
+    let cmd = install_command_for(&dir, os);
     let script_path = dir.join("phone-setup-install.sh");
-    #[cfg(not(target_os = "windows"))]
-    {
+    if os == HostOs::Linux {
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(&script_path, &cmd.script)
             .map_err(|e| ApiError::new(Error::Internal(e.to_string()), state.environment))?;
@@ -799,28 +864,32 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
     let log = open_log(&dir, INSTALL_LOG, true)
         .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
 
-    let child = if cfg!(windows) {
-        spawn_detached(
-            &cmd.program,
-            &[
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                &cmd.script,
-            ],
-            Some(&dir),
-            log,
-        )
-        .await
-    } else {
-        spawn_detached(
-            &cmd.program,
-            &["bash", &script_path.to_string_lossy()],
-            Some(&dir),
-            log,
-        )
-        .await
+    let child = match os {
+        HostOs::Windows => {
+            spawn_detached(
+                &cmd.program,
+                &[
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-Command",
+                    &cmd.script,
+                ],
+                Some(&dir),
+                log,
+            )
+            .await
+        }
+        HostOs::Macos => spawn_detached(&cmd.program, &["-e", &cmd.script], Some(&dir), log).await,
+        HostOs::Linux => {
+            spawn_detached(
+                &cmd.program,
+                &["bash", &script_path.to_string_lossy()],
+                Some(&dir),
+                log,
+            )
+            .await
+        }
     }
     .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
 
@@ -1180,11 +1249,12 @@ async fn allow_operator(State(state): State<AppState>) -> ApiResult<Json<PhoneAc
     let bin = tailscale_bin(&state);
     let cmd = operator_command(&bin, &user);
 
-    #[cfg(not(target_os = "windows"))]
-    if std::process::Command::new("pkexec")
-        .arg("--version")
-        .output()
-        .is_err()
+    let os = host_os();
+    if os == HostOs::Linux
+        && std::process::Command::new("pkexec")
+            .arg("--version")
+            .output()
+            .is_err()
     {
         return Err(conflict(
             &state,
@@ -1193,32 +1263,36 @@ async fn allow_operator(State(state): State<AppState>) -> ApiResult<Json<PhoneAc
         ));
     }
 
-    let mut child = if cfg!(windows) {
-        spawn_detached(
-            &cmd.program,
-            &[
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                &cmd.script,
-            ],
-            Some(&dir),
-            log,
-        )
-        .await
-    } else {
-        spawn_detached(
-            &cmd.program,
-            &[
-                bin.to_string_lossy().as_ref(),
-                "set",
-                &format!("--operator={user}"),
-            ],
-            Some(&dir),
-            log,
-        )
-        .await
+    let mut child = match os {
+        HostOs::Windows => {
+            spawn_detached(
+                &cmd.program,
+                &[
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-Command",
+                    &cmd.script,
+                ],
+                Some(&dir),
+                log,
+            )
+            .await
+        }
+        HostOs::Macos => spawn_detached(&cmd.program, &["-e", &cmd.script], Some(&dir), log).await,
+        HostOs::Linux => {
+            spawn_detached(
+                &cmd.program,
+                &[
+                    bin.to_string_lossy().as_ref(),
+                    "set",
+                    &format!("--operator={user}"),
+                ],
+                Some(&dir),
+                log,
+            )
+            .await
+        }
     }
     .map_err(|e| ApiError::new(Error::Internal(e), state.environment))?;
 
@@ -1256,4 +1330,62 @@ async fn allow_operator(State(state): State<AppState>) -> ApiResult<Json<PhoneAc
         progress_id,
         "Approve the permission prompt from your computer, then Publish will unlock here.",
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_install_uses_signed_package_and_admin_prompt() {
+        let dir = PathBuf::from("/tmp/place me data");
+        let cmd = install_command_for(&dir, HostOs::Macos);
+        assert_eq!(cmd.program, PathBuf::from("osascript"));
+        assert!(cmd.script.starts_with("do shell script \""));
+        assert!(cmd.script.contains("with administrator privileges"));
+        assert!(cmd
+            .script
+            .contains("pkgs.tailscale.com/stable/tailscale-macos-latest.pkg"));
+        assert!(cmd.script.contains("pkgutil --check-signature"));
+        assert!(cmd.script.contains("installer -pkg"));
+        assert!(cmd
+            .script
+            .contains("/tmp/place me data/tailscale-macos.pkg"));
+    }
+
+    #[test]
+    fn macos_operator_grant_uses_admin_prompt_not_pkexec() {
+        let cmd = operator_command_for(
+            Path::new("/opt/homebrew/bin/tailscale"),
+            "alice",
+            HostOs::Macos,
+        );
+        assert_eq!(cmd.program, PathBuf::from("osascript"));
+        assert!(cmd.script.contains("with administrator privileges"));
+        assert!(cmd.script.contains("--operator=alice"));
+        assert!(!cmd.script.contains("pkexec"));
+    }
+
+    #[test]
+    fn linux_and_windows_commands_stay_on_their_own_elevation_paths() {
+        let linux = install_command_for(Path::new("/tmp"), HostOs::Linux);
+        assert_eq!(linux.program, PathBuf::from("pkexec"));
+        assert!(linux.script.contains("apt-get install -y tailscale"));
+
+        let windows = install_command_for(Path::new("/tmp"), HostOs::Windows);
+        assert_eq!(windows.program, PathBuf::from("powershell.exe"));
+        assert!(windows.script.contains("Get-AuthenticodeSignature"));
+    }
+
+    #[test]
+    fn manual_hint_points_macos_users_at_the_macos_download() {
+        assert!(manual_install_hint_for(HostOs::Macos).contains("download/macos"));
+        assert!(manual_install_hint_for(HostOs::Linux).contains("download/linux"));
+        assert!(manual_install_hint_for(HostOs::Windows).contains("download/windows"));
+    }
+
+    #[test]
+    fn shell_quote_escapes_apostrophes() {
+        assert_eq!(sh_quote("/tmp/it's here"), "'/tmp/it'\\''s here'");
+    }
 }

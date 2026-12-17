@@ -27,8 +27,9 @@ shows five steps, each lit only when detected on this machine:
    Security (a 4–6 digit PIN, or a password of 12+ characters). Required first: the server refuses a public
    address without authentication, and the wizard enforces the same order.
 2. **Install** — one click. The app downloads Tailscale with your OS
-   installer (you approve the system permission prompt; on Windows the
-   MSI's signature is verified before elevation).
+   installer and you approve the elevation prompt: Windows verifies the MSI
+   signature, macOS verifies the signed `.pkg` before `installer`, and Linux
+   uses `pkexec` with the signed apt repository.
 3. **Sign in** — one click opens Tailscale's sign-in page in your browser.
    Sign in with your own free account; Place Me never sees the password.
    (First time only, Serve must be enabled once on the tailnet — Tailscale
