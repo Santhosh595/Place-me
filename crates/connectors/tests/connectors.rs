@@ -1332,3 +1332,18 @@ fn a_date_only_connector_still_normalizes_without_a_date() {
     assert!(!n.title.is_empty());
     assert!(!n.url.is_empty());
 }
+
+#[test]
+fn connector_ids_are_unique_and_match_the_documented_count() {
+    use std::collections::HashSet;
+
+    assert_eq!(
+        cx::CONNECTOR_IDS.len(),
+        19,
+        "docs/CONNECTORS.md quotes 19 connector ids"
+    );
+    let mut seen = HashSet::new();
+    for id in cx::CONNECTOR_IDS {
+        assert!(seen.insert(id), "duplicate connector id {id}");
+    }
+}

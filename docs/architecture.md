@@ -97,8 +97,10 @@ no rule fired.** `verdict_for` takes a `has_reasons` flag; once anything fires,
 the floor is `cautious` even if the score is 10. Without it a message could
 report `safe` while listing a reason telling the user to look again.
 
-The live API does not call a model. `crates/trust/src/llm.rs` contains an
-experimental explanation layer with clamping tests, but no live route invokes it.
+The rules run with no model at all. `crates/trust/src/llm.rs` is an optional
+explanation layer: `POST /api/analyze` builds an `Analyzer` whose `from_env`
+enables it only when a provider is configured **and** `PLACE_ME_LLM_CONSENT=1`.
+Hard-rule floors in `reconcile` stop the model from softening a scam verdict.
 
 ### Behaviour
 

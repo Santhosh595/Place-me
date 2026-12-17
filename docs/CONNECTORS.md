@@ -14,20 +14,28 @@ source from touching the database.
 | CTFtime | `ctftime` | every 12 hours | none |
 | RSS/Atom | `rss` | every 6 hours | none |
 | ATS boards | `ats` | every 6 hours | none |
+| SimplifyJobs | `scrape` (config names the repo) | daily | none |
+| Unstop, Devfolio, Devpost, MLH, Internshala | matching `sourceType` | every 6 hours | none |
+| Remotive, Arbeitnow, RemoteOK, Jobicy, Himalayas, Working Nomads | matching `sourceType` | every 6 hours | none |
+| StudentPerks | `studentperks` | weekly | none |
+| Resourify | `resourify` | every 12 hours | none |
 
 ATS covers Greenhouse, Lever and Ashby. Which one is set by `ats` in the source
-config; the board is `board` (or `boardToken`).
+config; the board is `board` (or `boardToken`). `scrape` rows are resolved by
+config: a row naming a SimplifyJobs repo uses that connector, any other row uses
+the generic RSS connector. `place-me doctor` lists the 19 connector ids from
+`CONNECTOR_IDS`.
 
 ## Not implemented
 
-`scrape`, `import` and `picoctf` have no connector.
+Only `picoctf` has no connector. Personal solve history has no supported public
+API, and a scraper would break the moment the page changed while still looking
+like it worked. The PRD marks it blocked, and `doctor` says so.
 
-PicoCTF is deliberately absent rather than stubbed. Personal solve history has no
-supported public API, and a scraper would break the moment the page changed while
-still looking like it worked. The PRD marks it blocked, and `doctor` says so.
-
-`import` is a source type for data the user supplies; the pipeline entry point is
-there, but no HTTP surface exposes it yet.
+`import` is intentionally not a scheduled connector: the reader supplies the
+data through `POST /import/opportunities`, which runs the same pipeline as a
+scraped feed. `is_implemented(Import)` is therefore false for scheduling, even
+though the HTTP import surface exists.
 
 ## Adding one
 
