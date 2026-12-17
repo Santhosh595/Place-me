@@ -1,9 +1,10 @@
 # Page agent
 
-**Status: backend plus a slide-over UI on Applications and Opportunities.** Other
-page keys are served by the backend but not wired to a control yet. The interface
-is deliberately small so the visual design can change without changing the
-security boundary.
+**Status: backend plus a slide-over UI on every page key.** Applications and
+Opportunities mount it with their own row-level context; the remaining keys are
+wired from the app shell by `components/agent/auto-page-assistant.tsx`. The
+interface is deliberately small so the visual design can change without
+changing the security boundary.
 
 ## Endpoints
 
@@ -47,6 +48,10 @@ a right-hand slide-over. It is mounted on:
 
 - `/applications` with the loaded rows, open count and next steps.
 - `/opportunities` with the filtered rows, deadlines and sources.
+- Every other page key via the shell. Context is captured from the visible
+  `<main>` text when the slide-over opens, capped at 12,000 characters — the
+  same limit the backend enforces. Routes without a backend key do not get a
+  control rather than being sent under a made-up key.
 
 On open it calls `GET /settings` and `GET /providers` to show one of: checking, no
 provider, hosted-provider consent required, or the active model. The question box

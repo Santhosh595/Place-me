@@ -29,14 +29,17 @@ export function PageAssistant({
   page,
   label,
   context,
+  getContext,
   suggestions,
 }: {
   page: string;
   label: string;
   context: string;
+  getContext?: () => string;
   suggestions: string[];
 }) {
   const [open, setOpen] = useState(false);
+  const [liveContext, setLiveContext] = useState(context);
   const [availability, setAvailability] = useState<Availability>({ state: "loading" });
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<PageAssistReply | null>(null);
@@ -60,6 +63,11 @@ export function PageAssistant({
       window.clearTimeout(timer);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    setLiveContext(getContext ? getContext() : context);
+  }, [open, context, getContext]);
 
   useEffect(() => {
     if (!open) return;
@@ -100,7 +108,7 @@ export function PageAssistant({
     setError(null);
     setAnswer(null);
     try {
-      setAnswer(await api.pageAgentAsk({ page, message, context }));
+      setAnswer(await api.pageAgentAsk({ page, message, context: liveContext }));
     } catch (cause) {
       setError(describeError(cause instanceof Error ? cause : new Error(String(cause))));
     } finally {
@@ -203,7 +211,7 @@ export function PageAssistant({
                   <div className="flex items-center justify-between gap-3">
                     <span className="gutter">Context sent</span>
                     <span className="font-mono text-[9px] text-ink-3">
-                      {context.length.toLocaleString()} chars
+                      {liveContext.length.toLocaleString()} chars
                     </span>
                   </div>
                   <p className="mt-1.5 text-[10.5px] leading-relaxed text-ink-3">
@@ -215,7 +223,7 @@ export function PageAssistant({
                       Preview context
                     </summary>
                     <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words border border-line bg-canvas p-2 font-mono text-[9.5px] leading-relaxed text-ink-2">
-                      {context || "No page context."}
+                      {liveContext || "No page context."}
                     </pre>
                   </details>
                 </div>

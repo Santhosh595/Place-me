@@ -16,6 +16,7 @@ import { InstallPrompt } from "./install-prompt";
 import { PageHelpButton } from "./page-help-button";
 import { NotepadPanel } from "@/components/notepad/notepad-panel";
 import { FirstRunTour } from "./first-run-tour";
+import { AutoPageAssistant } from "@/components/agent/auto-page-assistant";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -339,6 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </motion.div>
         </main>
+        <AutoPageAssistant />
       </div>
 
       <AnimatePresence>

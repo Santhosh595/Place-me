@@ -129,8 +129,8 @@ Next.js.
   two-page image-only fixture has been measured.
 - The rate limiter sees the proxy's loopback address unless trusted-proxy
   forwarding is added. That is acceptable for one reader and not for a crowd.
-- The page assistant UI exists on Applications and Opportunities only; the
-  other page keys have no control yet. It has not been load-tested.
+- The generic page assistant sends visible `<main>` text capped at 12,000
+  characters. It has not been load-tested.
 
 ## No-go conditions
 
