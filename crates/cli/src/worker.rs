@@ -309,9 +309,9 @@ impl Worker {
 
 /// Builds the handler set the server runs.
 ///
-/// Only kinds that do real work are registered. The rest stay unregistered rather
-/// than being no-ops: a job that does nothing but reports success is worse than one
-/// that stays queued and visible.
+/// Every job kind in the enum has real work here. Unimplemented kinds were
+/// removed from `JobKind` rather than left as no-ops that report success for
+/// work that never happened.
 pub fn default_handlers(
     db: &Db,
     config: Arc<Config>,
@@ -526,13 +526,13 @@ mod tests {
 
     #[tokio::test]
     async fn a_job_with_no_handler_is_released_not_failed() {
-        // "Nobody implemented this yet" is not the job's fault. Failing it would
-        // burn its attempts and lose it.
+        // A worker started without a handler for a kind must release that job,
+        // not burn its attempts and lose it.
         let d = db().await;
         let jobs = SqliteJobRepo::new(d.pool.clone());
         let id = jobs
             .enqueue_at(
-                place_me_core::enums::JobKind::Prune,
+                place_me_core::enums::JobKind::Sync,
                 serde_json::json!({}),
                 chrono::Utc::now(),
             )
@@ -808,31 +808,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_kinds_with_real_work_have_a_handler_by_default() {
-        // Registering the remaining kinds as no-ops would report success for work
-        // that never happened. `Sync` and `TrustRecheck` do real work; `notify`,
-        // `verify_links`, `digest` and `prune` still do not, and stay unregistered.
+    async fn every_job_kind_has_a_handler_by_default() {
         let d = db().await;
         let handlers = default_handlers(&d, Arc::new(Config::default()));
-
         let kinds: Vec<place_me_core::enums::JobKind> = handlers.iter().map(|(k, _)| *k).collect();
+
         assert!(kinds.contains(&place_me_core::enums::JobKind::Sync));
         assert!(kinds.contains(&place_me_core::enums::JobKind::TrustRecheck));
         assert_eq!(
-            handlers.len(),
+            kinds.len(),
             2,
-            "only kinds with real handlers should be registered, got {kinds:?}"
+            "both kinds in JobKind must have real handlers, got {kinds:?}"
         );
-        for unhandled in [
-            place_me_core::enums::JobKind::Notify,
-            place_me_core::enums::JobKind::VerifyLinks,
-            place_me_core::enums::JobKind::Digest,
-            place_me_core::enums::JobKind::Prune,
-        ] {
-            assert!(
-                !kinds.contains(&unhandled),
-                "{unhandled:?} has no handler and must stay unregistered"
-            );
-        }
     }
 }

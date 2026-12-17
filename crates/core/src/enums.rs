@@ -620,38 +620,22 @@ impl ConnectorKind {
 #[serde(rename_all = "snake_case")]
 pub enum JobKind {
     Sync,
-    Notify,
-    VerifyLinks,
-    Digest,
-    Prune,
     /// Weekly re-analysis of stale trust verdicts.
     TrustRecheck,
-    /// Fill an application form in the local browser and leave it for review.
-    PrepareApplication,
 }
 
 impl JobKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Sync => "sync",
-            Self::Notify => "notify",
-            Self::VerifyLinks => "verify_links",
-            Self::Digest => "digest",
-            Self::Prune => "prune",
             Self::TrustRecheck => "trust_recheck",
-            Self::PrepareApplication => "prepare_application",
         }
     }
 
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "sync" => Some(Self::Sync),
-            "notify" => Some(Self::Notify),
-            "verify_links" => Some(Self::VerifyLinks),
-            "digest" => Some(Self::Digest),
-            "prune" => Some(Self::Prune),
             "trust_recheck" => Some(Self::TrustRecheck),
-            "prepare_application" => Some(Self::PrepareApplication),
             _ => None,
         }
     }

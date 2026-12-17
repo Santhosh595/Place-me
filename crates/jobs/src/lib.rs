@@ -27,7 +27,7 @@ use place_me_core::enums::{JobKind, JobState, SourceType};
 // interface, so callers should not have to import from `core` to name them.
 pub use place_me_core::enums::{JobKind as Kind, JobState as State};
 use place_me_core::error::Error;
-use place_me_core::ids::{ApplicationId, JobId, SourceId};
+use place_me_core::ids::{JobId, SourceId};
 
 /// Retry policy (F-14).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -230,22 +230,10 @@ pub fn jitter_offset(key: &str, bucket_secs: i64) -> i64 {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobPayload {
-    /// Which source to sync. `None` for a global job like a digest or a prune.
+    /// Which source to sync. `None` for a global job such as trust recheck.
     pub source_id: Option<String>,
     /// Set when the user asked for this run from the UI rather than the scheduler.
     pub manual: bool,
-    /// The tracked application a browser-preparation job is for.
-    #[serde(default)]
-    pub application_id: Option<String>,
-    /// The ATS id (`greenhouse`, `lever`, ...), when the job is a preparation.
-    #[serde(default)]
-    pub site: Option<String>,
-    /// An explicit form URL, when the reader supplied one.
-    #[serde(default)]
-    pub url: Option<String>,
-    /// Whether the profile phone number may be filled.
-    #[serde(default)]
-    pub include_phone: bool,
 }
 
 impl JobPayload {
@@ -253,10 +241,6 @@ impl JobPayload {
         Self {
             source_id: Some(source_id.0.to_string()),
             manual: false,
-            application_id: None,
-            site: None,
-            url: None,
-            include_phone: false,
         }
     }
 
@@ -264,10 +248,6 @@ impl JobPayload {
         Self {
             source_id: None,
             manual: false,
-            application_id: None,
-            site: None,
-            url: None,
-            include_phone: false,
         }
     }
 
@@ -275,26 +255,6 @@ impl JobPayload {
         Self {
             source_id: source_id.map(|s| s.0.to_string()),
             manual: true,
-            application_id: None,
-            site: None,
-            url: None,
-            include_phone: false,
-        }
-    }
-
-    pub fn prepare_application(
-        application_id: ApplicationId,
-        site: String,
-        url: Option<String>,
-        include_phone: bool,
-    ) -> Self {
-        Self {
-            source_id: None,
-            manual: true,
-            application_id: Some(application_id.to_string()),
-            site: Some(site),
-            url,
-            include_phone,
         }
     }
 
@@ -775,7 +735,7 @@ mod tests {
             .with(Arc::new(OnlySync))
             .with(Arc::new(Everything));
         assert!(reg.find(JobKind::Sync).is_some());
-        assert!(reg.find(JobKind::Digest).is_some());
+        assert!(reg.find(JobKind::TrustRecheck).is_some());
         assert_eq!(reg.len(), 2);
     }
 
@@ -783,10 +743,10 @@ mod tests {
     fn the_scheduler_does_not_enqueue_unrunnable_work() {
         let reg = Registry::new().with(Arc::new(OnlySync));
         assert!(reg.can_run(JobKind::Sync));
-        assert!(!reg.can_run(JobKind::Digest));
+        assert!(!reg.can_run(JobKind::TrustRecheck));
 
-        let all = [JobKind::Sync, JobKind::Notify, JobKind::Digest];
-        assert_eq!(reg.unhandled(&all).len(), 2);
-        assert_eq!(Registry::new().unhandled(&all).len(), 3);
+        let all = [JobKind::Sync, JobKind::TrustRecheck];
+        assert_eq!(reg.unhandled(&all).len(), 1);
+        assert_eq!(Registry::new().unhandled(&all).len(), 2);
     }
 }

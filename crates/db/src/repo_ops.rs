@@ -1490,7 +1490,7 @@ mod tests {
     #[tokio::test]
     async fn job_history_is_pruned_by_age() {
         let r = jobs().await;
-        r.enqueue_at(JobKind::Digest, serde_json::json!({}), Utc::now())
+        r.enqueue_at(JobKind::Sync, serde_json::json!({}), Utc::now())
             .await
             .expect("enqueue");
         let claimed = r.claim(1, Utc::now()).await.expect("claim");
