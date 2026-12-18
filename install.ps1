@@ -437,29 +437,29 @@ Emit-InstallProgress -State "running" -Phase "download" -Pct 0.30 -StepIndex 3 `
 
 if (Test-Path (Join-Path $Root ".git")) {
     Write-Step "Updating $Root"
-    $rc = Invoke-Logged git -- -C $Root fetch --prune --tags origin
+    $rc = Invoke-Logged -- git -C $Root fetch --prune --tags origin
     if ($rc -ne 0) { throw "Could not fetch updates for $Root. Check the connection and rerun." }
     if ($Ref -eq $Branch) {
-        $rc = Invoke-Logged git -- -C $Root pull --ff-only
+        $rc = Invoke-Logged -- git -C $Root pull --ff-only
         if ($rc -ne 0) {
             throw "Could not fast-forward $Root. Move local changes aside and rerun."
         }
     } else {
-        $rc = Invoke-Logged git -- -C $Root checkout $Ref
+        $rc = Invoke-Logged -- git -C $Root checkout $Ref
         if ($rc -ne 0) { throw "Could not check out $Ref in $Root." }
     }
 } elseif (Test-Path $Root) {
     throw "$Root exists but is not a git checkout. Move it aside or set PLACE_ME_DIR."
 } else {
     Write-Step "Cloning Place Me into $Root"
-    $rc = Invoke-Logged git clone --branch $Ref $RepoUrl $Root
+    $rc = Invoke-Logged -- git clone --branch $Ref $RepoUrl $Root
     if ($rc -ne 0) {
         # A failed first clone may leave a partial directory behind, which
         # would make the fallback clone fail with "already exists".
         if (Test-Path $Root) { Remove-Item $Root -Recurse -Force -ErrorAction SilentlyContinue }
-        $rc = Invoke-Logged git clone $RepoUrl $Root
+        $rc = Invoke-Logged -- git clone $RepoUrl $Root
         if ($rc -ne 0) { throw "git clone failed." }
-        $rc = Invoke-Logged git -- -C $Root checkout $Ref
+        $rc = Invoke-Logged -- git -C $Root checkout $Ref
         if ($rc -ne 0) { throw "Could not check out $Ref." }
     }
 }
@@ -470,7 +470,7 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 Write-Step "Installing frontend dependencies"
 Emit-InstallProgress -State "running" -Phase "deps" -Pct 0.45 -StepIndex 4 `
     -Message "Installing frontend dependencies…" -Detail "npm is fetching the packages the UI needs."
-$rc = Invoke-Logged npm ci
+$rc = Invoke-Logged -- npm ci
 if ($rc -ne 0) { throw "npm ci failed." }
 
 if ($BackendBinary -and (Test-Path $BackendBinary)) {
@@ -483,7 +483,7 @@ if ($BackendBinary -and (Test-Path $BackendBinary)) {
     Write-Step "Building the backend"
     Emit-InstallProgress -State "running" -Phase "build-backend" -Pct 0.55 -StepIndex 5 `
         -Message "Building the backend…" -Detail "This is the slow part of a first install (several minutes). The log tail below shows it working."
-    $rc = Invoke-Logged cargo build --release -p place-me-cli
+    $rc = Invoke-Logged -- cargo build --release -p place-me-cli
     if ($rc -ne 0) { throw "The backend build failed." }
 }
 
@@ -491,7 +491,7 @@ Write-Step "Building the frontend"
 Emit-InstallProgress -State "running" -Phase "build-frontend" -Pct 0.75 -StepIndex 6 `
     -Message "Building the frontend…" -Detail "Compiling the web app the browser will show."
 $env:PLACE_ME_API_ORIGIN = "http://$BackendBind"
-$rc = Invoke-Logged npm run build
+$rc = Invoke-Logged -- npm run build
 if ($rc -ne 0) { throw "The frontend build failed." }
 
 $desktop = [Environment]::GetFolderPath("Desktop")
