@@ -52,7 +52,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - name: Build release CLI (dist profile: fat LTO, codegen-units = 1)
+      - name: "Build release CLI (dist profile: fat LTO, codegen-units = 1)"
         run: cargo build --profile dist -p place-me-cli --target ${{ matrix.target }}
       - name: Stage artifact
         shell: bash
@@ -100,3 +100,47 @@ jobs:
             **Back up first:** copy `<data dir>/secret.key` alongside `place-me.db` — provider keys are sealed under it and cannot be read back without it.
 
             Verify downloads with `sha256sum -c SHA256SUMS`, then install with the pinned installer from this tag.
+
+  # Exercise the real installers against the just-published release
+  # (binary fast path, pinned to this tag) so a broken asset name or
+  # checksum file fails the release run instead of the first user.
+  verify-installers:
+    name: Verify installers (${{ matrix.os }})
+    needs: release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+          - os: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Install via install.sh (Linux, prebuilt fast path)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PLACE_ME_REF: ${{ inputs.tag || github.ref_name }}
+        run: |
+          bash install.sh --no-start --no-open
+          test -x "$HOME/place-me/target/release/place-me"
+          "$HOME/place-me/target/release/place-me" --version
+          grep -q '"state":"done"' "$HOME/.local/share/place-me/install-progress.json"
+      - name: Install via install.ps1 (Windows, prebuilt fast path)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PLACE_ME_REF: ${{ inputs.tag || github.ref_name }}
+        run: |
+          .\install.ps1 -NoStart -NoOpen
+          $binary = Join-Path $env:USERPROFILE 'place-me\target\release\place-me.exe'
+          if (-not (Test-Path $binary)) {
+            throw 'the installer did not stage the prebuilt backend binary'
+          }
+          & $binary --version
+          $progress = Join-Path $env:LOCALAPPDATA 'PlaceMe\data\install-progress.json'
+          if (-not ((Get-Content $progress -Raw) -match '"state":"done"')) {
+            throw 'the installer did not finish'
+          }
