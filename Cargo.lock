@@ -1908,7 +1908,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "place-me-agent"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "axum",
  "place-me-core",
@@ -1922,7 +1922,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-analyze"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "lopdf 0.36.0",
  "place-me-core",
@@ -1936,7 +1936,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-api"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "axum",
@@ -1971,7 +1971,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-cli"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1997,7 +1997,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-connectors"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2015,7 +2015,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-core"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "aho-corasick",
  "async-trait",
@@ -2043,7 +2043,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-db"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2064,7 +2064,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-jobs"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2076,7 +2076,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-notify"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2091,7 +2091,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-pipeline"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2103,7 +2103,7 @@ dependencies = [
 
 [[package]]
 name = "place-me-trust"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
  "axum",
  "chrono",
@@ -3836,7 +3836,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.1.4"
 
 [[package]]
 name = "yoke"
