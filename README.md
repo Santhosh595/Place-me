@@ -79,24 +79,35 @@ either paste the exact same line above into CMD (it starts PowerShell for
 you), or save [`install.cmd`](install.cmd) and run `install.cmd`. Same
 installer, same live progress page.
 
-The installer installs missing prerequisites, clones or updates the app, builds
-both halves, creates a launcher, starts the processes, and opens the app.
+When the installer pins a release tag (the default), it first downloads the
+matching **prebuilt backend binary** from the GitHub Release and verifies it
+against the release `SHA256SUMS` — no Rust toolchain or C compiler needed.
+It clones the repo for the frontend, creates a launcher, starts the
+processes, and opens the app. If no verified binary is available for your
+platform (offline, unknown arch, checksum mismatch), it falls back to
+installing the toolchains and building the backend from source.
+`PLACE_ME_NO_BINARY=1` forces the from-source path.
 
 On Linux/macOS it also opens a **live progress page** the moment it starts
 (before anything is downloaded or built): step list, percentage, elapsed
 time, and the install log tail, updating itself until it hands over to the
-real app. First installs take several minutes — mostly the Rust build —
-and the page exists so that stretch never looks stuck. No display, or no
-`python3`/`node` yet? The terminal shows the same steps and the page is
-skipped silently.
+real app. The page exists so the download/build stretch never looks stuck.
+No display, or no `python3`/`node` yet? The terminal shows the same steps
+and the page is skipped silently.
 
-- **Linux** — installs Git and C build tools with the system package manager when
-  needed; uses a portable Node.js + Rust toolchain under
-  `~/.local/share/place-me/toolchain` when the system copies are missing or old.
-- **macOS** — requires the Xcode Command Line Tools (`xcode-select --install`);
-  adds portable Node.js + Rust when the system copies are missing or old.
-- **Windows** — installs Git, Node.js LTS, Rust, and the Visual Studio C++ build
-  tools with `winget`; creates desktop and Start Menu shortcuts.
+- **Linux** — installs Git with the system package manager when needed;
+  uses a portable Node.js under `~/.local/share/place-me/toolchain` when
+  the system copy is missing or old. C build tools + Rust are installed
+  only for the from-source fallback.
+- **macOS** — portable Node.js when the system copy is missing or old.
+  (Xcode Command Line Tools + Rust only for the from-source fallback.)
+- **Windows** — installs Git and Node.js LTS with `winget` (Rust and the
+  Visual Studio C++ build tools only for the from-source fallback);
+  creates desktop and Start Menu shortcuts.
+
+> macOS/Windows release binaries are unsigned: macOS may warn on first
+> launch, and Windows SmartScreen may prompt — verify the download with
+> `sha256sum -c SHA256SUMS` if that concerns you.
 
 Default checkout: `~/place-me` (`%USERPROFILE%\place-me` on Windows). Override
 with `PLACE_ME_DIR`. Installers pin to the **latest release tag** by default (override with
@@ -128,9 +139,11 @@ place-me stop       # shut both processes down
 
 On Windows, use the **Place Me** shortcut, or run `run.ps1` / `stop.ps1`.
 
-### Manual setup
+### Build from source (developers)
 
-For development, or to build it yourself. You'll need:
+The one-line installer above is the fast path — it grabs the prebuilt
+backend. Build from source only for development or hacking on the Rust
+code. You'll need:
 
 - **Rust** stable (MSRV 1.82 — see `rust-toolchain.toml`)
 - **Node.js 20 LTS** + npm
@@ -151,10 +164,12 @@ PORT=3000 npm start
 ```
 
 > [!IMPORTANT]
-> `PLACE_ME_API_ORIGIN` is baked into the frontend at **build** time by
-> `next.config.ts`. Changing it when you run `npm start` on an existing build
-> does nothing — rebuild after changing it. (In `npm run dev` the config is
-> re-read on restart.)
+> `PLACE_ME_API_ORIGIN` can be set at **start** time: `middleware.ts`
+> rewrites `/api/*` to the value in the frontend server's environment per
+> request, so an existing build works on any backend port. The value baked
+> in at build time by `next.config.ts` is only the fallback when the
+> runtime variable is unset — which is why the same prebuilt frontend
+> bundle can be shipped and pointed at any port.
 
 ### Running a second checkout side by side
 

@@ -6,6 +6,21 @@ versioned with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- **Faster first install.** `install.sh` / `install.ps1` now download the
+  checksum-verified prebuilt backend binary from the pinned release tag
+  and skip the Rust toolchain + C build tools entirely, falling back to
+  building from source when no verified binary is available
+  (`PLACE_ME_NO_BINARY=1` forces the source path). Linux release binaries
+  are built on `ubuntu-22.04` for older-glibc compatibility, and an Intel
+  macOS (`x86_64`) asset is now published alongside arm64.
+- **Split release profiles.** Default `cargo build --release` uses thin
+  LTO + 16 codegen units for fast source builds; official release
+  binaries build with `--profile dist` (fat LTO, codegen-units = 1).
+- **Runtime API origin.** `PLACE_ME_API_ORIGIN` set on the frontend
+  server at start time now overrides the build-time rewrite, so a
+  prebuilt frontend bundle works on any backend port.
+
 ## [0.1.4] — 2026-12-11
 
 ### Added
