@@ -845,6 +845,7 @@ async fn install(State(state): State<AppState>) -> ApiResult<Json<PhoneActionAcc
         let perms = std::fs::Permissions::from_mode(0o755);
         std::fs::write(&script_path, &cmd.script)
             .map_err(|e| ApiError::new(Error::Internal(e.to_string()), state.environment))?;
+        #[cfg(unix)]
         let _ = std::fs::set_permissions(&script_path, perms);
     }
 
