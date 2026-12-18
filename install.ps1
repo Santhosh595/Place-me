@@ -431,6 +431,9 @@ if (Test-Path (Join-Path $Root ".git")) {
     Write-Step "Cloning Place Me into $Root"
     $rc = Invoke-Logged git clone --branch $Ref $RepoUrl $Root
     if ($rc -ne 0) {
+        # A failed first clone may leave a partial directory behind, which
+        # would make the fallback clone fail with "already exists".
+        if (Test-Path $Root) { Remove-Item $Root -Recurse -Force -ErrorAction SilentlyContinue }
         $rc = Invoke-Logged git clone $RepoUrl $Root
         if ($rc -ne 0) { throw "git clone failed." }
         $rc = Invoke-Logged git -C $Root checkout $Ref

@@ -144,3 +144,11 @@ jobs:
           if (-not ((Get-Content $progress -Raw) -match '"state":"done"')) {
             throw 'the installer did not finish'
           }
+      - name: Dump installer log on failure (Windows)
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA 'PlaceMe\data\install.log'
+          if (Test-Path $log) { Get-Content $log -Tail 60 }
+          git clone --branch "${{ inputs.tag || github.ref_name }}" https://github.com/Santhosh595/place-me.git "$env:TEMP\manual-clone-test" 2>&1 | Out-String | Write-Host
+          Write-Host "manual clone exit: $LASTEXITCODE"
