@@ -136,12 +136,39 @@ install_build_tools() {
   fi
 }
 
+install_xz() {
+  # `tar -xJf` for the portable Node download needs xz on Linux (macOS
+  # bsdtar handles .xz via libarchive, so this is a no-op there).
+  command -v xz >/dev/null 2>&1 && return 0
+  case "$(uname -s)" in
+    Darwin) die "xz is required to unpack Node.js; install it with: brew install xz" ;;
+    Linux) ;;
+    *) return 0 ;;
+  esac
+  log "Installing xz-utils"
+  if command -v apt-get >/dev/null 2>&1; then
+    as_root apt-get update -qq
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils
+  elif command -v dnf >/dev/null 2>&1; then
+    as_root dnf install -y xz
+  elif command -v pacman >/dev/null 2>&1; then
+    as_root pacman -Sy --noconfirm xz
+  elif command -v zypper >/dev/null 2>&1; then
+    as_root zypper --non-interactive install xz
+  elif command -v apk >/dev/null 2>&1; then
+    as_root apk add --no-cache xz
+  else
+    die "xz is required to unpack Node.js, but no supported package manager was found"
+  fi
+}
+
 install_node() {
   if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
     local major
     major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)"
     if [[ "$major" =~ ^[0-9]+$ ]] && [ "$major" -ge 20 ]; then return 0; fi
   fi
+  install_xz
   log "Installing portable Node.js 22"
   local os arch suffix file sum base tmp
   case "$(uname -s)" in
@@ -481,12 +508,23 @@ open_install_popup 0
 INSTALL_PHASE="node"; INSTALL_PCT="0.12"; INSTALL_STEP="1"
 emit_install_progress "running" "node" "0.12" "1" "Installing Node.js…" "Needed to build the frontend. Skipped if already present."
 run_logged install_node
+# run_logged pipes through tee, so install_node's PATH export happened in a
+# subshell and is lost here. Re-export the portable Node bin dir if present.
+if [ -x "$TOOLCHAIN/node/bin/node" ]; then
+  export PATH="$TOOLCHAIN/node/bin:$PATH"
+  hash -r
+fi
 open_install_popup 1
 
 if [ -z "$BACKEND_BINARY" ]; then
   INSTALL_PHASE="rust"; INSTALL_PCT="0.20"; INSTALL_STEP="2"
   emit_install_progress "running" "rust" "0.20" "2" "Installing the Rust toolchain…" "Needed to build the backend. Skipped if cargo ≥ 1.82 is present."
   run_logged install_rust
+  # Same subshell issue as Node above: install_rust sourced ~/.cargo/env
+  # inside run_logged's pipeline, so re-source it in this shell.
+  if [ -f "$HOME/.cargo/env" ]; then
+    . "$HOME/.cargo/env"
+  fi
   open_install_popup 2
 fi
 
