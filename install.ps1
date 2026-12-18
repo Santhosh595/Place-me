@@ -437,15 +437,15 @@ Emit-InstallProgress -State "running" -Phase "download" -Pct 0.30 -StepIndex 3 `
 
 if (Test-Path (Join-Path $Root ".git")) {
     Write-Step "Updating $Root"
-    $rc = Invoke-Logged git -C $Root fetch --prune --tags origin
+    $rc = Invoke-Logged git -- -C $Root fetch --prune --tags origin
     if ($rc -ne 0) { throw "Could not fetch updates for $Root. Check the connection and rerun." }
     if ($Ref -eq $Branch) {
-        $rc = Invoke-Logged git -C $Root pull --ff-only
+        $rc = Invoke-Logged git -- -C $Root pull --ff-only
         if ($rc -ne 0) {
             throw "Could not fast-forward $Root. Move local changes aside and rerun."
         }
     } else {
-        $rc = Invoke-Logged git -C $Root checkout $Ref
+        $rc = Invoke-Logged git -- -C $Root checkout $Ref
         if ($rc -ne 0) { throw "Could not check out $Ref in $Root." }
     }
 } elseif (Test-Path $Root) {
@@ -459,7 +459,7 @@ if (Test-Path (Join-Path $Root ".git")) {
         if (Test-Path $Root) { Remove-Item $Root -Recurse -Force -ErrorAction SilentlyContinue }
         $rc = Invoke-Logged git clone $RepoUrl $Root
         if ($rc -ne 0) { throw "git clone failed." }
-        $rc = Invoke-Logged git -C $Root checkout $Ref
+        $rc = Invoke-Logged git -- -C $Root checkout $Ref
         if ($rc -ne 0) { throw "Could not check out $Ref." }
     }
 }
