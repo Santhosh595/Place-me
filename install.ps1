@@ -130,11 +130,20 @@ function Invoke-Logged {
     if (-not $script:ProgressUrl) { $mirror = $true }
     if ($PSBoundParameters.ContainsKey('Verbose') -and $VerbosePreference -ne 'SilentlyContinue') { $mirror = $true }
     if ($env:PLACE_ME_INSTALL_VERBOSE) { $mirror = $true }
+    # $ErrorActionPreference is "Stop" script-wide. With stderr redirected
+    # into the pipeline, a native command's progress output (e.g. git
+    # clone's "Cloning into...") becomes a terminating NativeCommandError
+    # and kills the command mid-run — diagnosed from the release verify
+    # job logs, where the same clone succeeds outside Invoke-Logged.
+    # Drop to Continue for the call and rely on $LASTEXITCODE, as before.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     if ($mirror) {
         & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Tee-Object -FilePath $InstallLog -Append
     } else {
         & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Add-Content -Path $InstallLog -Encoding UTF8
     }
+    $ErrorActionPreference = $previousPreference
     return $LASTEXITCODE
 }
 
