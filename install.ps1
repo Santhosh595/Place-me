@@ -147,7 +147,14 @@ function Invoke-Logged {
     $rc = $LASTEXITCODE
     $ErrorActionPreference = $previousPreference
     if ($mirror) {
-        $output | Tee-Object -FilePath $InstallLog -Append
+        # Mirror to the console with Write-Host, never by emitting pipeline
+        # output: anything a function writes to its output stream is captured
+        # by the caller's assignment ($rc = Invoke-Logged ...), polluting
+        # the exit code into an array that is always -ne 0. That bug made
+        # every logged command report failure whenever the progress page
+        # was absent (headless/CI), including successful git clones.
+        foreach ($l in $output) { Write-Host $l }
+        if ($output) { $output | Add-Content -Path $InstallLog -Encoding UTF8 }
     } elseif ($output) {
         $output | Add-Content -Path $InstallLog -Encoding UTF8
     }
