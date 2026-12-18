@@ -6,6 +6,8 @@ versioned with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.5] — 2026-12-18
+
 ### Changed
 - **Faster first install.** `install.sh` / `install.ps1` now download the
   checksum-verified prebuilt backend binary from the pinned release tag
@@ -59,5 +61,6 @@ the initial local-first workspace: opportunities/connectors, trust
 engine, applications, documents, resume, learning, Copilot agent,
 phone-access wizard, and the in-app updater.
 
-[Unreleased]: https://github.com/Santhosh595/Place-me/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/Santhosh595/Place-me/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/Santhosh595/Place-me/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/Santhosh595/Place-me/compare/v0.1.3...v0.1.4

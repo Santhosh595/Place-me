@@ -7,7 +7,7 @@
 Opportunities · Deterministic scam checks · Applications · Deadlines · Documents · Resume · Learning plan
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](#)
+[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](#)
 [![Quick Start](https://img.shields.io/badge/Quick%20Start-One--line%20Install-orange.svg)](#quick-start)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Santhosh595/place-me/pulls)
 [![Twitter Share](https://img.shields.io/badge/Share%20on-Twitter-1DA1F2.svg?logo=twitter)](https://twitter.com/intent/tweet?url=https://github.com/Santhosh595/place-me&text=Check%20out%20Place%20Me%20-%20A%20local-first%20workspace%20for%20your%20job%20search%20with%20deterministic%20scam%20checks!)
@@ -15,6 +15,8 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 ![Node.js](https://img.shields.io/badge/node-20%20LTS-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)
 [![CI](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml)
+
+<!-- TODO: add 2-3 screenshots near the top of the README (dashboard, opportunities/trust, resume) once captured. -->
 
 <div align="center">
   <video src="promo/place-me-promo-v3.mp4" width="100%" controls autoplay muted loop>
@@ -105,9 +107,16 @@ and the page is skipped silently.
   Visual Studio C++ build tools only for the from-source fallback);
   creates desktop and Start Menu shortcuts.
 
-> macOS/Windows release binaries are unsigned: macOS may warn on first
-> launch, and Windows SmartScreen may prompt — verify the download with
-> `sha256sum -c SHA256SUMS` if that concerns you.
+> **Unsigned binaries (macOS / Windows):** release binaries are not
+> code-signed, so macOS Gatekeeper may warn on first launch and Windows
+> SmartScreen may show a prompt. That is expected for an unsigned open-source
+> binary — before proceeding, verify the download against the published
+> checksums (`sha256sum -c SHA256SUMS`; the installer does this automatically
+> for the backend binary). If the checksum matches, you can proceed on
+> macOS via right-click → **Open** (or System Settings → Privacy & Security),
+> and on Windows via **More info → Run anyway**. If the checksum does not
+> match, do not run it — the installer will refuse it and build from source
+> instead.
 
 Default checkout: `~/place-me` (`%USERPROFILE%\place-me` on Windows). Override
 with `PLACE_ME_DIR`. Installers pin to the **latest release tag** by default (override with
