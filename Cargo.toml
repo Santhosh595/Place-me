@@ -98,20 +98,34 @@ incremental = false
 # `[profile.bench] debug = 2` when symbol-level detail is actually wanted.
 debug = 0
 
-# Release: the shipped artifact.
-#
-# `lto = "fat"` and `codegen-units = 1` are the two settings that actually shrink a
-# binary and speed it up, and they cost build time. `panic = "abort"` is the one
-# added here: it removes the landing pads and unwind tables that `catch_unwind`
-# requires, which is several percent of binary size. It is safe here because
-# nothing in this workspace catches a panic — a panicking request handler should
-# take the connection down, not leave a half-written response.
+# Release (default): optimised for *build speed*, because this is what a
+# first-time user compiles from source (`install.sh`, `run.sh`, manual setup).
+# Fat LTO + `codegen-units = 1` cost minutes measured by
+# `cargo build --release --timings` (the final link alone was ~3 min of a 6 min
+# workspace-only rebuild on 4 cores) for a slightly smaller/faster binary.
+# Thin LTO + parallel codegen keep release builds reasonably quick; official
+# release binaries use [profile.dist] below instead.
 [profile.release]
 opt-level = 3
-lto = "fat"
-codegen-units = 1
+lto = "thin"
+codegen-units = 16
 strip = true
 panic = "abort"
+
+# Official release artifacts (`.github/workflows/release.yml`):
+# `cargo build --profile dist -p place-me-cli`. This is the old release
+# profile — fat LTO and one codegen unit for the smallest/fastest binary —
+# paid once by CI instead of by every installing user.
+#
+# `panic = "abort"` (inherited) removes the landing pads and unwind tables
+# that `catch_unwind` requires, which is several percent of binary size. It
+# is safe here because nothing in this workspace catches a panic — a
+# panicking request handler should take the connection down, not leave a
+# half-written response.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
 
 # Test builds keep debuginfo off by default. Tests do not need a backtrace deep
 # enough to walk into dependency frames, and it is the single largest

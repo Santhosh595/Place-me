@@ -40,13 +40,13 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build release CLI
-        run: cargo build --release -p place-me-cli
+      - name: Build release CLI (dist profile: fat LTO, codegen-units = 1)
+        run: cargo build --profile dist -p place-me-cli
       - name: Stage artifact
         shell: bash
         run: |
           mkdir -p dist
-          cp "target/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}"
+          cp "target/dist/${{ matrix.bin }}" "dist/${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}"
           (cd dist && sha256sum "${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}" > "${{ matrix.asset }}${{ endsWith(matrix.bin, '.exe') && '.exe' || '' }}.sha256")
       - uses: actions/upload-artifact@v7
         with:
