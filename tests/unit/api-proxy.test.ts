@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { proxyHeaders } from "@/middleware";
+import { proxyHeaders, runtimeApiDestination } from "@/middleware";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -22,5 +22,25 @@ describe("API proxy bearer header", () => {
     expect(proxyHeaders(new Headers(), process.env.API_KEY).get("authorization")).toBe(
       "Bearer from-env",
     );
+  });
+});
+
+describe("runtime API origin (prebuilt frontend)", () => {
+  const req = (path: string) => new URL(`http://127.0.0.1:3000${path}`);
+
+  it("rewrites /api/* to the runtime origin with the prefix stripped", () => {
+    expect(runtimeApiDestination(req("/api/opportunities?x=1"), "http://127.0.0.1:4100")?.href).toBe(
+      "http://127.0.0.1:4100/opportunities?x=1",
+    );
+    expect(runtimeApiDestination(req("/api/health"), "http://127.0.0.1:4100/")?.href).toBe(
+      "http://127.0.0.1:4100/health",
+    );
+  });
+
+  it("falls back to the build-time rewrite when the env var is unset or invalid", () => {
+    expect(runtimeApiDestination(req("/api/health"), undefined)).toBeNull();
+    expect(runtimeApiDestination(req("/api/health"), "")).toBeNull();
+    expect(runtimeApiDestination(req("/api/health"), "not a url")).toBeNull();
+    expect(runtimeApiDestination(req("/api/health"), "ftp://127.0.0.1:4000")).toBeNull();
   });
 });

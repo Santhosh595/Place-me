@@ -17,6 +17,12 @@ const API_ORIGIN = process.env.PLACE_ME_API_ORIGIN ?? "http://127.0.0.1:4000";
  * `destination` is the BARE backend path: Next strips the matched `/api` prefix
  * and forwards the remainder, so a doubled `/api` would ask for a path the
  * backend does not serve.
+ *
+ * This build-time rewrite is the fallback. When `PLACE_ME_API_ORIGIN` is set
+ * in the server environment at start time, middleware.ts rewrites `/api/*`
+ * to that origin per request (`runtimeApiDestination`), which wins over this
+ * table — so one prebuilt frontend bundle can be shipped and pointed at any
+ * backend port without rebuilding. See middleware.ts.
  */
 const nextConfig: NextConfig = {
   async headers() {

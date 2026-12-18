@@ -208,16 +208,12 @@ fi
 
 if [[ "${SKIP_BUILD}" == "1" ]]; then
   [[ -f .next/BUILD_ID ]] || die "PLACE_ME_SKIP_BUILD=1 but the frontend build is missing"
-  # The API origin is frozen into the Next rewrites at build time. Reusing a
-  # build made for a different port silently sends the UI to another backend,
-  # so compare the baked destination before trusting the build.
-  BAKED_ORIGIN="$(node -p "require('./.next/routes-manifest.json').rewrites.afterFiles.find((r) => r.source === '/api/:path*')?.destination ?? ''" 2>/dev/null || true)"
-  if [[ "${BAKED_ORIGIN}" != "http://${BACKEND_BIND}/:path*" ]]; then
-    warn "Frontend build targets ${BAKED_ORIGIN:-an unknown origin}; rebuilding for http://${BACKEND_BIND}"
-    npm run build
-  else
-    log "Using the existing frontend build"
-  fi
+  # middleware.ts rewrites /api/* to PLACE_ME_API_ORIGIN (exported above from
+  # the resolved backend bind) at request time, so an existing build made for
+  # another port still targets this backend — no rebuild needed. The
+  # build-time rewrite in next.config.ts is only the fallback when the
+  # runtime variable is unset.
+  log "Using the existing frontend build"
 else
   log "Building the frontend (npm run build)"
   # The build script runs the no-mock gate, so a successful build cannot ship
