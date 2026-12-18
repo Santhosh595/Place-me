@@ -138,13 +138,20 @@ function Invoke-Logged {
     # Drop to Continue for the call and rely on $LASTEXITCODE, as before.
     $previousPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    if ($mirror) {
-        & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Tee-Object -FilePath $InstallLog -Append
-    } else {
-        & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1 | Add-Content -Path $InstallLog -Encoding UTF8
-    }
+    # Capture first, emit after: with the native command piped straight
+    # into Tee-Object/Add-Content, $LASTEXITCODE did not reliably hold the
+    # native exit code on the Windows runner (successful git clones
+    # reported failure, and the fallback then deleted a good clone).
+    # Running unpiped and recording the code immediately is deterministic.
+    $output = & $CommandLine[0] $CommandLine[1..($CommandLine.Count - 1)] 2>&1
+    $rc = $LASTEXITCODE
     $ErrorActionPreference = $previousPreference
-    return $LASTEXITCODE
+    if ($mirror) {
+        $output | Tee-Object -FilePath $InstallLog -Append
+    } elseif ($output) {
+        $output | Add-Content -Path $InstallLog -Encoding UTF8
+    }
+    return $rc
 }
 
 function Stop-ProgressServer {
