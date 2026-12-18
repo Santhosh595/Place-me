@@ -5,6 +5,11 @@
 # It installs the missing toolchain with winget, clones or updates
 # %USERPROFILE%\place-me, builds both halves, creates shortcuts, starts the app,
 # and opens it.
+#
+# When the pinned ref is a release tag, the matching prebuilt backend binary
+# is downloaded and checksum-verified first (see Try-DownloadBinary); the
+# Rust toolchain + VS C++ build tools are only installed when no verified
+# binary is available. PLACE_ME_NO_BINARY=1 forces building from source.
 [CmdletBinding()]
 param(
     [switch]$NoStart,
@@ -300,6 +305,52 @@ function Ensure-BuildTools {
     }
 }
 
+function Resolve-Ref {
+    # PLACE_ME_REF wins; otherwise the latest release tag when reachable,
+    # else the branch. Idempotent.
+    if ($script:Ref) { return }
+    try {
+        $tagLine = & git ls-remote --tags --sort=-v:refname $RepoUrl "v[0-9]*" 2>$null | Select-Object -First 1
+        if ($tagLine) { $script:Ref = ($tagLine -replace '.*refs/tags/', '' -replace '\^\{\}$', '').Trim() }
+    } catch {}
+    if (-not $script:Ref) { $script:Ref = $Branch }
+}
+
+function Try-DownloadBinary {
+    # Downloads the prebuilt backend for $Ref from the GitHub Release and
+    # verifies it against the release SHA256SUMS before trusting it. Any
+    # failure returns $null and the caller builds from source instead;
+    # nothing here throws. Returns the staged binary path on success.
+    if ($env:PLACE_ME_NO_BINARY -eq "1") { return $null }
+    if ($script:Ref -notmatch '^v[0-9]') { return $null }
+    if ($RepoUrl -notmatch 'github\.com') { return $null }
+    if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") { return $null }
+    $asset = "place-me-windows-x86_64.exe"
+    $base = ($RepoUrl -replace '\.git$', '') -replace '^git@github\.com:', 'https://github.com/'
+    $tmp = Join-Path $env:TEMP ("place-me-binary-" + [guid]::NewGuid().ToString("N"))
+    try {
+        New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+        Write-Step "Downloading the prebuilt backend for $script:Ref"
+        Invoke-WebRequest -UseBasicParsing -Uri "$base/releases/download/$script:Ref/$asset" -OutFile (Join-Path $tmp $asset) -TimeoutSec 600
+        Invoke-WebRequest -UseBasicParsing -Uri "$base/releases/download/$script:Ref/SHA256SUMS" -OutFile (Join-Path $tmp "SHA256SUMS") -TimeoutSec 60
+        $line = Get-Content (Join-Path $tmp "SHA256SUMS") | Where-Object { $_ -match [regex]::Escape($asset) } | Select-Object -First 1
+        if (-not $line) { return $null }
+        $expected = (($line.Trim() -split '\s+')[0]).ToLower()
+        $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $tmp $asset)).Hash.ToLower()
+        if ($actual -ne $expected) {
+            Write-Warning "Prebuilt backend checksum mismatch — refusing it and building from source."
+            return $null
+        }
+        $staged = Join-Path $DataDir "place-me-binary.exe"
+        Copy-Item (Join-Path $tmp $asset) $staged -Force
+        return $staged
+    } catch {
+        return $null
+    } finally {
+        Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function New-PlaceMeShortcut([string]$Path) {
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($Path)
@@ -333,25 +384,30 @@ Start-ProgressPage
 Write-InstallPointer
 
 Emit-InstallProgress -State "running" -Phase "tools" -Pct 0.05 -StepIndex 0 `
-    -Message "Checking system tools…" -Detail "git + Visual Studio C++ build tools are needed to build the backend."
+    -Message "Checking system tools…" -Detail "git is always needed. VS C++ build tools + Rust are only needed when no verified prebuilt backend is available."
 Ensure-Git
+# Fast path first: resolve the tag and try the checksum-verified prebuilt
+# backend before installing Rust or the C++ workload. Any failure falls
+# back to the from-source path below.
+Resolve-Ref
+$BackendBinary = Try-DownloadBinary
+if ($BackendBinary) {
+    Write-Step "Using the prebuilt backend for $Ref (checksum verified) — skipping the Rust toolchain and VS C++ build tools"
+} else {
+    Write-Warning "No verified prebuilt backend for $Ref on this platform; building from source instead."
+}
 Emit-InstallProgress -State "running" -Phase "node" -Pct 0.12 -StepIndex 1 `
     -Message "Installing Node.js…" -Detail "Needed to build the frontend. Skipped if already present."
 Ensure-Node
-Emit-InstallProgress -State "running" -Phase "tools" -Pct 0.16 -StepIndex 1 `
-    -Message "Checking build tools…" -Detail "The C++ workload compiles the backend's native parts."
-Ensure-BuildTools
-Emit-InstallProgress -State "running" -Phase "rust" -Pct 0.20 -StepIndex 2 `
-    -Message "Installing the Rust toolchain…" -Detail "Needed to build the backend. Skipped if cargo is present."
-Ensure-Rust
-
-# Resolve the pin: PLACE_ME_REF wins; otherwise the latest release tag
-# when reachable, else the branch.
-if (-not $Ref) {
-    $tagLine = & git ls-remote --tags --sort=-v:refname $RepoUrl "v[0-9]*" 2>$null | Select-Object -First 1
-    if ($tagLine) { $Ref = ($tagLine -replace '.*refs/tags/', '' -replace '\^\{\}$', '').Trim() }
-    if (-not $Ref) { $Ref = $Branch }
+if (-not $BackendBinary) {
+    Emit-InstallProgress -State "running" -Phase "tools" -Pct 0.16 -StepIndex 1 `
+        -Message "Checking build tools…" -Detail "The C++ workload compiles the backend's native parts."
+    Ensure-BuildTools
+    Emit-InstallProgress -State "running" -Phase "rust" -Pct 0.20 -StepIndex 2 `
+        -Message "Installing the Rust toolchain…" -Detail "Needed to build the backend. Skipped if cargo is present."
+    Ensure-Rust
 }
+
 Write-Step "Installing Place Me at ref $Ref"
 Emit-InstallProgress -State "running" -Phase "download" -Pct 0.30 -StepIndex 3 `
     -Message "Downloading Place Me ($Ref)…" -Detail "Cloning the repository — on a slow connection this is the visible part."
@@ -391,11 +447,19 @@ Emit-InstallProgress -State "running" -Phase "deps" -Pct 0.45 -StepIndex 4 `
 $rc = Invoke-Logged npm ci
 if ($rc -ne 0) { throw "npm ci failed." }
 
-Write-Step "Building the backend"
-Emit-InstallProgress -State "running" -Phase "build-backend" -Pct 0.55 -StepIndex 5 `
-    -Message "Building the backend…" -Detail "This is the slow part of a first install (several minutes). The log tail below shows it working."
-$rc = Invoke-Logged cargo build --release -p place-me-cli
-if ($rc -ne 0) { throw "The backend build failed." }
+if ($BackendBinary -and (Test-Path $BackendBinary)) {
+    Write-Step "Installing the prebuilt backend"
+    Emit-InstallProgress -State "running" -Phase "build-backend" -Pct 0.55 -StepIndex 5 `
+        -Message "Installing the prebuilt backend…" -Detail "Checksum-verified download from the $Ref release — no Rust build needed."
+    New-Item -ItemType Directory -Force -Path "target\release" | Out-Null
+    Copy-Item $BackendBinary "target\release\place-me.exe" -Force
+} else {
+    Write-Step "Building the backend"
+    Emit-InstallProgress -State "running" -Phase "build-backend" -Pct 0.55 -StepIndex 5 `
+        -Message "Building the backend…" -Detail "This is the slow part of a first install (several minutes). The log tail below shows it working."
+    $rc = Invoke-Logged cargo build --release -p place-me-cli
+    if ($rc -ne 0) { throw "The backend build failed." }
+}
 
 Write-Step "Building the frontend"
 Emit-InstallProgress -State "running" -Phase "build-frontend" -Pct 0.75 -StepIndex 6 `

@@ -4,6 +4,10 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh | bash
 #   Pin a release with PLACE_ME_REF=v0.1.1 (default: latest release tag).
+#   When the ref is a release tag, the matching prebuilt backend binary is
+#   downloaded and checksum-verified first (see try_download_binary); the
+#   Rust toolchain + C build tools are only installed when no verified
+#   binary is available. PLACE_ME_NO_BINARY=1 forces building from source.
 #
 # It installs the missing toolchain, clones or updates ~/place-me, builds both
 # halves, installs a desktop launcher, starts the app, and opens it.
@@ -24,6 +28,8 @@ export PLACE_ME_DATA_DIR="$DATA_DIR"
 FOREGROUND=0
 NO_START=0
 NO_OPEN=0
+# Staged prebuilt backend binary (set by try_download_binary); empty = build from source.
+BACKEND_BINARY=""
 # Measured download throughput (bytes/sec), published to the progress page so
 # its ETA follows the user's connection instead of a fixed guess.
 NETWORK_BPS="0"
@@ -192,6 +198,74 @@ install_rust() {
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
   # shellcheck disable=SC1091
   . "$HOME/.cargo/env"
+}
+
+# Resolve the pin: explicit PLACE_ME_REF wins; otherwise the latest
+# release tag if the remote is reachable, else the branch. A pinned
+# checkout is reproducible; a floating branch is not. Idempotent.
+resolve_ref() {
+  [ -n "$REF" ] && return 0
+  REF="$(git ls-remote --tags --sort=-v:refname "$REPO_URL" 'v[0-9]*' 2>/dev/null | head -n 1 | sed -E 's#.*refs/tags/##; s#\^\{\}##' || true)"
+  [ -n "$REF" ] || REF="$BRANCH"
+}
+
+binary_asset() {
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) printf 'place-me-linux-x86_64' ;;
+    Darwin-arm64) printf 'place-me-macos-arm64' ;;
+    Darwin-x86_64) printf 'place-me-macos-x86_64' ;;
+    *) return 1 ;;
+  esac
+}
+
+# Download the prebuilt backend for $REF from the GitHub Release and verify
+# it against the release SHA256SUMS before trusting it. Any failure — no
+# asset for this platform, no checksum tool, mismatch, offline — returns 1
+# and the caller falls back to building from source; nothing here is fatal.
+# Sets BACKEND_BINARY to the staged file (under $DATA_DIR) on success.
+try_download_binary() {
+  [ "${PLACE_ME_NO_BINARY:-0}" = "1" ] && return 1
+  case "$REF" in v[0-9]*) ;; *) return 1 ;; esac
+  case "$REPO_URL" in
+    https://github.com/*|git@github.com:*) ;;
+    *) return 1 ;;
+  esac
+  local base asset tmp expected actual
+  base="${REPO_URL%.git}"
+  base="${base/git@github.com:/https://github.com/}"
+  asset="$(binary_asset)" || return 1
+  tmp="$(mktemp -d)" || return 1
+  log "Downloading the prebuilt backend for $REF"
+  curl -fsSL --max-time 600 -o "$tmp/$asset" "$base/releases/download/$REF/$asset" 2>/dev/null \
+    || { rm -rf "$tmp"; return 1; }
+  curl -fsSL --max-time 60 -o "$tmp/SHA256SUMS" "$base/releases/download/$REF/SHA256SUMS" 2>/dev/null \
+    || { rm -rf "$tmp"; return 1; }
+  expected="$(awk -v a="$asset" '$2 == a {print $1; exit}' "$tmp/SHA256SUMS")"
+  [ -n "$expected" ] || { rm -rf "$tmp"; return 1; }
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$tmp/$asset" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    actual="$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')"
+  else
+    rm -rf "$tmp"; return 1
+  fi
+  # Normalise case: SHA256SUMS is lowercase, some tools print upper.
+  actual="$(printf '%s' "$actual" | tr '[:upper:]' '[:lower:]')"
+  expected="$(printf '%s' "$expected" | tr '[:upper:]' '[:lower:]')"
+  if [ "$actual" != "$expected" ]; then
+    warn "prebuilt backend checksum mismatch — refusing it and building from source"
+    rm -rf "$tmp"; return 1
+  fi
+  BACKEND_BINARY="$DATA_DIR/place-me-binary"
+  cp "$tmp/$asset" "$BACKEND_BINARY" || { rm -rf "$tmp"; BACKEND_BINARY=""; return 1; }
+  chmod 700 "$BACKEND_BINARY" 2>/dev/null || true
+  # Unsigned binaries can trip Gatekeeper on first launch; curl does not set
+  # the quarantine flag, so this is a best-effort no-op elsewhere.
+  if command -v xattr >/dev/null 2>&1; then
+    xattr -d com.apple.quarantine "$BACKEND_BINARY" 2>/dev/null || true
+  fi
+  rm -rf "$tmp"
+  return 0
 }
 
 open_app() {
@@ -389,9 +463,19 @@ emit_install_progress "running" "starting" "0.01" "0" "Starting the installer…
 start_progress_page
 
 INSTALL_PHASE="tools"; INSTALL_PCT="0.05"; INSTALL_STEP="0"
-emit_install_progress "running" "tools" "0.05" "0" "Checking system tools…" "git + a C compiler are needed to build the backend."
+emit_install_progress "running" "tools" "0.05" "0" "Checking system tools…" "git is always needed. A C compiler + Rust are only needed when no verified prebuilt backend is available."
 install_git
-install_build_tools
+# Fast path first: resolve the tag and try the checksum-verified prebuilt
+# backend before installing the Rust toolchain or C build tools. Any
+# failure falls back to the from-source path below.
+resolve_ref
+if try_download_binary; then
+  log "Using the prebuilt backend for $REF (checksum verified) — skipping the Rust toolchain and C build tools"
+else
+  BACKEND_BINARY=""
+  warn "No verified prebuilt backend for $REF on this platform; building from source instead."
+  install_build_tools
+fi
 open_install_popup 0
 
 INSTALL_PHASE="node"; INSTALL_PCT="0.12"; INSTALL_STEP="1"
@@ -399,18 +483,13 @@ emit_install_progress "running" "node" "0.12" "1" "Installing Node.js…" "Neede
 run_logged install_node
 open_install_popup 1
 
-INSTALL_PHASE="rust"; INSTALL_PCT="0.20"; INSTALL_STEP="2"
-emit_install_progress "running" "rust" "0.20" "2" "Installing the Rust toolchain…" "Needed to build the backend. Skipped if cargo ≥ 1.82 is present."
-run_logged install_rust
-open_install_popup 2
-
-# Resolve the pin: explicit PLACE_ME_REF wins; otherwise the latest
-# release tag if the remote is reachable, else the branch. A pinned
-# checkout is reproducible; a floating branch is not.
-if [ -z "$REF" ]; then
-  REF="$(git ls-remote --tags --sort=-v:refname "$REPO_URL" 'v[0-9]*' 2>/dev/null | head -n 1 | sed -E 's#.*refs/tags/##; s#\^\{\}##' || true)"
-  [ -n "$REF" ] || REF="$BRANCH"
+if [ -z "$BACKEND_BINARY" ]; then
+  INSTALL_PHASE="rust"; INSTALL_PCT="0.20"; INSTALL_STEP="2"
+  emit_install_progress "running" "rust" "0.20" "2" "Installing the Rust toolchain…" "Needed to build the backend. Skipped if cargo ≥ 1.82 is present."
+  run_logged install_rust
+  open_install_popup 2
 fi
+
 log "Installing Place Me at ref $REF"
 INSTALL_PHASE="download"; INSTALL_PCT="0.30"; INSTALL_STEP="3"
 emit_install_progress "running" "download" "0.30" "3" "Downloading Place Me ($REF)…" "Cloning the repository — on a slow connection this is the visible part."
@@ -457,11 +536,21 @@ emit_install_progress "running" "deps" "0.45" "4" "Installing frontend dependenc
 open_install_popup 3.5
 run_logged npm ci
 
-log "Building the backend"
-INSTALL_PHASE="build-backend"; INSTALL_PCT="0.55"; INSTALL_STEP="5"
-emit_install_progress "running" "build-backend" "0.55" "5" "Building the backend…" "This is the slow part of a first install (several minutes). The log tail below shows it working."
-open_install_popup 4
-run_logged cargo build --release -p place-me-cli
+if [ -n "$BACKEND_BINARY" ] && [ -f "$BACKEND_BINARY" ]; then
+  log "Installing the prebuilt backend"
+  INSTALL_PHASE="build-backend"; INSTALL_PCT="0.55"; INSTALL_STEP="5"
+  emit_install_progress "running" "build-backend" "0.55" "5" "Installing the prebuilt backend…" "Checksum-verified download from the $REF release — no Rust build needed."
+  open_install_popup 4
+  mkdir -p target/release
+  cp "$BACKEND_BINARY" target/release/place-me
+  chmod +x target/release/place-me
+else
+  log "Building the backend"
+  INSTALL_PHASE="build-backend"; INSTALL_PCT="0.55"; INSTALL_STEP="5"
+  emit_install_progress "running" "build-backend" "0.55" "5" "Building the backend…" "This is the slow part of a first install (several minutes). The log tail below shows it working."
+  open_install_popup 4
+  run_logged cargo build --release -p place-me-cli
+fi
 
 log "Building the frontend"
 INSTALL_PHASE="build-frontend"; INSTALL_PCT="0.75"; INSTALL_STEP="6"
