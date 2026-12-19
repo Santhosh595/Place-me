@@ -30,6 +30,8 @@ NO_START=0
 NO_OPEN=0
 # Staged prebuilt backend binary (set by try_download_binary); empty = build from source.
 BACKEND_BINARY=""
+# Staged prebuilt frontend bundle tarball (set by try_download_frontend); empty = build from source.
+FRONTEND_BUNDLE_TGZ=""
 # Measured download throughput (bytes/sec), published to the progress page so
 # its ETA follows the user's connection instead of a fixed guess.
 NETWORK_BPS="0"
@@ -245,25 +247,25 @@ binary_asset() {
   esac
 }
 
-# Download the prebuilt backend for $REF from the GitHub Release and verify
-# it against the release SHA256SUMS before trusting it. Any failure — no
-# asset for this platform, no checksum tool, mismatch, offline — returns 1
-# and the caller falls back to building from source; nothing here is fatal.
-# Sets BACKEND_BINARY to the staged file (under $DATA_DIR) on success.
-try_download_binary() {
+# Download one named release asset for $REF and verify it against the
+# release SHA256SUMS before trusting it. Any failure — no such asset, no
+# checksum tool, mismatch, offline — returns 1 and the caller falls back
+# to building from source; nothing here is fatal. On success the asset is
+# staged at $2 (under $DATA_DIR).
+download_verified_asset() {
+  local asset="$1" dest="$2"
   [ "${PLACE_ME_NO_BINARY:-0}" = "1" ] && return 1
   case "$REF" in v[0-9]*) ;; *) return 1 ;; esac
   case "$REPO_URL" in
     https://github.com/*|git@github.com:*) ;;
     *) return 1 ;;
   esac
-  local base asset tmp expected actual
+  local base tmp expected actual
   base="${REPO_URL%.git}"
   base="${base/git@github.com:/https://github.com/}"
-  asset="$(binary_asset)" || return 1
   tmp="$(mktemp -d)" || return 1
-  log "Downloading the prebuilt backend for $REF"
-  curl -fsSL --max-time 600 -o "$tmp/$asset" "$base/releases/download/$REF/$asset" 2>/dev/null \
+  log "Downloading $asset for $REF"
+  curl -fsSL --max-time 900 -o "$tmp/$asset" "$base/releases/download/$REF/$asset" 2>/dev/null \
     || { rm -rf "$tmp"; return 1; }
   curl -fsSL --max-time 60 -o "$tmp/SHA256SUMS" "$base/releases/download/$REF/SHA256SUMS" 2>/dev/null \
     || { rm -rf "$tmp"; return 1; }
@@ -280,18 +282,36 @@ try_download_binary() {
   actual="$(printf '%s' "$actual" | tr '[:upper:]' '[:lower:]')"
   expected="$(printf '%s' "$expected" | tr '[:upper:]' '[:lower:]')"
   if [ "$actual" != "$expected" ]; then
-    warn "prebuilt backend checksum mismatch — refusing it and building from source"
+    warn "prebuilt $asset checksum mismatch — refusing it and building from source"
     rm -rf "$tmp"; return 1
   fi
+  cp "$tmp/$asset" "$dest" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+  return 0
+}
+
+# Prebuilt backend binary for this platform. Sets BACKEND_BINARY on success.
+try_download_binary() {
+  local asset
+  asset="$(binary_asset)" || return 1
   BACKEND_BINARY="$DATA_DIR/place-me-binary"
-  cp "$tmp/$asset" "$BACKEND_BINARY" || { rm -rf "$tmp"; BACKEND_BINARY=""; return 1; }
+  download_verified_asset "$asset" "$BACKEND_BINARY" || { BACKEND_BINARY=""; return 1; }
   chmod 700 "$BACKEND_BINARY" 2>/dev/null || true
   # Unsigned binaries can trip Gatekeeper on first launch; curl does not set
   # the quarantine flag, so this is a best-effort no-op elsewhere.
   if command -v xattr >/dev/null 2>&1; then
     xattr -d com.apple.quarantine "$BACKEND_BINARY" 2>/dev/null || true
   fi
-  rm -rf "$tmp"
+  return 0
+}
+
+# Prebuilt frontend bundle (platform-independent). Sets
+# FRONTEND_BUNDLE_TGZ on success; the caller extracts it into
+# $ROOT/.next-standalone after cloning, and run.sh picks it up there.
+try_download_frontend() {
+  FRONTEND_BUNDLE_TGZ="$DATA_DIR/place-me-frontend.tar.gz"
+  download_verified_asset "place-me-frontend.tar.gz" "$FRONTEND_BUNDLE_TGZ" \
+    || { FRONTEND_BUNDLE_TGZ=""; return 1; }
   return 0
 }
 
@@ -503,6 +523,14 @@ else
   warn "No verified prebuilt backend for $REF on this platform; building from source instead."
   install_build_tools
 fi
+# Frontend bundle is independent of the backend binary: try it either way.
+# Node is still needed to RUN the bundle, just not npm ci / next build.
+FRONTEND_BUNDLE_TGZ=""
+if try_download_frontend; then
+  log "Using the prebuilt frontend bundle for $REF (checksum verified) — skipping npm ci and the frontend build"
+else
+  warn "No verified prebuilt frontend bundle for $REF; building the frontend from source instead."
+fi
 open_install_popup 0
 
 INSTALL_PHASE="node"; INSTALL_PCT="0.12"; INSTALL_STEP="1"
@@ -568,11 +596,35 @@ fi
 export PLACE_ME_PORT="$BACKEND_PORT"
 export PORT="$FRONTEND_PORT"
 
-log "Installing frontend dependencies"
-INSTALL_PHASE="deps"; INSTALL_PCT="0.45"; INSTALL_STEP="4"
-emit_install_progress "running" "deps" "0.45" "4" "Installing frontend dependencies…" "npm is fetching the packages the UI needs."
-open_install_popup 3.5
-run_logged npm ci
+# Extract the prebuilt frontend bundle (if staged) into .next-standalone.
+# run.sh prefers a fresh source build (.next/BUILD_ID) over the bundle, so
+# remove any stale .next here — otherwise an old build would shadow the
+# bundle this install just verified. Extraction failure falls back to a
+# source build below.
+if [ -n "$FRONTEND_BUNDLE_TGZ" ] && [ -f "$FRONTEND_BUNDLE_TGZ" ]; then
+  log "Installing the prebuilt frontend bundle"
+  rm -rf .next-standalone .next
+  mkdir -p .next-standalone
+  if tar -xzf "$FRONTEND_BUNDLE_TGZ" -C .next-standalone 2>/dev/null && [ -f .next-standalone/server.js ]; then
+    :
+  else
+    warn "prebuilt frontend bundle could not be extracted — building the frontend from source instead"
+    FRONTEND_BUNDLE_TGZ=""
+    rm -rf .next-standalone
+  fi
+fi
+
+if [ -n "$FRONTEND_BUNDLE_TGZ" ]; then
+  INSTALL_PHASE="deps"; INSTALL_PCT="0.45"; INSTALL_STEP="4"
+  emit_install_progress "running" "deps" "0.45" "4" "Installing the prebuilt frontend…" "Checksum-verified bundle from the $REF release — no npm install or frontend build needed."
+  open_install_popup 3.5
+else
+  log "Installing frontend dependencies"
+  INSTALL_PHASE="deps"; INSTALL_PCT="0.45"; INSTALL_STEP="4"
+  emit_install_progress "running" "deps" "0.45" "4" "Installing frontend dependencies…" "npm is fetching the packages the UI needs."
+  open_install_popup 3.5
+  run_logged npm ci
+fi
 
 if [ -n "$BACKEND_BINARY" ] && [ -f "$BACKEND_BINARY" ]; then
   log "Installing the prebuilt backend"
@@ -590,11 +642,17 @@ else
   run_logged cargo build --release -p place-me-cli
 fi
 
-log "Building the frontend"
-INSTALL_PHASE="build-frontend"; INSTALL_PCT="0.75"; INSTALL_STEP="6"
-emit_install_progress "running" "build-frontend" "0.75" "6" "Building the frontend…" "Compiling the web app the browser will show."
-open_install_popup 4.5
-PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" run_logged npm run build
+if [ -n "$FRONTEND_BUNDLE_TGZ" ]; then
+  INSTALL_PHASE="build-frontend"; INSTALL_PCT="0.75"; INSTALL_STEP="6"
+  emit_install_progress "running" "build-frontend" "0.75" "6" "Prebuilt frontend ready." "Bundle extracted — run.sh will serve it with Node directly."
+  open_install_popup 4.5
+else
+  log "Building the frontend"
+  INSTALL_PHASE="build-frontend"; INSTALL_PCT="0.75"; INSTALL_STEP="6"
+  emit_install_progress "running" "build-frontend" "0.75" "6" "Building the frontend…" "Compiling the web app the browser will show."
+  open_install_popup 4.5
+  PLACE_ME_API_ORIGIN="http://${BACKEND_BIND}" run_logged npm run build
+fi
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "$ROOT/bin/place-me" "$HOME/.local/bin/place-me"
@@ -624,6 +682,12 @@ fi
 if [ "$FOREGROUND" = "1" ]; then
   log "Starting Place Me in this terminal"
   emit_install_progress "running" "start" "0.90" "7" "Starting Place Me…" "Handing over to the app — this page will redirect when it's up." "" "$APP_URL"
+  # With a prebuilt bundle extracted, run.sh must not rebuild the frontend
+  # from source (it would also shadow the bundle). The backend was likewise
+  # already built/downloaded above, so skip-build is correct here.
+  if [ -n "$FRONTEND_BUNDLE_TGZ" ]; then
+    export PLACE_ME_SKIP_BUILD=1
+  fi
   exec ./run.sh
 fi
 

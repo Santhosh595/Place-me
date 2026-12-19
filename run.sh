@@ -145,8 +145,19 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 # ---------------------------------------------------------------- preflight
-command -v cargo >/dev/null || die "cargo not found. Install Rust: https://rustup.rs"
-command -v npm  >/dev/null || die "npm not found. Install Node.js 20+."
+# Prebuilt frontend bundle (extracted by install.sh into .next-standalone):
+# used only when there is no fresh source build. A source .next/BUILD_ID
+# always wins, so update.sh's rebuild can never be shadowed by a stale
+# bundle from an earlier install.
+FRONTEND_BUNDLE=""
+if [[ -f .next-standalone/server.js && ! -f .next/BUILD_ID ]]; then
+  FRONTEND_BUNDLE=1
+fi
+command -v node >/dev/null || die "node not found. Install Node.js 20+ (or run install.sh, which provides a portable Node)."
+if [[ "${SKIP_BUILD}" != "1" ]]; then
+  command -v cargo >/dev/null || die "cargo not found. Install Rust: https://rustup.rs"
+  command -v npm  >/dev/null || die "npm not found. Install Node.js 20+."
+fi
 
 require_free_port() {  # require_free_port <port> <label>
   local port="$1" label="$2"
@@ -201,19 +212,24 @@ wait_for "http://${BACKEND_BIND}/health" "the backend" 120 \
   || die "the backend did not answer /health. Its output is above."
 
 # ---------------------------------------------------------------- frontend
-if [[ ! -d node_modules ]]; then
+if [[ -z "${FRONTEND_BUNDLE}" && ! -d node_modules ]]; then
   log "Installing frontend dependencies (npm ci)"
   npm ci
 fi
 
 if [[ "${SKIP_BUILD}" == "1" ]]; then
-  [[ -f .next/BUILD_ID ]] || die "PLACE_ME_SKIP_BUILD=1 but the frontend build is missing"
   # middleware.ts rewrites /api/* to PLACE_ME_API_ORIGIN (exported above from
   # the resolved backend bind) at request time, so an existing build made for
   # another port still targets this backend — no rebuild needed. The
   # build-time rewrite in next.config.ts is only the fallback when the
   # runtime variable is unset.
-  log "Using the existing frontend build"
+  if [[ -n "${FRONTEND_BUNDLE}" ]]; then
+    log "Using the prebuilt frontend bundle (.next-standalone)"
+  elif [[ -f .next/BUILD_ID ]]; then
+    log "Using the existing frontend build"
+  else
+    die "PLACE_ME_SKIP_BUILD=1 but neither a frontend build (.next/BUILD_ID) nor a prebuilt bundle (.next-standalone/server.js) is present"
+  fi
 else
   log "Building the frontend (npm run build)"
   # The build script runs the no-mock gate, so a successful build cannot ship
@@ -225,7 +241,12 @@ log "Starting the frontend on 127.0.0.1:${FRONTEND_PORT}"
 # `-H 127.0.0.1` is pinned explicitly: without a hostname flag Next's bind
 # depends on the version's default, and an unpinned listener is how the UI
 # ends up reachable from the LAN while the backend stays loopback-only.
-PORT="${FRONTEND_PORT}" ./node_modules/.bin/next start -H 127.0.0.1 &
+if [[ -n "${FRONTEND_BUNDLE}" ]]; then
+  # Standalone bundle: HOSTNAME is the server.js equivalent of -H.
+  PORT="${FRONTEND_PORT}" HOSTNAME=127.0.0.1 node .next-standalone/server.js &
+else
+  PORT="${FRONTEND_PORT}" ./node_modules/.bin/next start -H 127.0.0.1 &
+fi
 FRONTEND_PID=$!
 PIDS+=("${FRONTEND_PID}")
 record_pid "${FRONTEND_PID}"
