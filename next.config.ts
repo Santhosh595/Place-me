@@ -25,6 +25,14 @@ const API_ORIGIN = process.env.PLACE_ME_API_ORIGIN ?? "http://127.0.0.1:4000";
  * backend port without rebuilding. See middleware.ts.
  */
 const nextConfig: NextConfig = {
+  // Standalone output (.next/standalone) is the prebuilt frontend bundle
+  // shipped as a release asset: a traced, self-contained server tree that
+  // runs with `node server.js` and writes no build cache. `next build` +
+  // `next start` from a source checkout keep working unchanged; the bundle
+  // is what install.sh/install.ps1 download instead of running npm ci +
+  // npm run build. Static assets and public/ are copied into the
+  // standalone tree by the release workflow before tarballing.
+  output: "standalone",
   async headers() {
     return [
       {
