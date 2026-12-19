@@ -74,7 +74,13 @@ if (-not (Test-Ready)) {
         cargo build --release -p place-me-cli
         if ($LASTEXITCODE -ne 0) { throw "The backend build failed." }
     }
-    if (-not (Test-Path (Join-Path $Root ".next\BUILD_ID"))) {
+    # Prebuilt frontend bundle (extracted by install.ps1 into
+    # .next-standalone): used only when there is no fresh source build. A
+    # source .next\BUILD_ID always wins, so update.ps1's rebuild can never
+    # be shadowed by a stale bundle from an earlier install.
+    $hasBundle = (Test-Path (Join-Path $Root ".next-standalone\server.js")) -and
+        -not (Test-Path (Join-Path $Root ".next\BUILD_ID"))
+    if (-not (Test-Path (Join-Path $Root ".next\BUILD_ID")) -and -not $hasBundle) {
         if ($NoBuild) { throw "The frontend build is missing. Run install.ps1 first." }
         $env:PLACE_ME_API_ORIGIN = "http://$BackendBind"
         npm run build
@@ -91,8 +97,15 @@ if (-not (Test-Ready)) {
     $env:PLACE_ME_API_ORIGIN = "http://$BackendBind"
     $env:NODE_ENV = "production"
     $env:PORT = "$FrontendPort"
+    if ($hasBundle) {
+        # Standalone bundle: HOSTNAME is the server.js equivalent of -H.
+        $env:HOSTNAME = "127.0.0.1"
+        $frontendArgs = @(".next-standalone\server.js")
+    } else {
+        $frontendArgs = @("node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "$FrontendPort")
+    }
     $frontend = Start-Process -FilePath "node" `
-        -ArgumentList @("node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "$FrontendPort") `
+        -ArgumentList $frontendArgs `
         -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $DataDir "frontend.out.log") `
         -RedirectStandardError (Join-Path $DataDir "frontend.err.log")
