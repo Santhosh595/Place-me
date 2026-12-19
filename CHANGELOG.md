@@ -6,6 +6,27 @@ versioned with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.6] — 2026-12-19
+
+### Added
+- **Prebuilt frontend bundle in every release** (`place-me-frontend.tar.gz`,
+  Next standalone output, ~26M). Installers download and checksum-verify it
+  alongside the backend binary — same release, so the halves cannot drift —
+  and skip `npm ci` + the frontend build entirely (~4–5 minutes saved on a
+  first install). Building from source remains the fallback when no verified
+  bundle is available (`PLACE_ME_NO_BINARY=1` forces it).
+
+### Fixed
+- `install.ps1`: three `Invoke-Logged` bugs that broke the installer whenever
+  the progress page was absent (headless/CI): native stderr under
+  `$ErrorActionPreference=Stop` terminating commands, captured output
+  polluting the returned exit code, and native `-C`/`-p` arguments being
+  mistaken for PowerShell parameters.
+- `install.sh`: portable Node/Rust PATH exports were lost in a pipeline
+  subshell on machines without system toolchains; `xz` is now installed
+  before unpacking portable Node.
+- `phone_setup`: Windows build failure from an un-gated `perms` use.
+
 ## [0.1.5] — 2026-12-18
 
 ### Changed
@@ -61,6 +82,7 @@ the initial local-first workspace: opportunities/connectors, trust
 engine, applications, documents, resume, learning, Copilot agent,
 phone-access wizard, and the in-app updater.
 
-[Unreleased]: https://github.com/Santhosh595/Place-me/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/Santhosh595/Place-me/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/Santhosh595/Place-me/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/Santhosh595/Place-me/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/Santhosh595/Place-me/compare/v0.1.3...v0.1.4

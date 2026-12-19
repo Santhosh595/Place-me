@@ -7,7 +7,7 @@
 Opportunities · Deterministic scam checks · Applications · Deadlines · Documents · Resume · Learning plan
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](#)
+[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](#)
 [![Quick Start](https://img.shields.io/badge/Quick%20Start-One--line%20Install-orange.svg)](#quick-start)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Santhosh595/place-me/pulls)
 [![Twitter Share](https://img.shields.io/badge/Share%20on-Twitter-1DA1F2.svg?logo=twitter)](https://twitter.com/intent/tweet?url=https://github.com/Santhosh595/place-me&text=Check%20out%20Place%20Me%20-%20A%20local-first%20workspace%20for%20your%20job%20search%20with%20deterministic%20scam%20checks!)
@@ -82,13 +82,14 @@ you), or save [`install.cmd`](install.cmd) and run `install.cmd`. Same
 installer, same live progress page.
 
 When the installer pins a release tag (the default), it first downloads the
-matching **prebuilt backend binary** from the GitHub Release and verifies it
-against the release `SHA256SUMS` — no Rust toolchain or C compiler needed.
-It clones the repo for the frontend, creates a launcher, starts the
-processes, and opens the app. If no verified binary is available for your
-platform (offline, unknown arch, checksum mismatch), it falls back to
-installing the toolchains and building the backend from source.
-`PLACE_ME_NO_BINARY=1` forces the from-source path.
+matching **prebuilt backend binary** and **prebuilt frontend bundle** from
+the GitHub Release and verifies them against the release `SHA256SUMS` — no
+Rust toolchain, C compiler, or frontend build needed (Node.js is still
+needed to *run* the frontend). It clones the repo, creates a launcher,
+starts the processes, and opens the app. If no verified asset is available
+(offline, unknown arch, checksum mismatch), it falls back to installing the
+toolchains and building from source. `PLACE_ME_NO_BINARY=1` forces the
+from-source path.
 
 On Linux/macOS it also opens a **live progress page** the moment it starts
 (before anything is downloaded or built): step list, percentage, elapsed
