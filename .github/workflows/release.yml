@@ -2,9 +2,10 @@ name: Release
 
 # Tag-driven: pushing a `v*` tag builds the CLI on Linux, Windows and
 # macOS, checksums the artifacts, and publishes a GitHub Release.
-# The frontend is a Next.js build artefact of the checkout, not a
-# per-OS binary, so releases ship the Rust CLI plus a source tarball;
-# install.sh / install.ps1 pin to the tag for reproducible installs.
+# Releases ship the Rust CLI per-OS, one platform-independent prebuilt
+# frontend bundle (Next standalone), and a source tarball. install.sh /
+# install.ps1 pin to the tag, download+verify the matching assets, and
+# fall back to building from source when an asset is unavailable.
 on:
   push:
     tags: ["v*"]
@@ -65,9 +66,44 @@ jobs:
           name: ${{ matrix.asset }}
           path: dist/*
 
+  # Prebuilt frontend bundle (Next standalone output), shipped in the SAME
+  # release as the backend binaries so the two halves cannot drift apart:
+  # installers download it instead of running npm ci + npm run build, and
+  # fall back to building from source when it is unavailable. The API
+  # origin is a runtime setting (middleware.ts), so one bundle works on
+  # any backend port. Measured locally: ~26M tar.gz / 89M extracted.
+  frontend:
+    name: Build frontend bundle
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build frontend (standalone output, includes no-mock gate)
+        run: npm run build
+      - name: Stage bundle
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public
+          rm -f .next/standalone/.env
+          tar czf dist/place-me-frontend.tar.gz -C .next/standalone .
+          (cd dist && sha256sum place-me-frontend.tar.gz > place-me-frontend.tar.gz.sha256)
+          ls -lh dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: place-me-frontend
+          path: dist/*
+
   release:
     name: Publish release
-    needs: build
+    needs: [build, frontend]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -126,6 +162,7 @@ jobs:
         run: |
           bash install.sh --no-start --no-open
           test -x "$HOME/place-me/target/release/place-me"
+          test -f "$HOME/place-me/.next-standalone/server.js"
           "$HOME/place-me/target/release/place-me" --version
           grep -q '"state":"done"' "$HOME/.local/share/place-me/install-progress.json"
       - name: Install via install.ps1 (Windows, prebuilt fast path)
@@ -140,6 +177,9 @@ jobs:
             throw 'the installer did not stage the prebuilt backend binary'
           }
           & $binary --version
+          if (-not (Test-Path (Join-Path $env:USERPROFILE 'place-me\.next-standalone\server.js'))) {
+            throw 'the installer did not stage the prebuilt frontend bundle'
+          }
           $progress = Join-Path $env:LOCALAPPDATA 'PlaceMe\data\install-progress.json'
           if (-not ((Get-Content $progress -Raw) -match '"state":"done"')) {
             throw 'the installer did not finish'
