@@ -564,7 +564,43 @@ impl SqliteCompanyRepo {
         )
         .fetch_all(&self.pool)
         .await?;
-        rows.iter().map(map_company).collect()
+        let mut companies: Vec<Company> =
+            rows.iter().map(map_company).collect::<Result<Vec<Company>>>()?;
+        // `applied_count` is derived, never stored-trusted: the stored column
+        // was only ever written by `refresh_applied_counts`, which no caller
+        // invoked, so every company read 0 forever. Count live here.
+        // An application matches a company by its free-text `company` (manual
+        // applications have no opportunity link) or by the linked
+        // opportunity's organizer — both through `name_key`, so case and
+        // spacing cannot split one company into a counted and an uncounted half.
+        let apps = sqlx::query(
+            "SELECT a.company AS company, o.organizer AS organizer
+               FROM applications a
+               LEFT JOIN opportunities o ON o.id = a.opportunity_id",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        // Count each application once per company: a linked application whose
+        // company text and organizer agree must not count twice.
+        let mut counted: Vec<std::collections::HashSet<String>> =
+            apps.iter().map(|_| std::collections::HashSet::new()).collect();
+        let mut per_company: std::collections::HashMap<String, i64> =
+            std::collections::HashMap::new();
+        for (i, row) in apps.iter().enumerate() {
+            for text in [opt_string(row, "company"), opt_string(row, "organizer")]
+                .into_iter()
+                .flatten()
+            {
+                let key = name_key(&text);
+                if counted[i].insert(key.clone()) {
+                    *per_company.entry(key).or_default() += 1;
+                }
+            }
+        }
+        for company in &mut companies {
+            company.applied_count = per_company.get(&name_key(&company.name)).copied().unwrap_or(0);
+        }
+        Ok(companies)
     }
 
     pub async fn upsert(&self, input: &CompanyInput) -> Result<Company> {
@@ -685,11 +721,16 @@ impl SqliteCompanyRepo {
     /// maintaining it by hand would drift the moment an application was deleted or
     /// its opportunity renamed.
     pub async fn refresh_applied_counts(&self) -> Result<Vec<Company>> {
+        // Matches manual applications too: they carry the company as free
+        // text with no opportunity link, so an inner JOIN counted none of
+        // them. `list()` derives the same count live; this keeps the stored
+        // column honest for anything that still reads it directly.
         sqlx::query(
             "UPDATE companies SET applied_count = (
-                 SELECT COUNT(*) FROM applications
-                  JOIN opportunities ON opportunities.id = applications.opportunity_id
-                 WHERE opportunities.organizer = companies.name
+                 SELECT COUNT(*) FROM applications AS a
+                  LEFT JOIN opportunities AS o ON o.id = a.opportunity_id
+                 WHERE lower(trim(a.company)) = lower(trim(companies.name))
+                    OR lower(trim(o.organizer)) = lower(trim(companies.name))
              )",
         )
         .execute(&self.pool)
@@ -1114,6 +1155,48 @@ mod tests {
         apps.delete(apps_list[0].id).await.expect("delete");
         let after = comps.refresh_applied_counts().await.expect("refresh");
         assert_eq!(after[0].applied_count, 0, "and it falls back on delete");
+    }
+
+    #[tokio::test]
+    async fn list_counts_manual_applications_without_an_opportunity_link() {
+        // Manual applications carry the company as free text and no
+        // opportunity_id; they are most of what a real user tracks, and
+        // they read 0 here before this test existed.
+        let pool = open_in_memory().await.expect("db");
+        let apps = SqliteApplicationRepo::new(pool.clone());
+        let comps = SqliteCompanyRepo::new(pool);
+
+        apps.create(&ApplicationInput {
+            opportunity_id: None,
+            company: "acme  corp".into(),
+            role: "Backend Engineer".into(),
+            status: None,
+            applied_at: None,
+            source: None,
+            resume_variant_id: None,
+            next_step: None,
+            next_step_at: None,
+            notes: None,
+            links: vec![],
+        })
+        .await
+        .expect("manual apply");
+
+        comps
+            .upsert(&CompanyInput {
+                name: "Acme Corp".into(),
+                website: None,
+                notes: None,
+                tier: None,
+            })
+            .await
+            .expect("company");
+
+        let listed = comps.list().await.expect("list");
+        assert_eq!(
+            listed[0].applied_count, 1,
+            "list derives the count, name_key-normalised, with no refresh call"
+        );
     }
 
     fn make_opportunity(organizer: &str, url: &str) -> Opportunity {
