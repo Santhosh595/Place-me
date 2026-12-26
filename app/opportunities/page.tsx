@@ -267,7 +267,9 @@ export default function OpportunitiesPage() {
       });
   }, [rows, deferred, filter, typeFilter]);
 
-  const sources = useMemo(() => new Set(rows.map((item) => item.source)).size, [rows]);
+  // Same counter the Sources page shows as "ENABLED" (pipelineSources),
+  // not the distinct sources in the listed rows — that read 6 vs 22 here.
+  const enabledSources = pipeline.data?.counters.enabled;
   const typeCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of rows) {
@@ -331,10 +333,10 @@ export default function OpportunitiesPage() {
             </div>
             <div className="hidden sm:block">
               <div className="mono-num text-[44px] leading-none tracking-[-0.04em] text-ink">
-                {resources.loading ? "—" : sources}
+                {pipeline.loading || enabledSources === undefined ? "—" : enabledSources}
               </div>
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">
-                sources
+                enabled sources
               </p>
             </div>
           </div>
