@@ -41,7 +41,7 @@ export type Opportunity = {
   daysLeft: number | null;
   location: string | null;
   remote: boolean;
-  bucket?: "india" | "remote" | "international" | string;
+  bucket?: "home" | "remote" | "elsewhere" | string;
   country?: string | null;
   prize: string | null;
   eligibility: string | null;

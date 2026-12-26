@@ -73,7 +73,7 @@ function Row({ item, index }: { item: Opportunity; index: number }) {
               ? "Remote"
               : item.location ?? "—"}
           <span className="ml-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-3">
-            {item.bucket === "india" ? "India" : item.bucket === "remote" ? "Remote" : "International"}
+            {item.bucket === "home" ? "India" : item.bucket === "remote" ? "Remote" : "International"}
           </span>
         </span>
 
@@ -243,13 +243,13 @@ export default function OpportunitiesPage() {
       .filter((item) => {
         if (typeFilter !== "all" && item.type !== typeFilter) return false;
         if (filter === "soon" && !(item.daysLeft !== null && item.daysLeft <= 7)) return false;
-        if (
-          filter !== "all" &&
-          filter !== "soon" &&
-          item.bucket !== filter
-        ) {
-          return false;
-        }
+        // The API emits region-relative buckets (home/remote/elsewhere);
+        // the India/International tabs are the legacy spellings for the
+        // home region (India) and everywhere else. Comparing the tab id
+        // straight to the wire value matched nothing under either tab.
+        if (filter === "india" && item.bucket !== "home") return false;
+        if (filter === "international" && item.bucket !== "elsewhere") return false;
+        if (filter === "remote" && item.bucket !== "remote") return false;
         if (!term) return true;
         return [item.title, item.organizer, item.companyName, item.location ?? "", ...item.skills]
           .join(" ")
@@ -278,9 +278,9 @@ export default function OpportunitiesPage() {
     const counts: Record<Filter, number> = {
       all: rows.length,
       soon: rows.filter((item) => item.daysLeft !== null && item.daysLeft <= 7).length,
-      india: rows.filter((item) => item.bucket === "india").length,
+      india: rows.filter((item) => item.bucket === "home").length,
       remote: rows.filter((item) => item.bucket === "remote").length,
-      international: rows.filter((item) => item.bucket === "international").length,
+      international: rows.filter((item) => item.bucket === "elsewhere").length,
     };
     return counts;
   }, [rows]);
