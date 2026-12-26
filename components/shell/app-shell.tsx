@@ -64,7 +64,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <p className="gutter mb-2 px-2">{group.title}</p>
           <ul className="flex flex-col">
             {group.items.map((item) => {
-              const active = pathname === item.href;
+              const active = routeFor(pathname)?.href === item.href;
               const Icon = item.icon;
               return (
                 <li key={item.href}>

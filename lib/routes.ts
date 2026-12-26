@@ -103,8 +103,17 @@ export const ROUTE_COUNT = NAV.reduce((n, group) => n + group.items.length, 0);
 /** Flat lookup for titles and placeholder copy. */
 export const ROUTES: NavItem[] = NAV.flatMap((group) => group.items);
 
+/**
+ * The nav item a pathname belongs to. Exact match wins; otherwise the
+ * longest href that is a path-segment prefix (`/resume/edit` → Resume,
+ * `/opportunities/<id>` → Opportunities, `/profile/skills` → Profile hub).
+ * Exact-only matching made the shell header read "Not found / Unknown"
+ * on every nested page.
+ */
 export function routeFor(pathname: string): NavItem | undefined {
-  return ROUTES.find((item) => item.href === pathname);
+  return ROUTES.filter(
+    (item) => item.href === pathname || pathname.startsWith(`${item.href}/`),
+  ).sort((a, b) => b.href.length - a.href.length)[0];
 }
 
 export const GROUP_ICON = SquaresFour;
