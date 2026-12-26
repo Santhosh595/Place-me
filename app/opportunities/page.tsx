@@ -159,7 +159,10 @@ export default function OpportunitiesPage() {
         label: quickStart ? "Setting up the public feeds" : "Queueing the enabled sources",
       });
 
-      const deadline = Date.now() + 180_000;
+      // The worker drains the queue sequentially (~15s/source), so a
+      // 22-source sync-all takes ~6 minutes here. The old 3-minute cap
+      // expired mid-sync and reported a working sync as failed.
+      const deadline = Date.now() + 600_000;
       let lastDone = 0;
       while (Date.now() < deadline && run === syncRun.current) {
         await new Promise((resolve) => setTimeout(resolve, 1_200));
@@ -206,7 +209,7 @@ export default function OpportunitiesPage() {
 
       if (run === syncRun.current) {
         setSyncError(
-          "The sync is taking longer than 3 minutes. It may still be running; check Sources for live health.",
+          "The sync is taking longer than 10 minutes. It may still be running; check Sources for live health.",
         );
         setSyncing(false);
         setSyncProgress(null);
