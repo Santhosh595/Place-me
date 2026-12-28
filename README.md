@@ -17,9 +17,10 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 [![CI](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml)
 
 <div align="center">
-  <video src="assets/demo/place-me-promo.mp4" width="100%" controls autoplay muted loop>
-    <p>Your browser does not support the video tag. <a href="assets/demo/place-me-promo.mp4">Watch the promo video here.</a></p>
-  </video>
+  <a href="assets/demo/place-me-promo.mp4">
+    <img src="assets/demo/place-me-promo-poster.jpg" alt="Place Me demo video — click to watch (60 seconds)" width="100%">
+  </a>
+  <p><strong>▶ <a href="assets/demo/place-me-promo.mp4">Watch the 60-second demo</a></strong></p>
 </div>
 
 
