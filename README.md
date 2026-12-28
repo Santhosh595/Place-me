@@ -1,3 +1,4 @@
+
 <div align="center">
 
 # Place Me
@@ -16,13 +17,9 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)
 [![CI](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml/badge.svg)](https://github.com/Santhosh595/place-me/actions/workflows/ci.yml)
 
-<div align="center">
-  <a href="assets/demo/place-me-promo.mp4">
-    <img src="assets/demo/place-me-promo-poster.jpg" alt="Place Me demo video — click to watch (60 seconds)" width="100%">
-  </a>
-  <p><strong>▶ <a href="assets/demo/place-me-promo.mp4">Watch the 60-second demo</a></strong></p>
 </div>
 
+https://github.com/user-attachments/assets/f8b2b598-57a2-4071-b509-6d92beefb44d
 
 </div>
 
