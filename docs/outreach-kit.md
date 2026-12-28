@@ -10,7 +10,7 @@ deterministic scam-offer checks, application pipeline, deadlines,
 documents, resume builder, learning plan.
 Repo: https://github.com/Santhosh595/place-me
 One-line install: `curl -fsSL https://raw.githubusercontent.com/Santhosh595/place-me/main/install.sh | bash` (Linux/macOS)
-Promo video: `promo/place-me-promo-v3.mp4` in this repo — attach/send it,
+Promo video: `assets/demo/place-me-promo.mp4` in this repo — attach/send it,
 it's your strongest asset. Creators respond to a 30-second demo far
 more than to text.
 

@@ -19,8 +19,8 @@ Opportunities · Deterministic scam checks · Applications · Deadlines · Docum
 <!-- TODO: add 2-3 screenshots near the top of the README (dashboard, opportunities/trust, resume) once captured. -->
 
 <div align="center">
-  <video src="promo/place-me-promo-v3.mp4" width="100%" controls autoplay muted loop>
-    <p>Your browser does not support the video tag. <a href="promo/place-me-promo-v3.mp4">Watch the promo video here.</a></p>
+  <video src="assets/demo/place-me-promo.mp4" width="100%" controls autoplay muted loop>
+    <p>Your browser does not support the video tag. <a href="assets/demo/place-me-promo.mp4">Watch the promo video here.</a></p>
   </video>
 </div>
 

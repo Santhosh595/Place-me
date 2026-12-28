@@ -90,3 +90,6 @@ TASK_BATCH.md
 phone-home.png
 docs/assets/
 .synopsis-work/
+# Creator-only promo workspace. The finished video ships from
+# assets/demo/place-me-promo.mp4; promo/ itself stays local.
+promo/
