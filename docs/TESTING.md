@@ -152,7 +152,7 @@ Honest gaps (not guesses dressed as passes):
 ## Phone Access wizard — 2026-12-07
 
 Settings → Phone access one-click setup (install/sign-in/publish on Linux
-and Windows), per `docs/superpowers/specs/2026-12-07-phone-access-wizard-design.md`.
+and Windows).
 
 | Area | Command | Result |
 |---|---|---|

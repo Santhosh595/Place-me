@@ -96,12 +96,12 @@ mod tests {
 
     #[test]
     fn contact_details_and_names_are_removed() {
-        let text = "Sunny Kumar\nsunny@example.com\n+91 98765 43210\nIIT Example\nRust, SQL";
-        let out = redact_personal(text, &["Sunny Kumar", "IIT Example"]);
-        assert!(!out.contains("Sunny Kumar"));
-        assert!(!out.contains("sunny@example.com"));
-        assert!(!out.contains("98765"));
-        assert!(!out.contains("IIT Example"));
+        let text = "Test User\ntest.user@example.com\n+91 90000 00000\nExample Institute\nRust, SQL";
+        let out = redact_personal(text, &["Test User", "Example Institute"]);
+        assert!(!out.contains("Test User"));
+        assert!(!out.contains("test.user@example.com"));
+        assert!(!out.contains("90000"));
+        assert!(!out.contains("Example Institute"));
         assert!(out.contains("Rust, SQL"));
     }
 

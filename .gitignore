@@ -93,3 +93,10 @@ docs/assets/
 # Creator-only promo workspace. The finished video ships from
 # assets/demo/place-me-promo.mp4; promo/ itself stays local.
 promo/
+# Creator-internal files — kept locally, never part of the public repo:
+# outreach kit/tracker (creator contacts & rates), social templates,
+# and internal agent workflow plans/specs under docs/superpowers/.
+docs/outreach-kit.md
+docs/outreach-tracker.csv
+docs/SOCIAL_TEMPLATES.md
+docs/superpowers/

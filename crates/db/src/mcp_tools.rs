@@ -703,8 +703,8 @@ mod tests {
         // Seed the identifiers the privacy promise exists to protect.
         crate::repo_learning::SqliteProfileRepo::new(pool.clone())
             .patch(&ProfilePatch {
-                name: Some("Sunny Kumar".into()),
-                college: Some("IIT Example".into()),
+                name: Some("Test User".into()),
+                college: Some("Example Institute".into()),
                 target_roles: Some(vec!["Backend Engineer".into()]),
                 graduation_year: Some(Some(2027)),
                 ..Default::default()
@@ -720,15 +720,15 @@ mod tests {
                 status: SkillStatus::Done,
                 level: Some(4),
                 target_date: None,
-                notes: Some("ask Sunny Kumar at sunny@example.com".into()),
+                notes: Some("ask Test User at test.user@example.com".into()),
                 source: Default::default(),
             })
             .await
             .expect("seed skill");
 
         let mut doc = ProfileDoc::default();
-        doc.contact.email = "sunny@example.com".into();
-        doc.contact.phone = "+91 98765 43210".into();
+        doc.contact.email = "test.user@example.com".into();
+        doc.contact.phone = "+91 90000 00000".into();
         doc.contact.phone_include = true;
         doc.add_entry(
             "projects",
@@ -736,7 +736,7 @@ mod tests {
                 id: String::new(),
                 title: "Parser".into(),
                 subtitle: String::new(),
-                detail: "Built by Sunny Kumar, sunny@example.com".into(),
+                detail: "Built by Test User, test.user@example.com".into(),
                 start: "2025".into(),
                 end: String::new(),
                 ongoing: true,
@@ -757,7 +757,7 @@ mod tests {
                 Utc::now(),
                 &HackathonInput {
                     name: "HackFoo".into(),
-                    highlights: Some("Won with help from sunny@example.com".into()),
+                    highlights: Some("Won with help from test.user@example.com".into()),
                     ..Default::default()
                 },
             )
@@ -775,7 +775,7 @@ mod tests {
                 .await
                 .unwrap_or_else(|e| panic!("{tool} failed: {e}"));
             let text = serde_json::to_string(&out).expect("serialise");
-            for secret in ["Sunny Kumar", "IIT Example", "sunny@example.com", "98765"] {
+            for secret in ["Test User", "Example Institute", "test.user@example.com", "90000"] {
                 assert!(!text.contains(secret), "{tool} leaked {secret:?}: {text}");
             }
         }
