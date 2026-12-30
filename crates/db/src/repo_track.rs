@@ -564,8 +564,10 @@ impl SqliteCompanyRepo {
         )
         .fetch_all(&self.pool)
         .await?;
-        let mut companies: Vec<Company> =
-            rows.iter().map(map_company).collect::<Result<Vec<Company>>>()?;
+        let mut companies: Vec<Company> = rows
+            .iter()
+            .map(map_company)
+            .collect::<Result<Vec<Company>>>()?;
         // `applied_count` is derived, never stored-trusted: the stored column
         // was only ever written by `refresh_applied_counts`, which no caller
         // invoked, so every company read 0 forever. Count live here.
@@ -582,8 +584,10 @@ impl SqliteCompanyRepo {
         .await?;
         // Count each application once per company: a linked application whose
         // company text and organizer agree must not count twice.
-        let mut counted: Vec<std::collections::HashSet<String>> =
-            apps.iter().map(|_| std::collections::HashSet::new()).collect();
+        let mut counted: Vec<std::collections::HashSet<String>> = apps
+            .iter()
+            .map(|_| std::collections::HashSet::new())
+            .collect();
         let mut per_company: std::collections::HashMap<String, i64> =
             std::collections::HashMap::new();
         for (i, row) in apps.iter().enumerate() {
@@ -598,7 +602,10 @@ impl SqliteCompanyRepo {
             }
         }
         for company in &mut companies {
-            company.applied_count = per_company.get(&name_key(&company.name)).copied().unwrap_or(0);
+            company.applied_count = per_company
+                .get(&name_key(&company.name))
+                .copied()
+                .unwrap_or(0);
         }
         Ok(companies)
     }
