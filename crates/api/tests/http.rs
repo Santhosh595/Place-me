@@ -1309,7 +1309,7 @@ fn find_intern(items: &[serde_json::Value]) -> serde_json::Value {
 /// quietly recompute.
 #[tokio::test]
 async fn the_list_endpoint_serves_a_server_computed_days_left() {
-    let app = app_with_one_opportunity(Some("2026-12-25T23:59:59Z"), "Zerion").await;
+    let app = app_with_one_opportunity(Some("2099-12-25T23:59:59Z"), "Zerion").await;
     let res = get(&app, "/opportunities?limit=10").await;
     assert_eq!(res.status, StatusCode::OK, "{}", res.body);
 
@@ -1325,7 +1325,7 @@ async fn the_list_endpoint_serves_a_server_computed_days_left() {
         .expect("today")
         .parse()
         .expect("today is a date");
-    let deadline = chrono::DateTime::parse_from_rfc3339("2026-12-25T23:59:59Z")
+    let deadline = chrono::DateTime::parse_from_rfc3339("2099-12-25T23:59:59Z")
         .expect("deadline")
         .date_naive();
     assert_eq!(
@@ -1339,7 +1339,7 @@ async fn the_list_endpoint_serves_a_server_computed_days_left() {
 /// numbers for one item depending on which screen you opened.
 #[tokio::test]
 async fn the_detail_endpoint_serves_the_same_days_left_as_the_list() {
-    let app = app_with_one_opportunity(Some("2026-12-25T23:59:59Z"), "Zerion").await;
+    let app = app_with_one_opportunity(Some("2099-12-25T23:59:59Z"), "Zerion").await;
 
     let listed = find_intern(get(&app, "/opportunities?limit=10").await.items());
     let id = listed["id"].as_str().expect("id").to_string();
@@ -1356,7 +1356,7 @@ async fn the_detail_endpoint_serves_the_same_days_left_as_the_list() {
 /// tell a real hit from a fallback.
 #[tokio::test]
 async fn every_opportunity_carries_a_resolved_company_name() {
-    let app = app_with_one_opportunity(Some("2026-12-25T23:59:59Z"), "Zerion").await;
+    let app = app_with_one_opportunity(Some("2099-12-25T23:59:59Z"), "Zerion").await;
     let res = get(&app, "/opportunities?limit=10").await;
     let item = find_intern(res.items());
 
@@ -1381,7 +1381,7 @@ async fn every_opportunity_carries_a_resolved_company_name() {
 #[tokio::test]
 async fn an_unresolvable_company_reads_as_the_named_placeholder() {
     // The table holds "Zerion"; this opportunity's organizer is nobody in it.
-    let app = app_with_company(Some("2026-12-25T23:59:59Z"), "Nobody Knows Ltd", "Zerion").await;
+    let app = app_with_company(Some("2099-12-25T23:59:59Z"), "Nobody Knows Ltd", "Zerion").await;
     let item = find_intern(get(&app, "/opportunities?limit=10").await.items());
 
     assert_eq!(
@@ -1404,7 +1404,7 @@ async fn an_unresolvable_company_reads_as_the_named_placeholder() {
 /// No source may leak a raw uuid as a display field (A4).
 #[tokio::test]
 async fn no_opportunity_exposes_a_uuid_as_its_source_label() {
-    let app = app_with_one_opportunity(Some("2026-12-25T23:59:59Z"), "Zerion").await;
+    let app = app_with_one_opportunity(Some("2099-12-25T23:59:59Z"), "Zerion").await;
     let res = get(&app, "/opportunities?limit=10").await;
 
     for item in res.items() {
@@ -1455,7 +1455,7 @@ async fn patching_a_deadline_returns_the_recomputed_days_left() {
     let patched = patch_json(
         &app,
         &format!("/opportunities/{id}"),
-        serde_json::json!({ "deadlineAt": "2026-12-25" }),
+        serde_json::json!({ "deadlineAt": "2099-12-25" }),
     )
     .await;
     assert_eq!(patched.status, StatusCode::OK, "{}", patched.body);
@@ -1478,7 +1478,7 @@ async fn patching_a_deadline_returns_the_recomputed_days_left() {
 /// if this fails, the frontend build breaks and this needs a contract_version bump.
 #[tokio::test]
 async fn the_projection_kept_every_pre_existing_field() {
-    let app = app_with_one_opportunity(Some("2026-12-25T23:59:59Z"), "Zerion").await;
+    let app = app_with_one_opportunity(Some("2099-12-25T23:59:59Z"), "Zerion").await;
     let item = find_intern(get(&app, "/opportunities?limit=10").await.items());
 
     for key in [

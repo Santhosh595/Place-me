@@ -775,7 +775,12 @@ mod tests {
                 .await
                 .unwrap_or_else(|e| panic!("{tool} failed: {e}"));
             let text = serde_json::to_string(&out).expect("serialise");
-            for secret in ["Test User", "Example Institute", "test.user@example.com", "90000"] {
+            for secret in [
+                "Test User",
+                "Example Institute",
+                "test.user@example.com",
+                "90000",
+            ] {
                 assert!(!text.contains(secret), "{tool} leaked {secret:?}: {text}");
             }
         }
