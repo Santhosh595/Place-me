@@ -430,11 +430,25 @@ impl place_me_jobs::Handler for SyncHandler {
 
         let mut result = place_me_jobs::JobResult::default();
         let mut last_error = None;
+        let mut permanent_error = None;
+
+        // A failed source is charged against its auto-disable budget once per
+        // finished job -- on this job's final attempt, or immediately when
+        // the failure is permanent -- never once per retry. Charging every
+        // attempt let one transient outage burn all five failures and switch
+        // the source off for good.
+        let charge = crate::sync::FailureCharge::JobAttempt {
+            final_attempt: job.attempts >= i64::from(defaults::JOB_MAX_ATTEMPTS),
+        };
 
         for id in sources {
-            match crate::sync::sync_source(&self.db, &self.config, id).await {
+            match crate::sync::sync_source_with_charge(&self.db, &self.config, id, charge).await {
                 Ok(report) => {
-                    if let Some(e) = report.error {
+                    if report.permanent {
+                        if let Some(e) = &report.error {
+                            permanent_error.get_or_insert_with(|| e.clone());
+                        }
+                    } else if let Some(e) = report.error {
                         // One bad source should not abandon the rest, but the job as a
                         // whole still has to report failure so it is retried.
                         last_error = Some(e);
@@ -447,9 +461,18 @@ impl place_me_jobs::Handler for SyncHandler {
             }
         }
 
-        match last_error {
-            Some(e) => Err(Error::Internal(e)),
-            None => Ok(result),
+        match permanent_error {
+            // Retrying a permanently broken source cannot succeed; fail the
+            // job now so the retry budget is not burned on a known-dead feed.
+            Some(reason) => Err(Error::Connector {
+                connector: "sync".into(),
+                reason,
+                permanent: true,
+            }),
+            None => match last_error {
+                Some(e) => Err(Error::Internal(e)),
+                None => Ok(result),
+            },
         }
     }
 }
