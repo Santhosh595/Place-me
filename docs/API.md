@@ -316,14 +316,14 @@ off by default and are not applied by the API; the opt-in timer is
 | `GET` | `/sources` | With per-source health. |
 | `GET` | `/sources/kinds` | Connector choices and the config fields each needs. |
 | `POST` | `/sources` | Body `kind`, optional `name`, `schedule`, `config`, `enabled`. |
-| `POST` | `/sources/quick-start` | Creates or re-enables the 23 public sources and queues one sync each. |
+| `POST` | `/sources/quick-start` | Creates or re-enables the 22 public sources and queues one sync each. |
 | `PATCH` | `/sources/{id}` | Enable, disable, reschedule. |
 | `POST` | `/sources/{id}/sync` | Queues a job and returns `202` with the job id. |
 | `GET` | `/jobs` | The queue, plus `depth`. |
 
-Quick-start includes 15 connector-backed sources plus eight public RSS presets
+Quick-start includes 15 connector-backed sources plus seven public RSS presets
 (We Work Remotely, EU Remote Jobs, NoDesk, Jobspresso, Python Job Board,
-LaraJobs, VueJobs, WordPress Jobs). The curated student-perk catalogue is a
+VueJobs, WordPress Jobs). The curated student-perk catalogue is a
 local list of official programme pages, not a scrape.
 
 A sync is queued, not run inline. Re-requesting a sync for a source that already
