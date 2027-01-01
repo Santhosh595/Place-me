@@ -226,6 +226,27 @@ fn rss_accepts_a_quiet_feed_as_empty_not_broken() {
 }
 
 #[test]
+fn rss_tolerates_html_entities_xml_does_not_define() {
+    // NoDesk shipped `&rsquo;` in item text: not valid XML, and the strict
+    // parse failed the whole sync, entries and all. A feed like this must
+    // parse, with the entity resolved to the character it denotes.
+    let body = br#"<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>Example Jobs</title>
+<item><title>Acme&rsquo;s Dev Role &mdash; Berlin</title>
+<link>https://careers.acme.test/jobs/1</link>
+<description>We&rsquo;re hiring &amp; growing.</description>
+<pubDate>Mon, 01 Dec 2025 09:00:00 GMT</pubDate></item>
+</channel></rss>"#;
+    let feed = cx::rss::parse_feed(body).expect("parse");
+    assert_eq!(feed.entries.len(), 1);
+    let title = feed.entries[0].title.as_deref().expect("title");
+    assert!(title.contains('\u{2019}'), "rsquo resolved: {title}");
+    assert!(title.contains('\u{2014}'), "mdash resolved: {title}");
+    let desc = feed.entries[0].description.as_deref().expect("description");
+    assert!(desc.contains("We\u{2019}re hiring & growing"), "{desc}");
+}
+
+#[test]
 fn rss_rejects_a_bot_check_page() {
     // A 200 that is really a Cloudflare interstitial parses as zero items, which is
     // indistinguishable from "nothing new" — the exact failure this crate exists to
