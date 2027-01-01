@@ -825,12 +825,22 @@ html[data-sources="off"] [data-sources="on"] { display: none; }
 }
 html, body { overflow-x: clip; }
 
+/* Caveat is self-hosted: next/font's Google loader can emit a URL without a
+   file extension on some runners and crash the production build. */
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/caveat-latin.woff2") format("woff2");
+}
 /* ---- /site pencil-sketch theme: paper tokens override the dark app tokens
    for everything inside [data-site], so every token-driven surface flips to
    graphite-on-paper without touching the real app. ---- */
 html:has([data-site]) { background: #eceae3; }
 body:has([data-site]) { background-color: #eceae3; }
 [data-site] {
+  --font-hand: "Caveat";
   --canvas: #eceae3;
   --canvas-2: #e4e1d6;
   --surface: #f6f4ec;
