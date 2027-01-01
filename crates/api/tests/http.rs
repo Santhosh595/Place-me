@@ -782,13 +782,13 @@ async fn quick_start_creates_the_public_sources_and_queues_one_sync_each() {
 
     let first = post_json(&app, "/sources/quick-start", serde_json::json!({})).await;
     assert_eq!(first.status, StatusCode::OK, "{}", first.body);
-    assert_eq!(first.body["created"], 23, "{}", first.body);
-    assert_eq!(first.body["sources"], 23, "{}", first.body);
-    assert_eq!(first.body["queued"], 23, "{}", first.body);
+    assert_eq!(first.body["created"], 22, "{}", first.body);
+    assert_eq!(first.body["sources"], 22, "{}", first.body);
+    assert_eq!(first.body["queued"], 22, "{}", first.body);
 
     let list = get(&app, "/sources").await;
     let sources = list.body.as_array().expect("sources array");
-    assert_eq!(sources.len(), 23);
+    assert_eq!(sources.len(), 22);
     assert!(
         sources
             .iter()
@@ -801,10 +801,10 @@ async fn quick_start_creates_the_public_sources_and_queues_one_sync_each() {
     let second = post_json(&app, "/sources/quick-start", serde_json::json!({})).await;
     assert_eq!(second.status, StatusCode::OK, "{}", second.body);
     assert_eq!(second.body["created"], 0, "{}", second.body);
-    assert_eq!(second.body["sources"], 23, "{}", second.body);
+    assert_eq!(second.body["sources"], 22, "{}", second.body);
     let after = get(&app, "/sources").await;
     let sources = after.body.as_array().expect("sources array");
-    assert_eq!(sources.len(), 23);
+    assert_eq!(sources.len(), 22);
 
     // Switching a public source off is a reader decision, but the explicit
     // "set up the public feeds" action turns it back on instead of silently
