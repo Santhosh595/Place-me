@@ -234,6 +234,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, pinned]);
 
+  // The marketing site (/site) is a standalone full-bleed page: no app
+  // sidebar, no app lock — it describes the product, it is not the product.
+  if (pathname === "/site" || pathname.startsWith("/site/")) {
+    return <>{children}</>;
+  }
+
   if (lock.data?.enabled && !lock.data.authenticated) {
     return <AppLock onUnlocked={lock.reload} />;
   }
