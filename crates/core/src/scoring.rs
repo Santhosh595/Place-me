@@ -378,6 +378,49 @@ pub fn reminder_offset_label(instant: DateTime<Utc>, now: DateTime<Utc>) -> Opti
     }
 }
 
+/// The serialisable form of a score component.
+///
+/// `ScoreComponent` borrows its name as a `&'static str`, which is right in-process
+/// and wrong on the wire: `ScoreBreakdown` is returned verbatim by
+/// `GET /opportunities/:id/score-breakdown`, so it needs an owned form.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ScoreComponentWire {
+    pub name: String,
+    /// Contribution to the final score, already multiplied by its weight.
+    pub contribution: f64,
+    /// Weight from config.
+    pub weight: f64,
+    /// Raw 0..1 score before weighting.
+    pub raw: f64,
+    /// Why this number, in one sentence.
+    pub reason: String,
+}
+
+impl From<&ScoreComponent> for ScoreComponentWire {
+    fn from(c: &ScoreComponent) -> Self {
+        Self {
+            name: c.name.to_string(),
+            contribution: c.contribution,
+            weight: c.weight,
+            raw: c.raw,
+            reason: c.reason.clone(),
+        }
+    }
+}
+
+impl From<ScoreComponent> for ScoreComponentWire {
+    fn from(c: ScoreComponent) -> Self {
+        Self {
+            name: c.name.to_string(),
+            contribution: c.contribution,
+            weight: c.weight,
+            raw: c.raw,
+            reason: c.reason,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -615,48 +658,5 @@ mod tests {
         assert_eq!(reminder_offset_label(n, n), Some("day-of"));
         assert_eq!(reminder_offset_label(n + Duration::days(30), n), None);
         assert_eq!(reminder_offset_label(n - Duration::days(1), n), None);
-    }
-}
-
-/// The serialisable form of a score component.
-///
-/// `ScoreComponent` borrows its name as a `&'static str`, which is right in-process
-/// and wrong on the wire: `ScoreBreakdown` is returned verbatim by
-/// `GET /opportunities/:id/score-breakdown`, so it needs an owned form.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct ScoreComponentWire {
-    pub name: String,
-    /// Contribution to the final score, already multiplied by its weight.
-    pub contribution: f64,
-    /// Weight from config.
-    pub weight: f64,
-    /// Raw 0..1 score before weighting.
-    pub raw: f64,
-    /// Why this number, in one sentence.
-    pub reason: String,
-}
-
-impl From<&ScoreComponent> for ScoreComponentWire {
-    fn from(c: &ScoreComponent) -> Self {
-        Self {
-            name: c.name.to_string(),
-            contribution: c.contribution,
-            weight: c.weight,
-            raw: c.raw,
-            reason: c.reason.clone(),
-        }
-    }
-}
-
-impl From<ScoreComponent> for ScoreComponentWire {
-    fn from(c: ScoreComponent) -> Self {
-        Self {
-            name: c.name.to_string(),
-            contribution: c.contribution,
-            weight: c.weight,
-            raw: c.raw,
-            reason: c.reason,
-        }
     }
 }
