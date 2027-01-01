@@ -49,8 +49,8 @@ pub async fn get_bytes(ctx: &place_me_core::traits::Ctx, url: &str) -> Result<Ve
         ));
     }
 
-    let resp = match ctx.http.get(url).send().await {
-        Ok(r) => r,
+    let (resp, over_http1_fallback) = match ctx.http.get(url).send().await {
+        Ok(r) => (r, false),
         Err(e) => {
             // Retry once over HTTP/1.1 when the server's HTTP/2 stack is the
             // problem.
@@ -75,12 +75,13 @@ pub async fn get_bytes(ctx: &place_me_core::traits::Ctx, url: &str) -> Result<Ve
             let h1 = http1_client().await.map_err(|e| {
                 Error::connector_transient("http", format!("request to {url} failed: {e}"))
             })?;
-            h1.get(url).send().await.map_err(|e1| {
+            let resp = h1.get(url).send().await.map_err(|e1| {
                 Error::connector_transient(
                     "http",
                     format!("request to {url} failed over HTTP/1.1 too: {e1}"),
                 )
-            })?
+            })?;
+            (resp, true)
         }
     };
 
@@ -89,18 +90,55 @@ pub async fn get_bytes(ctx: &place_me_core::traits::Ctx, url: &str) -> Result<Ve
         return Err(classify_status(status.as_u16(), url));
     }
 
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| Error::connector_transient("http", format!("reading {url}: {e}")))?;
+    match resp.bytes().await {
+        Ok(bytes) => capped(bytes, url),
+        Err(e) => {
+            // A stream reset mid-body surfaces here, not at send(): the
+            // headers arrived, then the connection died while the body was
+            // streaming ("error decoding response body"). Measured live on
+            // the large JSON/RSS feeds (Arbeitnow, SimplifyJobs, We Work
+            // Remotely): the whole sync failed on this path while the same
+            // URL fetched cleanly over HTTP/1.1. Retry the body once over
+            // HTTP/1.1 -- unless this response already came over that
+            // fallback, where a second identical request cannot help.
+            if over_http1_fallback {
+                return Err(Error::connector_transient(
+                    "http",
+                    format!("reading {url}: {e}"),
+                ));
+            }
+            tracing::warn!(%url, error = %e, "response body failed; retrying over HTTP/1.1");
+            let h1 = http1_client().await.map_err(|e| {
+                Error::connector_transient("http", format!("request to {url} failed: {e}"))
+            })?;
+            let resp = h1.get(url).send().await.map_err(|e1| {
+                Error::connector_transient(
+                    "http",
+                    format!("request to {url} failed over HTTP/1.1 too: {e1}"),
+                )
+            })?;
+            let status = resp.status();
+            if !status.is_success() {
+                return Err(classify_status(status.as_u16(), url));
+            }
+            let bytes = resp
+                .bytes()
+                .await
+                .map_err(|e| Error::connector_transient("http", format!("reading {url}: {e}")))?;
+            capped(bytes, url)
+        }
+    }
+}
 
+/// Applies the response-size cap to a fully-read body.
+fn capped(bytes: impl AsRef<[u8]>, url: &str) -> Result<Vec<u8>, Error> {
+    let bytes = bytes.as_ref();
     if bytes.len() > MAX_RESPONSE_BYTES {
         return Err(Error::connector_permanent(
             "http",
             format!("{url} returned {} bytes, over the cap", bytes.len()),
         ));
     }
-
     Ok(bytes.to_vec())
 }
 

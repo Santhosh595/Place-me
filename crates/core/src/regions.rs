@@ -19,7 +19,7 @@
 //!   global core plus whatever generic RSS feeds are known-good — never
 //!   an invented scraper.
 //! - `pack_feeds` URLs are ordinary `rss` sources. The India pack keeps
-//!   the eight feeds that were each fetched and confirmed non-empty
+//!   the seven feeds that were each fetched and confirmed non-empty
 //!   (see the old `PUBLIC_FEEDS` note in `routes_sources.rs`); other
 //!   regions reuse that same verified set, subsetted. Adding a new feed
 //!   URL here means fetching it first and recording that it answered.
@@ -28,9 +28,10 @@
 //!   only ever matched against the *chosen* home region, so a collision
 //!   across regions (Cambridge UK/US) cannot misfile a listing.
 //!
-//! The India pack reproduces the pre-regions quick-start exactly —
-//! same 15 kinds, same 8 feeds — so an install that never picks a
-//! country behaves byte-for-byte as it did before. A test asserts it.
+//! The India pack reproduces the pre-regions quick-start — same 15
+//! kinds, and the feeds each verified non-empty (LaraJobs dropped
+//! 2026-12-25 when its feed began returning 404) — so an install that
+//! never picks a country behaves as it did before. A test asserts it.
 
 use serde::Serialize;
 
@@ -124,7 +125,7 @@ const GLOBAL_CORE_KINDS: &[&str] = &[
     "resourify",
 ];
 
-/// The eight public RSS feeds each fetched and confirmed non-empty on
+/// The seven public RSS feeds each fetched and confirmed non-empty on
 /// 2026-10-27 (see the old `PUBLIC_FEEDS` note in `routes_sources.rs`).
 const FEED_WE_WORK_REMOTELY: (&str, &str) = (
     "We Work Remotely",
@@ -138,7 +139,8 @@ const FEED_NODESK: (&str, &str) = (
 const FEED_JOBSPRESSO: (&str, &str) = ("Jobspresso", "https://jobspresso.co/jobs/feed/");
 const FEED_PYTHON_JOBS: (&str, &str) =
     ("Python Job Board", "https://www.python.org/jobs/feed/rss/");
-const FEED_LARAJOBS: (&str, &str) = ("LaraJobs", "https://larajobs.com/feed");
+// LaraJobs removed 2026-12-25: `https://larajobs.com/feed` (and its `/rss`
+// successor) return 404 since the board rebuild.
 const FEED_VUEJOBS: (&str, &str) = ("VueJobs", "https://vuejobs.com/feed");
 const FEED_WORDPRESS_JOBS: (&str, &str) = ("WordPress Jobs", "https://jobs.wordpress.net/feed/");
 
@@ -149,7 +151,6 @@ const LEGACY_FEEDS: &[(&str, &str)] = &[
     FEED_NODESK,
     FEED_JOBSPRESSO,
     FEED_PYTHON_JOBS,
-    FEED_LARAJOBS,
     FEED_VUEJOBS,
     FEED_WORDPRESS_JOBS,
 ];
@@ -803,7 +804,6 @@ mod tests {
             ),
             ("Jobspresso", "https://jobspresso.co/jobs/feed/"),
             ("Python Job Board", "https://www.python.org/jobs/feed/rss/"),
-            ("LaraJobs", "https://larajobs.com/feed"),
             ("VueJobs", "https://vuejobs.com/feed"),
             ("WordPress Jobs", "https://jobs.wordpress.net/feed/"),
         ];

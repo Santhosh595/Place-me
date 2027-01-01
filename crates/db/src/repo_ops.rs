@@ -195,6 +195,34 @@ impl SqliteSourceRepo {
         Ok(next)
     }
 
+    /// Records a failed attempt that the job queue is about to retry.
+    ///
+    /// Deliberately does NOT increment `consecutive_failures`: that counter is
+    /// charged once per finished sync job (see `record_run`), not once per
+    /// retry. Charging per attempt meant one transient outage -- five job
+    /// retries inside ~15 minutes of backoff -- exhausted the whole
+    /// auto-disable budget, and sources stayed disabled long after the
+    /// upstream recovered. `last_error` and `last_run_at` still move, so the
+    /// UI shows the attempt and why it failed.
+    pub async fn record_attempt_error(&self, id: SourceId, error: &str) -> Result<Source> {
+        let current = self.get(id).await?;
+        let now = now_wire();
+        sqlx::query(
+            "UPDATE sources SET last_run_at = ?, last_error = ?, updated_at = ?
+              WHERE id = ?",
+        )
+        .bind(&now)
+        .bind(error)
+        .bind(&now)
+        .bind(id.0.to_string())
+        .execute(&self.pool)
+        .await?;
+        let mut next = current;
+        next.last_run_at = Some(now);
+        next.last_error = Some(error.to_string());
+        Ok(next)
+    }
+
     pub async fn health(&self) -> Result<Vec<(String, SourceHealth)>> {
         Ok(self
             .list()
@@ -1335,6 +1363,19 @@ mod tests {
         assert_eq!(after_one.consecutive_failures, 1);
         assert_eq!(after_one.health, SourceHealth::Degraded);
         assert_eq!(after_one.last_error.as_deref(), Some("timeout"));
+
+        // A job attempt that will be retried records its error without being
+        // charged: five retries inside one outage must not read as five
+        // failed runs.
+        for _ in 0..5 {
+            r.record_attempt_error(s.id, "timeout")
+                .await
+                .expect("attempt");
+        }
+        let after_attempts = r.get(s.id).await.expect("get");
+        assert_eq!(after_attempts.consecutive_failures, 1);
+        assert!(after_attempts.enabled);
+        assert_eq!(after_attempts.last_error.as_deref(), Some("timeout"));
 
         // A success resets the counter; otherwise one bad day poisons the source
         // forever.

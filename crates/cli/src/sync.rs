@@ -48,6 +48,10 @@ pub struct SyncReport {
     /// Whether another attempt could plausibly succeed. Drives the exit code, so a
     /// transient outage is distinguishable from a credential that needs fixing.
     pub retryable: bool,
+    /// Whether the failure is permanent: retrying this exact request cannot
+    /// succeed, so the job queue must not burn its attempts on it, and the one
+    /// attempt that ran still charges the source's failure budget.
+    pub permanent: bool,
 }
 
 impl std::fmt::Display for SyncReport {
@@ -149,11 +153,53 @@ fn http_client(config: &Config) -> Result<reqwest::Client, Error> {
         .map_err(|e| Error::Internal(format!("could not build the HTTP client: {e}")))
 }
 
-/// Syncs one source.
+/// How a failed attempt is charged against a source's failure budget.
+///
+/// `consecutive_failures` exists to disable a source that stays broken across
+/// several *scheduled runs*. The job queue retries a failed job up to
+/// `JOB_MAX_ATTEMPTS` times inside minutes of backoff, so charging every
+/// attempt turned a single transient outage into a permanent disable: five
+/// retries exhausted the budget, the source was switched off, and nothing
+/// ever switched it back on after the upstream recovered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureCharge {
+    /// A standalone run (CLI): one run, one charge.
+    CountNow,
+    /// One attempt of a queued job. Charged only when the job is finished
+    /// with this source: its final attempt, or a permanent failure that
+    /// retrying cannot fix.
+    JobAttempt {
+        /// True when this is the job's last allowed attempt.
+        final_attempt: bool,
+    },
+}
+
+impl FailureCharge {
+    fn counts(&self, failure: Failure) -> bool {
+        match self {
+            FailureCharge::CountNow => true,
+            FailureCharge::JobAttempt { final_attempt } => {
+                *final_attempt || matches!(failure, Failure::Permanent)
+            }
+        }
+    }
+}
+
+/// Syncs one source, charging a failure to its budget once.
 pub async fn sync_source(
     db: &Db,
     config: &Config,
     source_id: SourceId,
+) -> Result<SyncReport, Error> {
+    sync_source_with_charge(db, config, source_id, FailureCharge::CountNow).await
+}
+
+/// Syncs one source as one attempt of a queued job; see [`FailureCharge`].
+pub async fn sync_source_with_charge(
+    db: &Db,
+    config: &Config,
+    source_id: SourceId,
+    charge: FailureCharge,
 ) -> Result<SyncReport, Error> {
     let sources = SqliteSourceRepo::new(db.pool.clone());
     let source = sources
@@ -197,8 +243,9 @@ pub async fn sync_source(
         Err(e) => {
             let failure = Failure::classify(&e);
             report.retryable = failure.is_retryable();
+            report.permanent = matches!(failure, Failure::Permanent);
             report.error = Some(describe(failure, &e.to_string()));
-            record_outcome(db, &source.id, &mut report, false).await;
+            record_failure(db, &source.id, &mut report, charge, failure).await;
             return Ok(report);
         }
     };
@@ -215,7 +262,7 @@ pub async fn sync_source(
     // after the pipeline, where it read `outcome.accepted.len()` -- a count that
     // is always 0 for these sources, so it early-returned and never wrote a row.
     if let Some(activity_name) = activity_source(source.r#type) {
-        return record_activity(db, &source.id, activity_name, &raw, &mut report).await;
+        return record_activity(db, &source.id, activity_name, &raw, &mut report, charge).await;
     }
 
     // --- perk sources ------------------------------------------------------
@@ -517,6 +564,7 @@ async fn record_activity(
     activity_source: ActivitySource,
     raw: &[place_me_core::traits::RawItem],
     report: &mut SyncReport,
+    charge: FailureCharge,
 ) -> std::result::Result<SyncReport, Error> {
     let mut written = 0usize;
     let mut unavailable = false;
@@ -527,7 +575,8 @@ async fn record_activity(
                 Err(e) => {
                     // Unreadable payload: record why, and do not claim success.
                     report.error = Some(format!("activity batch could not be read: {e}"));
-                    record_outcome(db, source_id, report, false).await;
+                    report.permanent = true;
+                    record_failure(db, source_id, report, charge, Failure::Permanent).await;
                     return Ok(report.clone());
                 }
             };
@@ -549,7 +598,7 @@ async fn record_activity(
                 Ok(()) => written += 1,
                 Err(e) => {
                     report.error = Some(format!("could not record activity: {e}"));
-                    record_outcome(db, source_id, report, false).await;
+                    record_failure(db, source_id, report, charge, Failure::Transient).await;
                     return Ok(report.clone());
                 }
             }
@@ -569,7 +618,7 @@ async fn record_activity(
         // Zero days collected from a configured feed is a failing outcome, not a
         // healthy empty one.
         report.error = Some("activity feed returned no usable days".into());
-        record_outcome(db, source_id, report, false).await;
+        record_failure(db, source_id, report, charge, Failure::Transient).await;
         return Ok(report.clone());
     }
 
@@ -596,6 +645,29 @@ impl place_me_pipeline::Lookup for OpportunityLookup {
         )
         .await
         .map_err(|e| Error::Internal(e.to_string()))
+    }
+}
+
+/// Records a failed attempt, charging the failure budget only when this
+/// attempt finishes the job for this source (see [`FailureCharge`]).
+///
+/// A non-charged attempt still stamps `last_error`/`last_run_at` via
+/// `record_attempt_error`, so a retrying source shows why it is retrying
+/// without marching toward auto-disable.
+async fn record_failure(
+    db: &Db,
+    source_id: &SourceId,
+    report: &mut SyncReport,
+    charge: FailureCharge,
+    failure: Failure,
+) {
+    if charge.counts(failure) {
+        record_outcome(db, source_id, report, false).await;
+    } else if let Some(error) = report.error.clone() {
+        let sources = SqliteSourceRepo::new(db.pool.clone());
+        if let Err(e) = sources.record_attempt_error(*source_id, &error).await {
+            tracing::warn!(%source_id, error = %e, "could not record the attempt error");
+        }
     }
 }
 
@@ -775,6 +847,66 @@ mod tests {
         assert!(transient.contains("retry"), "{transient}");
     }
 
+    #[test]
+    fn a_job_retry_is_charged_only_on_its_final_attempt_or_when_permanent() {
+        let retrying = FailureCharge::JobAttempt {
+            final_attempt: false,
+        };
+        assert!(!retrying.counts(Failure::Transient));
+        assert!(!retrying.counts(Failure::Auth));
+        // A permanent failure will never succeed on retry, so the one attempt
+        // that ran is the run that gets charged.
+        assert!(retrying.counts(Failure::Permanent));
+        let last = FailureCharge::JobAttempt {
+            final_attempt: true,
+        };
+        assert!(last.counts(Failure::Transient));
+        assert!(FailureCharge::CountNow.counts(Failure::Transient));
+    }
+
+    #[tokio::test]
+    async fn a_missing_feed_url_is_permanent_and_charged_once_per_finished_job() {
+        let d = Db::open_in_memory().await.expect("db");
+        let sources = SqliteSourceRepo::new(d.pool.clone());
+        let id = SourceId::new();
+        sources
+            .upsert(&place_me_core::models::Source {
+                id,
+                r#type: place_me_core::enums::SourceType::Rss,
+                name: "no url".into(),
+                enabled: true,
+                schedule: "0 */6 * * *".into(),
+                config: serde_json::json!({}),
+                last_run_at: None,
+                last_success_at: None,
+                last_error: None,
+                consecutive_failures: 0,
+                health: SourceHealth::Stale,
+            })
+            .await
+            .expect("upsert");
+
+        // A non-final job attempt against a permanent failure still charges
+        // exactly once -- and reports permanent, so the worker fails the job
+        // instead of retrying a request that cannot succeed.
+        let report = sync_source_with_charge(
+            &d,
+            &Config::default(),
+            id,
+            FailureCharge::JobAttempt {
+                final_attempt: false,
+            },
+        )
+        .await
+        .expect("sync");
+        assert!(report.permanent, "{report:?}");
+        assert!(!report.retryable, "{report:?}");
+        let after = sources.get(id).await.expect("get");
+        assert_eq!(after.consecutive_failures, 1);
+        assert!(after.enabled);
+        assert!(after.last_error.is_some());
+    }
+
     #[tokio::test]
     async fn syncing_an_unknown_source_name_lists_the_real_ones() {
         let d = Db::open_in_memory().await.expect("db");
@@ -889,9 +1021,16 @@ mod tests {
             fetched: 1,
             ..Default::default()
         };
-        let out = record_activity(&d, &id, ActivitySource::Github, &raw, &mut report)
-            .await
-            .expect("activity sync");
+        let out = record_activity(
+            &d,
+            &id,
+            ActivitySource::Github,
+            &raw,
+            &mut report,
+            FailureCharge::CountNow,
+        )
+        .await
+        .expect("activity sync");
 
         assert_eq!(
             out.accepted, 3,
@@ -955,9 +1094,16 @@ mod tests {
             fetched: 1,
             ..Default::default()
         };
-        let out = record_activity(&d, &id, ActivitySource::Github, &raw, &mut report)
-            .await
-            .expect("activity sync");
+        let out = record_activity(
+            &d,
+            &id,
+            ActivitySource::Github,
+            &raw,
+            &mut report,
+            FailureCharge::CountNow,
+        )
+        .await
+        .expect("activity sync");
 
         assert!(out.error.is_some(), "empty batch must not report success");
         let src = sources.get(id).await.expect("source");
@@ -1048,6 +1194,7 @@ mod tests {
             rejected: 1,
             error: None,
             retryable: false,
+            permanent: false,
         }
         .to_string();
 

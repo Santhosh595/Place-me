@@ -3,11 +3,19 @@
  * `lib/api.ts` composes these groups into the public `api` object.
  */
 
-import type { PipelineSources, QuickStartResult, SourceKind, SyncAllResult } from "./types";
+import type {
+  Facets,
+  PipelineSources,
+  QuickStartResult,
+  SourceKind,
+  SyncAllResult,
+} from "./types";
 import { request, asList } from "./transport";
 
 export const sourceEndpoints = {
   pipelineSources: () => request<PipelineSources>("/pipeline/sources"),
+
+  facets: () => request<Facets>("/opportunities/facets"),
 
   sourceKinds: async () =>
     asList<SourceKind>(await request<unknown>("/sources/kinds")),

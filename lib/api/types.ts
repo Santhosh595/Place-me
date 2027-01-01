@@ -654,6 +654,13 @@ export type PipelineSources = {
   counters: { total: number; enabled: number; failing: number; collected: number };
 };
 
+export type Facets = {
+  skills: { name: string; count: number }[];
+  companies: { name: string; count: number }[];
+  sources: { name: string; count: number }[];
+  total: number;
+};
+
 export type SyncAllResult = {
   sources: number;
   queued: number;

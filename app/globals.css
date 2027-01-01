@@ -812,3 +812,121 @@ html[data-sources="off"] [data-sources="on"] { display: none; }
 
 .gutter { font-size: calc(10px * var(--text-scale)); }
 .checklist-label { font-size: calc(12px * var(--text-scale)); }
+
+/* Marketing site (/site): custom cursor takes over on fine pointers only.
+   Text fields keep their native I-beam; touch devices never see this. */
+@media (pointer: fine) {
+  html.site-cursor-on [data-site],
+  html.site-cursor-on [data-site] a,
+  html.site-cursor-on [data-site] button,
+  html.site-cursor-on [data-site] [role="tab"] {
+    cursor: none;
+  }
+}
+html, body { overflow-x: clip; }
+
+/* ---- /site pencil-sketch theme: paper tokens override the dark app tokens
+   for everything inside [data-site], so every token-driven surface flips to
+   graphite-on-paper without touching the real app. ---- */
+html:has([data-site]) { background: #eceae3; }
+body:has([data-site]) { background-color: #eceae3; }
+[data-site] {
+  --canvas: #eceae3;
+  --canvas-2: #e4e1d6;
+  --surface: #f6f4ec;
+  --raise: #fffdf5;
+  --line: rgba(35, 35, 31, 0.22);
+  --line-strong: rgba(35, 35, 31, 0.45);
+  --ink: #23231f;
+  --ink-2: #4c4c44;
+  --ink-3: #6d6d62;
+  --accent: #23231f;
+  --accent-ink: #f0eee6;
+  --ring: rgba(179, 55, 42, 0.65);
+  color-scheme: light;
+  background-image: radial-gradient(rgba(35, 35, 31, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+[data-site] h1, [data-site] h2 {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: rgba(179, 55, 42, 0.75);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 10px;
+}
+[data-site] [class*="shadow-"] {
+  box-shadow: 5px 6px 0 rgba(35, 35, 31, 0.16) !important;
+}
+.font-hand { font-family: var(--font-hand), cursive; }
+@media (prefers-reduced-motion: reduce) {
+  [data-site] h1, [data-site] h2 { text-decoration: none; }
+}
+
+/* ---- /site night mode: black paper, white chalk ---- */
+[data-site] {
+  --sketch-ink: #2a2a26;
+  --sketch-soft: #6f6f66;
+  --sketch-red: #b3372a;
+  --sketch-paper: #eceae3;
+}
+html:has([data-site][data-mode="night"]) { background: #0a0a0a; }
+body:has([data-site][data-mode="night"]) { background-color: #0a0a0a; }
+[data-site][data-mode="night"] {
+  --canvas: #0a0a0a;
+  --canvas-2: #121212;
+  --surface: #161616;
+  --raise: #202020;
+  --line: rgba(255, 255, 255, 0.22);
+  --line-strong: rgba(255, 255, 255, 0.45);
+  --ink: #f4f4ee;
+  --ink-2: #c9c9bf;
+  --ink-3: #9a9a90;
+  --accent: #f4f4ee;
+  --accent-ink: #0a0a0a;
+  --ring: rgba(255, 122, 102, 0.8);
+  --sketch-ink: #f2f2ea;
+  --sketch-soft: #a9a9a0;
+  --sketch-red: #ff7a66;
+  --sketch-paper: #0a0a0a;
+  color-scheme: dark;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+}
+[data-site].theme-anim,
+[data-site].theme-anim * {
+  transition: background-color 0.55s ease, border-color 0.55s ease, color 0.55s ease, fill 0.55s ease, stroke 0.55s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-site].theme-anim, [data-site].theme-anim * { transition: none !important; }
+}
+
+/* ---- Galahhad theme switch (Uiverse.io), adapted for /site ---- */
+.pm-theme-switch { display: inline-block; position: relative; width: 52px; height: 28px; flex: none; }
+.pm-theme-switch__checkbox { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 3; margin: 0; }
+.pm-theme-switch__container {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 999px;
+  border: 1.5px solid var(--line-strong); background: var(--surface);
+  transition: background-color 0.4s ease, border-color 0.4s ease;
+}
+.pm-theme-switch__checkbox:checked + .pm-theme-switch__container { background: #0a0a0a; border-color: rgba(255,255,255,.5); }
+.pm-theme-switch__clouds { position: absolute; inset: 0; transition: opacity 0.4s ease; opacity: 1; }
+.pm-theme-switch__checkbox:checked + .pm-theme-switch__container .pm-theme-switch__clouds { opacity: 0.25; }
+.pm-theme-switch__stars-container { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease; color: #fff; }
+.pm-theme-switch__checkbox:checked + .pm-theme-switch__container .pm-theme-switch__stars-container { opacity: 1; }
+.pm-theme-switch__stars-container svg { width: 100%; height: 100%; }
+.pm-theme-switch__circle-container {
+  position: absolute; top: 50%; left: 4px; width: 20px; height: 20px; margin-top: -10px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pm-theme-switch__checkbox:checked + .pm-theme-switch__container .pm-theme-switch__circle-container { transform: translateX(24px); }
+.pm-theme-switch__sun-moon-container { position: absolute; inset: 0; }
+.pm-theme-switch__moon {
+  position: absolute; inset: 0; border-radius: 999px; background: #f5c518;
+  transition: background-color 0.4s ease, transform 0.45s ease;
+}
+.pm-theme-switch__checkbox:checked + .pm-theme-switch__container .pm-theme-switch__moon { background: #d8d8d0; transform: rotate(-18deg); }
+.pm-theme-switch__spot { position: absolute; border-radius: 999px; background: rgba(0,0,0,0.18); opacity: 0; transition: opacity 0.3s ease 0.15s; }
+.pm-theme-switch__spot:nth-child(1) { width: 5px; height: 5px; top: 4px; left: 5px; }
+.pm-theme-switch__spot:nth-child(2) { width: 3px; height: 3px; top: 11px; left: 10px; }
+.pm-theme-switch__spot:nth-child(3) { width: 4px; height: 4px; top: 12px; left: 4px; }
+.pm-theme-switch__checkbox:checked + .pm-theme-switch__container .pm-theme-switch__spot { opacity: 1; }
+.pm-theme-switch__checkbox:focus-visible + .pm-theme-switch__container { outline: 2px solid var(--ring); outline-offset: 2px; }
