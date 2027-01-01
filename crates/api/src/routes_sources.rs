@@ -407,7 +407,7 @@ const QUICK_START_KINDS: &[&str] = &[
 ///
 /// These are ordinary `rss` sources, not new connector types: the generic feed
 /// parser already handles them, and a preset keeps the quick-start button from
-/// asking the reader to paste eight URLs. Every URL was fetched on 2026-10-27
+/// asking the reader to paste seven URLs. Every URL was fetched on 2026-10-27
 /// and returned a non-empty RSS/Atom document.
 const PUBLIC_FEEDS: &[(&str, &str)] = &[
     (
@@ -421,7 +421,10 @@ const PUBLIC_FEEDS: &[(&str, &str)] = &[
     ),
     ("Jobspresso", "https://jobspresso.co/jobs/feed/"),
     ("Python Job Board", "https://www.python.org/jobs/feed/rss/"),
-    ("LaraJobs", "https://larajobs.com/feed"),
+    // LaraJobs removed 2026-12-25: its `/feed` and successor `/rss` both
+    // return 404 since the board rebuild, and its robots.txt disallows the
+    // homepage the replacement would have to scrape. A dead preset only
+    // manufactures a permanently failing source.
     ("VueJobs", "https://vuejobs.com/feed"),
     ("WordPress Jobs", "https://jobs.wordpress.net/feed/"),
 ];
@@ -645,22 +648,41 @@ pub struct CompanyFacet {
 pub struct Facets {
     pub skills: Vec<Facet>,
     pub companies: Vec<CompanyFacet>,
+    /// Per-source counts over the same population as `total`, so a stat like
+    /// "how many sources feed this list" cannot be derived from a truncated
+    /// first page and under-report by however much the page happened to hold.
+    pub sources: Vec<Facet>,
     pub total: i64,
 }
 
 pub async fn facets(State(state): State<AppState>) -> ApiResult<Json<Facets>> {
+    use sqlx::Row as _;
     use std::collections::BTreeMap;
 
+    // The population the default opportunity listing shows: live rows only
+    // (not archived/dismissed), undated rows excluded (they park in their own
+    // review queue), and seed/test rows excluded. Facets describing any other
+    // set would disagree with the list they facet.
     let rows = sqlx::query(
-        "SELECT skills, organizer FROM opportunities
-          WHERE status NOT IN ('archived', 'dismissed')",
+        "SELECT skills, organizer, source_id FROM opportunities
+          WHERE status NOT IN ('archived', 'dismissed', 'needs_date')
+            AND is_seed = 0 AND is_test = 0",
     )
     .fetch_all(&state.pool)
     .await
     .map_err(ApiError::from)?;
 
+    let source_names: BTreeMap<String, String> = sqlx::query("SELECT id, name FROM sources")
+        .fetch_all(&state.pool)
+        .await
+        .map_err(ApiError::from)?
+        .iter()
+        .map(|r| (r.get::<String, _>("id"), r.get::<String, _>("name")))
+        .collect();
+
     let mut skills: BTreeMap<String, i64> = BTreeMap::new();
     let mut companies: BTreeMap<String, i64> = BTreeMap::new();
+    let mut sources_by_id: BTreeMap<String, i64> = BTreeMap::new();
     let total = rows.len() as i64;
 
     for row in &rows {
@@ -679,7 +701,27 @@ pub async fn facets(State(state): State<AppState>) -> ApiResult<Json<Facets>> {
         if !org.trim().is_empty() {
             *companies.entry(org).or_insert(0) += 1;
         }
+        let source_id = row_string(row, "source_id");
+        if !source_id.trim().is_empty() {
+            *sources_by_id.entry(source_id).or_insert(0) += 1;
+        }
     }
+
+    // Merge by display name: two source rows can share a name (a re-added
+    // feed), and the reader counts sources by the name they see.
+    let mut sources_map: BTreeMap<String, i64> = BTreeMap::new();
+    for (id, count) in sources_by_id {
+        let name = source_names
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| "Unknown source".to_string());
+        *sources_map.entry(name).or_insert(0) += count;
+    }
+    let mut sources: Vec<Facet> = sources_map
+        .into_iter()
+        .map(|(name, count)| Facet { name, count })
+        .collect();
+    sources.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.name.cmp(&b.name)));
 
     // Most common first, alphabetical within a count, so the order is stable
     // between requests -- a facet list that reshuffles makes the bar unusable.
@@ -698,6 +740,7 @@ pub async fn facets(State(state): State<AppState>) -> ApiResult<Json<Facets>> {
     Ok(Json(Facets {
         skills,
         companies,
+        sources,
         total,
     }))
 }
