@@ -321,51 +321,6 @@ pub async fn download_doc(
     Ok((headers, bytes).into_response())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn a_path_outside_the_docs_dir_is_refused() {
-        let dir = std::env::temp_dir().join(format!(
-            "place-me-workspace-test-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        let docs = dir.join("workspace").join("docs");
-        std::fs::create_dir_all(&docs).expect("docs dir");
-        let inside = docs.join("doc.pdf");
-        std::fs::write(&inside, b"%PDF-1.7").expect("inside file");
-        let outside = dir.join("secret.txt");
-        std::fs::write(&outside, b"secret").expect("outside file");
-
-        let state = crate::state::AppState::new(
-            std::sync::Arc::new(place_me_core::config::Config {
-                data_dir: Some(dir.clone()),
-                ..place_me_core::config::Config::default()
-            }),
-            place_me_db::pool::open_in_memory()
-                .await
-                .expect("in-memory db"),
-        );
-        // `docs_dir` resolves through `resolve_data_dir`, which honours the
-        // configured `data_dir` — the test files above live under it.
-        assert!(
-            path_within_docs(&state, inside.to_str().expect("utf8")).is_some(),
-            "a file inside the docs dir resolves"
-        );
-        assert!(
-            path_within_docs(&state, outside.to_str().expect("utf8")).is_none(),
-            "a file outside the docs dir is refused"
-        );
-        assert!(
-            path_within_docs(&state, "/etc/hostname").is_none(),
-            "an arbitrary system path is refused"
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
-
 pub async fn upload_doc(
     State(state): State<AppState>,
     mut mp: Multipart,
@@ -572,4 +527,49 @@ pub async fn match_posted_job(
 
 fn db_err(e: place_me_db::error::DbError) -> ApiError {
     ApiError::from(place_me_core::Error::from(e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_path_outside_the_docs_dir_is_refused() {
+        let dir = std::env::temp_dir().join(format!(
+            "place-me-workspace-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let docs = dir.join("workspace").join("docs");
+        std::fs::create_dir_all(&docs).expect("docs dir");
+        let inside = docs.join("doc.pdf");
+        std::fs::write(&inside, b"%PDF-1.7").expect("inside file");
+        let outside = dir.join("secret.txt");
+        std::fs::write(&outside, b"secret").expect("outside file");
+
+        let state = crate::state::AppState::new(
+            std::sync::Arc::new(place_me_core::config::Config {
+                data_dir: Some(dir.clone()),
+                ..place_me_core::config::Config::default()
+            }),
+            place_me_db::pool::open_in_memory()
+                .await
+                .expect("in-memory db"),
+        );
+        // `docs_dir` resolves through `resolve_data_dir`, which honours the
+        // configured `data_dir` — the test files above live under it.
+        assert!(
+            path_within_docs(&state, inside.to_str().expect("utf8")).is_some(),
+            "a file inside the docs dir resolves"
+        );
+        assert!(
+            path_within_docs(&state, outside.to_str().expect("utf8")).is_none(),
+            "a file outside the docs dir is refused"
+        );
+        assert!(
+            path_within_docs(&state, "/etc/hostname").is_none(),
+            "an arbitrary system path is refused"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
