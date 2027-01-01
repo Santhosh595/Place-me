@@ -114,27 +114,6 @@ pub async fn reset_data(
     })))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reset_tables_are_unique_and_parent_safe() {
-        let mut seen = std::collections::BTreeSet::new();
-        for t in RESET_TABLES {
-            assert!(seen.insert(*t), "duplicate table {t}");
-            assert!(!t.contains("_sqlx"), "migrations must never reset: {t}");
-        }
-        // Children before parents for the obvious FK pairs.
-        let pos = |name: &str| RESET_TABLES.iter().position(|t| *t == name).unwrap();
-        assert!(pos("agent_messages") < pos("agent_runs"));
-        assert!(pos("agent_runs") < pos("agent_sessions"));
-        assert!(pos("applications") < pos("opportunities"));
-        assert!(pos("college_subjects") < pos("college_records"));
-        assert!(pos("workspace_docs") < pos("workspace_folders"));
-    }
-}
-
 /// Plaintext notification-channel values as saved from Settings.
 /// Field names mirror `NotifyConfig` (camelCase); empty = unset/clear.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -280,4 +259,25 @@ pub async fn set_notifications(
     let cfg = merge_notify(&state.config.notify, &stored);
     state.set_notify(cfg);
     notify_status(State(state)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reset_tables_are_unique_and_parent_safe() {
+        let mut seen = std::collections::BTreeSet::new();
+        for t in RESET_TABLES {
+            assert!(seen.insert(*t), "duplicate table {t}");
+            assert!(!t.contains("_sqlx"), "migrations must never reset: {t}");
+        }
+        // Children before parents for the obvious FK pairs.
+        let pos = |name: &str| RESET_TABLES.iter().position(|t| *t == name).unwrap();
+        assert!(pos("agent_messages") < pos("agent_runs"));
+        assert!(pos("agent_runs") < pos("agent_sessions"));
+        assert!(pos("applications") < pos("opportunities"));
+        assert!(pos("college_subjects") < pos("college_records"));
+        assert!(pos("workspace_docs") < pos("workspace_folders"));
+    }
 }
