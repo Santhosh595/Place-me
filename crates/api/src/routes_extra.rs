@@ -528,81 +528,6 @@ pub struct JobViewRow {
     pub created_at: String,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// `[]` for an empty query reads as "nothing matched", which hides the mistake.
-    #[test]
-    fn an_empty_search_query_is_rejected() {
-        for term in ["", "   "] {
-            assert!(
-                term.trim().is_empty(),
-                "{term:?} should be rejected rather than returning no hits"
-            );
-        }
-    }
-
-    /// A typo must not silently produce an empty CSV that looks like an empty
-    /// database, so the error has to name the valid tables.
-    ///
-    /// Asserted through the serialised envelope, which is what the client actually
-    /// sees. Asserting on the internal error would not catch a case where the right
-    /// message is built but the wrong field is put in the response.
-    #[tokio::test]
-    async fn an_unknown_csv_table_is_named_in_the_error() {
-        let err = ApiError::unprocessable(
-            "table",
-            "`opportunites` is not an exportable table; try opportunities, applications, \
-             goals, companies, skills or resources",
-            place_me_core::config::Environment::Development,
-        );
-
-        let response = err.into_response();
-        assert_eq!(
-            response.status(),
-            axum::http::StatusCode::UNPROCESSABLE_ENTITY
-        );
-
-        let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
-            .await
-            .expect("read body");
-        let json: serde_json::Value = serde_json::from_slice(&body).expect("json");
-
-        // The body is nested under `error`; asserting on the flat shape would pass
-        // against `Null` and prove nothing.
-        assert_eq!(json["error"]["code"], "validation_failed");
-        assert_eq!(json["error"]["field"], "table");
-
-        let detail = json["error"]["detail"]
-            .as_str()
-            .or_else(|| json["error"]["message"].as_str())
-            .unwrap_or_default();
-        for table in ["opportunities", "applications", "goals", "companies"] {
-            assert!(detail.contains(table), "{table} missing from {detail:?}");
-        }
-    }
-
-    /// Every table the endpoint advertises, so a new one cannot be forgotten in the
-    /// message and then 422 against itself.
-    #[test]
-    fn every_exportable_table_is_named_in_the_error_message() {
-        let tables = [
-            "opportunities",
-            "applications",
-            "goals",
-            "companies",
-            "skills",
-            "resources",
-        ];
-
-        let message = tables.join(", ");
-        for table in tables {
-            assert!(message.contains(table), "{table} missing from {message:?}");
-        }
-    }
-}
-
 // ----------------------------------------------------------------- F-33 import
 
 /// `POST /import/opportunities` — manual CSV/JSON import (F-33).
@@ -813,4 +738,79 @@ async fn import_source_id(state: &AppState) -> ApiResult<place_me_core::ids::Sou
         .await
         .map_err(ApiError::from)?;
     Ok(id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `[]` for an empty query reads as "nothing matched", which hides the mistake.
+    #[test]
+    fn an_empty_search_query_is_rejected() {
+        for term in ["", "   "] {
+            assert!(
+                term.trim().is_empty(),
+                "{term:?} should be rejected rather than returning no hits"
+            );
+        }
+    }
+
+    /// A typo must not silently produce an empty CSV that looks like an empty
+    /// database, so the error has to name the valid tables.
+    ///
+    /// Asserted through the serialised envelope, which is what the client actually
+    /// sees. Asserting on the internal error would not catch a case where the right
+    /// message is built but the wrong field is put in the response.
+    #[tokio::test]
+    async fn an_unknown_csv_table_is_named_in_the_error() {
+        let err = ApiError::unprocessable(
+            "table",
+            "`opportunites` is not an exportable table; try opportunities, applications, \
+             goals, companies, skills or resources",
+            place_me_core::config::Environment::Development,
+        );
+
+        let response = err.into_response();
+        assert_eq!(
+            response.status(),
+            axum::http::StatusCode::UNPROCESSABLE_ENTITY
+        );
+
+        let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read body");
+        let json: serde_json::Value = serde_json::from_slice(&body).expect("json");
+
+        // The body is nested under `error`; asserting on the flat shape would pass
+        // against `Null` and prove nothing.
+        assert_eq!(json["error"]["code"], "validation_failed");
+        assert_eq!(json["error"]["field"], "table");
+
+        let detail = json["error"]["detail"]
+            .as_str()
+            .or_else(|| json["error"]["message"].as_str())
+            .unwrap_or_default();
+        for table in ["opportunities", "applications", "goals", "companies"] {
+            assert!(detail.contains(table), "{table} missing from {detail:?}");
+        }
+    }
+
+    /// Every table the endpoint advertises, so a new one cannot be forgotten in the
+    /// message and then 422 against itself.
+    #[test]
+    fn every_exportable_table_is_named_in_the_error_message() {
+        let tables = [
+            "opportunities",
+            "applications",
+            "goals",
+            "companies",
+            "skills",
+            "resources",
+        ];
+
+        let message = tables.join(", ");
+        for table in tables {
+            assert!(message.contains(table), "{table} missing from {message:?}");
+        }
+    }
 }

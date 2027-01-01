@@ -1286,6 +1286,167 @@ impl core::traits::RejectSink for SqliteRejectRepo {
     }
 }
 
+/// A perk on its way in, borrowed from the connector's output.
+#[derive(Debug, Clone, Copy)]
+pub struct NewPerk<'a> {
+    pub source_id: &'a str,
+    pub external_id: &'a str,
+    pub title: &'a str,
+    pub description: &'a str,
+    pub category: &'a str,
+    pub offer_url: &'a str,
+    pub source_url: &'a str,
+    pub posted_at: Option<&'a str>,
+    pub now: &'a str,
+}
+
+/// Student perks, from the Resourify catalogue.
+///
+/// Its own table and its own repo: a perk is not an opportunity and must never be
+/// counted, scored or expired as one.
+#[derive(Debug, Clone)]
+pub struct SqlitePerkRepo {
+    pool: SqlitePool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Perk {
+    pub id: String,
+    pub source_id: String,
+    pub external_id: String,
+    pub title: String,
+    pub description: String,
+    pub category: String,
+    /// Where the offer is redeemed. Not our summary page.
+    pub offer_url: String,
+    pub source_url: String,
+    pub posted_at: Option<String>,
+    pub first_seen_at: String,
+    pub last_seen_at: String,
+    /// Whether the publisher marks this offer as student-specific.
+    ///
+    /// Carried all the way to the API because the opposite -- an assumption that
+    /// a "student perks" page holds student perks -- is exactly the kind of thing
+    /// this app refuses to print. Resourify's catalogue is public discounts, and
+    /// calling them student benefits because the user asked for student benefits
+    /// would be a fabrication the schema already had the data to disprove.
+    pub is_student: bool,
+}
+
+impl SqlitePerkRepo {
+    pub fn new(pool: SqlitePool) -> Self {
+        Self { pool }
+    }
+
+    const COLUMNS: &'static str = "id, source_id, external_id, title, description, \
+                                 category, offer_url, source_url, posted_at, \
+                                 first_seen_at, last_seen_at, is_student";
+
+    /// Insert or refresh by the publisher's own slug.
+    ///
+    /// `posted_at` is COALESCEd, exactly like the opportunities table: a feed
+    /// that stops stamping a date must not erase the one we already hold, and a
+    /// missing date is never replaced with today.
+    /// One perk, as read from the publisher.
+    ///
+    /// A struct rather than nine positional arguments: the call site had
+    /// `&"",  "", &url, &source_url, posted.as_deref(), &now` in sequence,
+    /// where a swap of two `&str`s compiles and silently writes the offer URL
+    /// into the page we read it from.
+    pub async fn upsert(&self, perk: NewPerk<'_>) -> Result<()> {
+        let NewPerk {
+            source_id,
+            external_id,
+            title,
+            description,
+            category,
+            offer_url,
+            source_url,
+            posted_at,
+            now,
+        } = perk;
+        let id = uuid_like();
+        sqlx::query(
+            "INSERT INTO perks (id, source_id, external_id, title, description, category,
+                                offer_url, source_url, posted_at, first_seen_at, last_seen_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?)
+             ON CONFLICT (source_id, external_id) DO UPDATE SET
+                 title = excluded.title,
+                 description = excluded.description,
+                 category = excluded.category,
+                 offer_url = excluded.offer_url,
+                 source_url = excluded.source_url,
+                 posted_at = COALESCE(excluded.posted_at, perks.posted_at),
+                 last_seen_at = excluded.last_seen_at",
+        )
+        .bind(id)
+        .bind(source_id)
+        .bind(external_id)
+        .bind(title)
+        .bind(description)
+        .bind(category)
+        .bind(offer_url)
+        .bind(source_url)
+        .bind(posted_at)
+        .bind(now)
+        .bind(now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Newest first, then by title. `is_test`/`is_seed` do not exist on this
+    /// table: nothing seeds it and no QA fixture writes to it, so a filter
+    /// pretending otherwise would be noise.
+    pub async fn list(&self, limit: u32) -> Result<Vec<Perk>> {
+        let rows = sqlx::query(&format!(
+            "SELECT {} FROM perks
+              ORDER BY COALESCE(posted_at, first_seen_at) DESC, title ASC
+              LIMIT ?",
+            Self::COLUMNS
+        ))
+        .bind(limit.clamp(1, 500))
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows
+            .iter()
+            .map(|r| Perk {
+                id: sget(r, "id"),
+                source_id: sget(r, "source_id"),
+                external_id: sget(r, "external_id"),
+                title: sget(r, "title"),
+                description: sget(r, "description"),
+                category: sget(r, "category"),
+                offer_url: sget(r, "offer_url"),
+                source_url: sget(r, "source_url"),
+                posted_at: get(r, "posted_at"),
+                first_seen_at: sget(r, "first_seen_at"),
+                last_seen_at: sget(r, "last_seen_at"),
+                is_student: r
+                    .try_get::<Option<i64>, _>("is_student")
+                    .unwrap_or(Some(0))
+                    .unwrap_or(0)
+                    != 0,
+            })
+            .collect())
+    }
+}
+
+fn sget(row: &sqlx::sqlite::SqliteRow, col: &str) -> String {
+    row.try_get::<String, _>(col).unwrap_or_default()
+}
+
+fn get(row: &sqlx::sqlite::SqliteRow, col: &str) -> Option<String> {
+    row.try_get::<Option<String>, _>(col).unwrap_or(None)
+}
+
+/// A row id. Separate from the opportunity id namespace so a perk id can never
+/// collide with an opportunity id.
+fn uuid_like() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1910,165 +2071,4 @@ mod tests {
         assert_eq!(back.source, SkillSource::Github);
         assert_eq!(back.target_date.as_deref(), Some("2026-12-31"));
     }
-}
-
-/// A perk on its way in, borrowed from the connector's output.
-#[derive(Debug, Clone, Copy)]
-pub struct NewPerk<'a> {
-    pub source_id: &'a str,
-    pub external_id: &'a str,
-    pub title: &'a str,
-    pub description: &'a str,
-    pub category: &'a str,
-    pub offer_url: &'a str,
-    pub source_url: &'a str,
-    pub posted_at: Option<&'a str>,
-    pub now: &'a str,
-}
-
-/// Student perks, from the Resourify catalogue.
-///
-/// Its own table and its own repo: a perk is not an opportunity and must never be
-/// counted, scored or expired as one.
-#[derive(Debug, Clone)]
-pub struct SqlitePerkRepo {
-    pool: SqlitePool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Perk {
-    pub id: String,
-    pub source_id: String,
-    pub external_id: String,
-    pub title: String,
-    pub description: String,
-    pub category: String,
-    /// Where the offer is redeemed. Not our summary page.
-    pub offer_url: String,
-    pub source_url: String,
-    pub posted_at: Option<String>,
-    pub first_seen_at: String,
-    pub last_seen_at: String,
-    /// Whether the publisher marks this offer as student-specific.
-    ///
-    /// Carried all the way to the API because the opposite -- an assumption that
-    /// a "student perks" page holds student perks -- is exactly the kind of thing
-    /// this app refuses to print. Resourify's catalogue is public discounts, and
-    /// calling them student benefits because the user asked for student benefits
-    /// would be a fabrication the schema already had the data to disprove.
-    pub is_student: bool,
-}
-
-impl SqlitePerkRepo {
-    pub fn new(pool: SqlitePool) -> Self {
-        Self { pool }
-    }
-
-    const COLUMNS: &'static str = "id, source_id, external_id, title, description, \
-                                 category, offer_url, source_url, posted_at, \
-                                 first_seen_at, last_seen_at, is_student";
-
-    /// Insert or refresh by the publisher's own slug.
-    ///
-    /// `posted_at` is COALESCEd, exactly like the opportunities table: a feed
-    /// that stops stamping a date must not erase the one we already hold, and a
-    /// missing date is never replaced with today.
-    /// One perk, as read from the publisher.
-    ///
-    /// A struct rather than nine positional arguments: the call site had
-    /// `&"",  "", &url, &source_url, posted.as_deref(), &now` in sequence,
-    /// where a swap of two `&str`s compiles and silently writes the offer URL
-    /// into the page we read it from.
-    pub async fn upsert(&self, perk: NewPerk<'_>) -> Result<()> {
-        let NewPerk {
-            source_id,
-            external_id,
-            title,
-            description,
-            category,
-            offer_url,
-            source_url,
-            posted_at,
-            now,
-        } = perk;
-        let id = uuid_like();
-        sqlx::query(
-            "INSERT INTO perks (id, source_id, external_id, title, description, category,
-                                offer_url, source_url, posted_at, first_seen_at, last_seen_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?)
-             ON CONFLICT (source_id, external_id) DO UPDATE SET
-                 title = excluded.title,
-                 description = excluded.description,
-                 category = excluded.category,
-                 offer_url = excluded.offer_url,
-                 source_url = excluded.source_url,
-                 posted_at = COALESCE(excluded.posted_at, perks.posted_at),
-                 last_seen_at = excluded.last_seen_at",
-        )
-        .bind(id)
-        .bind(source_id)
-        .bind(external_id)
-        .bind(title)
-        .bind(description)
-        .bind(category)
-        .bind(offer_url)
-        .bind(source_url)
-        .bind(posted_at)
-        .bind(now)
-        .bind(now)
-        .execute(&self.pool)
-        .await?;
-        Ok(())
-    }
-
-    /// Newest first, then by title. `is_test`/`is_seed` do not exist on this
-    /// table: nothing seeds it and no QA fixture writes to it, so a filter
-    /// pretending otherwise would be noise.
-    pub async fn list(&self, limit: u32) -> Result<Vec<Perk>> {
-        let rows = sqlx::query(&format!(
-            "SELECT {} FROM perks
-              ORDER BY COALESCE(posted_at, first_seen_at) DESC, title ASC
-              LIMIT ?",
-            Self::COLUMNS
-        ))
-        .bind(limit.clamp(1, 500))
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
-            .iter()
-            .map(|r| Perk {
-                id: sget(r, "id"),
-                source_id: sget(r, "source_id"),
-                external_id: sget(r, "external_id"),
-                title: sget(r, "title"),
-                description: sget(r, "description"),
-                category: sget(r, "category"),
-                offer_url: sget(r, "offer_url"),
-                source_url: sget(r, "source_url"),
-                posted_at: get(r, "posted_at"),
-                first_seen_at: sget(r, "first_seen_at"),
-                last_seen_at: sget(r, "last_seen_at"),
-                is_student: r
-                    .try_get::<Option<i64>, _>("is_student")
-                    .unwrap_or(Some(0))
-                    .unwrap_or(0)
-                    != 0,
-            })
-            .collect())
-    }
-}
-
-fn sget(row: &sqlx::sqlite::SqliteRow, col: &str) -> String {
-    row.try_get::<String, _>(col).unwrap_or_default()
-}
-
-fn get(row: &sqlx::sqlite::SqliteRow, col: &str) -> Option<String> {
-    row.try_get::<Option<String>, _>(col).unwrap_or(None)
-}
-
-/// A row id. Separate from the opportunity id namespace so a perk id can never
-/// collide with an opportunity id.
-fn uuid_like() -> String {
-    uuid::Uuid::new_v4().to_string()
 }
